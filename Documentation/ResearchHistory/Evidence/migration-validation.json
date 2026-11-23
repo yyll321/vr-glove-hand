@@ -1,0 +1,464 @@
+{
+  "editorVersion": "2022.3.15f1c1 (18739dc7bca8)",
+  "coldProjectLibrary": true,
+  "platform": "Windows Standalone, batchmode nographics",
+  "unityPackages": [
+    "PICO Integration SDK 3.4.0",
+    "PICO Live Preview 1.0.5"
+  ],
+  "headsetOrGloveAttachedForValidation": false,
+  "notes": [
+    "URP MaterialPostprocessor.cs emitted two NullReferenceExceptions during headless initial import; compilation and Task 1 regression completed."
+  ],
+  "teleopRegression": {
+    "utc": "2026-11-23T03:48:29.4479302Z",
+    "phase": "migration",
+    "scope": "Synthetic software regression; wearer acceptance is pending.",
+    "passed": true,
+    "checks": [
+      "ROVp - Seabed X-: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Seabed X-: palm cross-track < 2 mm (0.000209 m)",
+      "ROVp - Seabed X-: releasing Grip holds pose",
+      "ROVp - Seabed X+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Seabed X+: palm cross-track < 2 mm (0.001820 m)",
+      "ROVp - Seabed X+: releasing Grip holds pose",
+      "ROVp - Seabed Y-: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Seabed Y-: palm cross-track < 2 mm (0.000080 m)",
+      "ROVp - Seabed Y-: releasing Grip holds pose",
+      "ROVp - Seabed Y+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Seabed Y+: palm cross-track < 2 mm (0.000341 m)",
+      "ROVp - Seabed Y+: releasing Grip holds pose",
+      "ROVp - Seabed Z-: reference IK also limited; bounded cross-track < 2 mm, residual=0.024584",
+      "ROVp - Seabed Z-: palm cross-track < 2 mm (0.001625 m)",
+      "ROVp - Seabed Z-: releasing Grip holds pose",
+      "ROVp - Seabed Z+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Seabed Z+: palm cross-track < 2 mm (0.000101 m)",
+      "ROVp - Seabed Z+: releasing Grip holds pose",
+      "ROVp - Pool X-: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Pool X-: palm cross-track < 2 mm (0.000200 m)",
+      "ROVp - Pool X-: releasing Grip holds pose",
+      "ROVp - Pool X+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Pool X+: palm cross-track < 2 mm (0.001496 m)",
+      "ROVp - Pool X+: releasing Grip holds pose",
+      "ROVp - Pool Y-: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Pool Y-: palm cross-track < 2 mm (0.000098 m)",
+      "ROVp - Pool Y-: releasing Grip holds pose",
+      "ROVp - Pool Y+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Pool Y+: palm cross-track < 2 mm (0.000302 m)",
+      "ROVp - Pool Y+: releasing Grip holds pose",
+      "ROVp - Pool Z-: reference IK also limited; bounded cross-track < 2 mm, residual=0.024590",
+      "ROVp - Pool Z-: palm cross-track < 2 mm (0.001352 m)",
+      "ROVp - Pool Z-: releasing Grip holds pose",
+      "ROVp - Pool Z+: reachable controlled point error/cross-track < 2 mm",
+      "ROVp - Pool Z+: palm cross-track < 2 mm (0.000112 m)",
+      "ROVp - Pool Z+: releasing Grip holds pose",
+      "New mapper defaults to explicit position control",
+      "Position setpoint settles; speed/acceleration limits at 72 Hz",
+      "Position setpoint settles; speed/acceleration limits at 90 Hz",
+      "Position setpoint settles; speed/acceleration limits at 120 Hz",
+      "Palm/hand overlap guard includes layer 10 targets",
+      "Hand sweep includes layer 10 targets",
+      "Whole-arm guard includes layer 10 targets",
+      "Soft sand layer remains excluded",
+      "Hard ground layer remains protected",
+      "Finger fixture has one native DOF; actual=1",
+      "Fixture target intersects future 35-degree finger pose",
+      "Unheld target cycle 1: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 1: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Unheld target cycle 2: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 2: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Unheld target cycle 3: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 3: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Finger fixture has one native DOF; actual=1",
+      "Fixture target intersects future 35-degree finger pose",
+      "Attached ignored-pair target cycle 1: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 1: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Attached ignored-pair target cycle 2: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 2: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Attached ignored-pair target cycle 3: closing guard blocks; max depth=0.000000 m, accepted=16.667, rejected=140, dof=1",
+      "Sustained closing does not creep farther through target",
+      "Opening can withdraw from target contact",
+      "Release fixture cycle 3: gravity/CCD land and restore pairs, gap=0.000000 m (not a natural-grasp trial)",
+      "Two individually clear joint rotations cannot combine into a fingertip penetration in one tick: dof=1/1, accepted=1.2000/0.0000, blocked=1"
+    ],
+    "failures": [],
+    "paths": [
+      {
+        "area": "ROVp - Seabed",
+        "axis": "X-",
+        "requested": {
+          "x": -0.024683544412255287,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": -0.0175323486328125,
+          "y": 0.017973661422729492,
+          "z": -0.0003018379211425781
+        },
+        "palmDelta": {
+          "x": -0.02475738525390625,
+          "y": -4.76837158203125e-07,
+          "z": -4.76837158203125e-05
+        },
+        "controlDelta": {
+          "x": -0.02475738525390625,
+          "y": -4.76837158203125e-07,
+          "z": -4.76837158203125e-05
+        },
+        "maximumPalmCrossTrack": 0.00020933490304742008,
+        "maximumControlCrossTrack": 0.00020933490304742008,
+        "finalError": 8.790013816906139e-05,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.00019345797772984952
+      },
+      {
+        "area": "ROVp - Seabed",
+        "axis": "X+",
+        "requested": {
+          "x": 0.024683544412255287,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": 0.017414093017578125,
+          "y": -0.003629922866821289,
+          "z": 0.0011472702026367188
+        },
+        "palmDelta": {
+          "x": 0.024547576904296875,
+          "y": -1.1444091796875e-05,
+          "z": 0.0018057823181152344
+        },
+        "controlDelta": {
+          "x": 0.024547576904296875,
+          "y": -1.1444091796875e-05,
+          "z": 0.0018057823181152344
+        },
+        "maximumPalmCrossTrack": 0.0018196480814367533,
+        "maximumControlCrossTrack": 0.0018196480814367533,
+        "finalError": 0.0018109300872310996,
+        "maximumBackwardsStep": 3.814697265625e-05,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.0018128841184079647
+      },
+      {
+        "area": "ROVp - Seabed",
+        "axis": "Y-",
+        "requested": {
+          "x": 0.0,
+          "y": -0.026440678164362907,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": 3.0517578125e-05,
+          "y": -0.016878128051757812,
+          "z": -0.00033664703369140625
+        },
+        "palmDelta": {
+          "x": -3.814697265625e-06,
+          "y": -0.026465892791748047,
+          "z": 7.963180541992188e-05
+        },
+        "controlDelta": {
+          "x": -3.814697265625e-06,
+          "y": -0.026465892791748047,
+          "z": 7.963180541992188e-05
+        },
+        "maximumPalmCrossTrack": 7.972312596393749e-05,
+        "maximumControlCrossTrack": 7.972312596393749e-05,
+        "finalError": 8.361550862900913e-05,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 9.673627937445417e-05
+      },
+      {
+        "area": "ROVp - Seabed",
+        "axis": "Y+",
+        "requested": {
+          "x": 0.0,
+          "y": 0.026440678164362907,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": -5.340576171875e-05,
+          "y": 0.014684438705444336,
+          "z": 0.00060272216796875
+        },
+        "palmDelta": {
+          "x": -2.288818359375e-05,
+          "y": 0.02642536163330078,
+          "z": 0.0003352165222167969
+        },
+        "controlDelta": {
+          "x": -2.288818359375e-05,
+          "y": 0.02642536163330078,
+          "z": 0.0003352165222167969
+        },
+        "maximumPalmCrossTrack": 0.0003407544572837651,
+        "maximumControlCrossTrack": 0.0003407544572837651,
+        "finalError": 0.0003363459254615009,
+        "maximumBackwardsStep": 2.3365020751953125e-05,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.0003465438785497099
+      },
+      {
+        "area": "ROVp - Seabed",
+        "axis": "Z-",
+        "requested": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -0.024683544412255287
+        },
+        "wristDelta": {
+          "x": -0.00115966796875,
+          "y": -0.0037262439727783203,
+          "z": 3.337860107421875e-06
+        },
+        "palmDelta": {
+          "x": -0.001617431640625,
+          "y": -0.0001518726348876953,
+          "z": -0.00015354156494140625
+        },
+        "controlDelta": {
+          "x": -0.001617431640625,
+          "y": -0.0001518726348876953,
+          "z": -0.00015354156494140625
+        },
+        "maximumPalmCrossTrack": 0.0016245462466031313,
+        "maximumControlCrossTrack": 0.0016245462466031313,
+        "finalError": 0.024583738297224045,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.024584060534834862
+      },
+      {
+        "area": "ROVp - Seabed",
+        "axis": "Z+",
+        "requested": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.024683544412255287
+        },
+        "wristDelta": {
+          "x": 0.000232696533203125,
+          "y": 0.0832679271697998,
+          "z": 0.015044689178466797
+        },
+        "palmDelta": {
+          "x": 0.0,
+          "y": -4.76837158203125e-07,
+          "z": 0.024741649627685547
+        },
+        "controlDelta": {
+          "x": 0.0,
+          "y": -4.76837158203125e-07,
+          "z": 0.024741649627685547
+        },
+        "maximumPalmCrossTrack": 0.00010085979738505557,
+        "maximumControlCrossTrack": 0.00010085979738505557,
+        "finalError": 5.810717266285792e-05,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.02412988431751728
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "X-",
+        "requested": {
+          "x": -0.024683544412255287,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": -0.01751875877380371,
+          "y": 0.015146493911743164,
+          "z": -0.0004830360412597656
+        },
+        "palmDelta": {
+          "x": -0.02475607395172119,
+          "y": -2.384185791015625e-07,
+          "z": -5.53131103515625e-05
+        },
+        "controlDelta": {
+          "x": -0.02475607395172119,
+          "y": -2.384185791015625e-07,
+          "z": -5.53131103515625e-05
+        },
+        "maximumPalmCrossTrack": 0.00020027387654408813,
+        "maximumControlCrossTrack": 0.00020027387654408813,
+        "finalError": 9.121475159190595e-05,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.00018899400311056525
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "X+",
+        "requested": {
+          "x": 0.024683544412255287,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": 0.017420291900634766,
+          "y": -0.0041217803955078125,
+          "z": 0.0011615753173828125
+        },
+        "palmDelta": {
+          "x": 0.024585485458374023,
+          "y": -7.867813110351562e-06,
+          "z": 0.0014829635620117188
+        },
+        "controlDelta": {
+          "x": 0.024585485458374023,
+          "y": -7.867813110351562e-06,
+          "z": 0.0014829635620117188
+        },
+        "maximumPalmCrossTrack": 0.0014963357243686914,
+        "maximumControlCrossTrack": 0.0014963357243686914,
+        "finalError": 0.0014862228417769074,
+        "maximumBackwardsStep": 4.291534423828125e-05,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.0014879950322210789
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "Y-",
+        "requested": {
+          "x": 0.0,
+          "y": -0.026440678164362907,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": 3.314018249511719e-05,
+          "y": -0.01725006103515625,
+          "z": -0.00032901763916015625
+        },
+        "palmDelta": {
+          "x": -5.0067901611328125e-06,
+          "y": -0.02649998664855957,
+          "z": 9.822845458984375e-05
+        },
+        "controlDelta": {
+          "x": -5.0067901611328125e-06,
+          "y": -0.02649998664855957,
+          "z": 9.822845458984375e-05
+        },
+        "maximumPalmCrossTrack": 9.835597302298993e-05,
+        "maximumControlCrossTrack": 9.835597302298993e-05,
+        "finalError": 0.00011485379218356684,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.00012415635865181684
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "Y+",
+        "requested": {
+          "x": 0.0,
+          "y": 0.026440678164362907,
+          "z": 0.0
+        },
+        "wristDelta": {
+          "x": -4.863739013671875e-05,
+          "y": 0.014247894287109375,
+          "z": 0.0006084442138671875
+        },
+        "palmDelta": {
+          "x": -1.6689300537109375e-05,
+          "y": 0.026435136795043945,
+          "z": 0.0002970695495605469
+        },
+        "controlDelta": {
+          "x": -1.6689300537109375e-05,
+          "y": 0.026435136795043945,
+          "z": 0.0002970695495605469
+        },
+        "maximumPalmCrossTrack": 0.0003018495917785913,
+        "maximumControlCrossTrack": 0.0003018495917785913,
+        "finalError": 0.0002975895768031478,
+        "maximumBackwardsStep": 1.9788742065429688e-05,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.0003133563441224396
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "Z-",
+        "requested": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -0.024683544412255287
+        },
+        "wristDelta": {
+          "x": -0.000965118408203125,
+          "y": -0.00420689582824707,
+          "z": 2.86102294921875e-05
+        },
+        "palmDelta": {
+          "x": -0.0013453960418701172,
+          "y": -0.00013136863708496094,
+          "z": -0.00013065338134765625
+        },
+        "controlDelta": {
+          "x": -0.0013453960418701172,
+          "y": -0.00013136863708496094,
+          "z": -0.00013065338134765625
+        },
+        "maximumPalmCrossTrack": 0.0013517944607883692,
+        "maximumControlCrossTrack": 0.0013517944607883692,
+        "finalError": 0.02459007501602173,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.024589993059635162
+      },
+      {
+        "area": "ROVp - Pool",
+        "axis": "Z+",
+        "requested": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.024683544412255287
+        },
+        "wristDelta": {
+          "x": 0.0002493858337402344,
+          "y": 0.08278226852416992,
+          "z": 0.014872074127197266
+        },
+        "palmDelta": {
+          "x": 1.6689300537109375e-06,
+          "y": -4.76837158203125e-07,
+          "z": 0.024715423583984375
+        },
+        "controlDelta": {
+          "x": 1.6689300537109375e-06,
+          "y": -4.76837158203125e-07,
+          "z": 0.024715423583984375
+        },
+        "maximumPalmCrossTrack": 0.00011246307985857129,
+        "maximumControlCrossTrack": 0.00011246307985857129,
+        "finalError": 3.192638905602507e-05,
+        "maximumBackwardsStep": 0.0,
+        "stoppedMotion": 0.0,
+        "referenceResidual": 0.02403648942708969
+      }
+    ]
+  },
+  "researchSite": {
+    "nodeVersion": "24.22.3",
+    "staticBuildPassed": true,
+    "apiAndDataChecksPassed": 18,
+    "usesTestD1Adapter": true
+  }
+}

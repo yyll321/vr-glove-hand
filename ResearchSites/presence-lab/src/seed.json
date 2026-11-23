@@ -1,0 +1,1216 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-11-09",
+  "papers": [
+    {
+      "id": "L01",
+      "title": "Wearable multi-sensory haptic devices",
+      "year": 2025,
+      "date": "2025-03-06",
+      "authors": "Joshua J. Fleck; Zane A. Zook; Janelle P. Clark; Daniel J. Preston; Darren J. Lipomi; Claudio Pacchierotti; Marcia K. O’Malley",
+      "venue": "Nature Reviews Bioengineering",
+      "type": "期刊",
+      "doi": "10.1038/s44222-025-00274-w",
+      "url": "https://www.nature.com/articles/s44222-025-00274-w",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "多模态触觉"
+      ],
+      "methods": [
+        "综述",
+        "多模态感知"
+      ],
+      "scenarios": [
+        "VR交互",
+        "康复",
+        "导航"
+      ],
+      "summary": "梳理振动、皮肤拉伸、压力、温度等可穿戴多感官触觉，强调线索遮蔽、个体差异和设备佩戴位置。",
+      "fit": "高：可用于设计少而可解释的反馈通道；R1-D的实际执行能力必须逐项核验。",
+      "limitations": "综述不能直接证明本项目临场感提升；多模态叠加可能互相掩蔽。",
+      "underwater": "非水下研究",
+      "evidence": "出版页摘要、日期、作者已核验",
+      "priority": 100,
+      "jif": 42.7,
+      "jifYear": 2025,
+      "jifSource": "https://www.nature.com/natrevbioeng/journal-impact",
+      "jifStatus": "出版社官方指标页，2025年JIF；检索于2026-11-09",
+      "verify": [
+        "阅读原文的线索遮蔽与评价方法",
+        "JIF是期刊指标，不代表单篇质量"
+      ],
+      "publicationTypeOriginal": "期刊综述",
+      "contribution": "梳理振动、皮肤拉伸、压力、温度等可穿戴多感官触觉，强调线索遮蔽、个体差异和设备佩戴位置。",
+      "uncertainty": "阅读原文的线索遮蔽与评价方法；JIF是期刊指标，不代表单篇质量",
+      "verification": "出版页摘要、日期、作者已核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L02",
+      "title": "Adaptive tactile interaction transfer via digitally embroidered smart gloves",
+      "year": 2024,
+      "date": "2024-01-29",
+      "authors": "Yiyue Luo; Chao Liu; Young Joong Lee; Joseph DelPreto; Kui Wu; Michael Foshey; Daniela Rus; Tomás Palacios; Yunzhu Li; Antonio Torralba; Wojciech Matusik",
+      "venue": "Nature Communications",
+      "type": "期刊",
+      "doi": "10.1038/s41467-024-45059-8",
+      "url": "https://www.nature.com/articles/s41467-024-45059-8",
+      "topics": [
+        "数据手套",
+        "触觉反馈",
+        "遥操作"
+      ],
+      "methods": [
+        "个体化学习",
+        "触觉映射",
+        "用户实验"
+      ],
+      "scenarios": [
+        "灵巧抓取",
+        "触觉训练"
+      ],
+      "summary": "将织物触觉传感与振动阵列集成，学习个体对触觉提示的响应并优化反馈序列，展示机械夹爪遥操作。",
+      "fit": "高：借鉴个体标定与反馈调参；现有手套不具备论文的织物压力阵列，先用虚拟接触代理。",
+      "limitations": "触觉硬件与R1-D不等价；仿真接触力不能写成真实测得的接触力。",
+      "underwater": "非水下研究",
+      "evidence": "出版社摘要、PDF和作者项目页核验",
+      "priority": 100,
+      "jif": 18.1,
+      "jifYear": 2025,
+      "jifSource": "https://www.nature.com/ncomms/journal-impact",
+      "jifStatus": "出版社2025年JIF；另官方旧信息页仍显示2024年15.7，不能混用年份",
+      "verify": [
+        "个体化收益的样本量和效应量",
+        "R1-D可用振动通道、刷新率和时延"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "将织物触觉传感与振动阵列集成，学习个体对触觉提示的响应并优化反馈序列，展示机械夹爪遥操作。",
+      "uncertainty": "个体化收益的样本量和效应量；R1-D可用振动通道、刷新率和时延",
+      "verification": "出版社摘要、PDF和作者项目页核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L03",
+      "title": "Augmented tactile-perception and haptic-feedback rings as human-machine interfaces aiming for immersive interactions",
+      "year": 2022,
+      "date": "2022-09-05",
+      "authors": "Z. Sun; M. Zhu; X. Shan; et al.（完整作者待核）",
+      "venue": "Nature Communications",
+      "type": "期刊",
+      "doi": "10.1038/s41467-022-32745-8",
+      "url": "https://www.nature.com/articles/s41467-022-32745-8",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "多模态触觉"
+      ],
+      "methods": [
+        "可穿戴传感",
+        "PCA/SVM",
+        "振动与温度反馈"
+      ],
+      "scenarios": [
+        "VR社交",
+        "人机交互"
+      ],
+      "summary": "指环集成弯曲与温度感知及振动、热反馈，展示多模态VR交互。",
+      "fit": "中：借鉴语义一致的反馈编码；不建议为当前论文重做温控硬件。",
+      "limitations": "硬件贡献为主，不能直接移植；温度能力不应假设存在于R1-D。",
+      "underwater": "非水下研究",
+      "evidence": "出版社题名、日期、DOI、摘要核验",
+      "priority": 60,
+      "jif": 18.1,
+      "jifYear": 2025,
+      "jifSource": "https://www.nature.com/ncomms/journal-impact",
+      "jifStatus": "出版社2025年JIF",
+      "verify": [
+        "完整作者列表",
+        "本项目不具备热反馈时的可迁移部分"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "指环集成弯曲与温度感知及振动、热反馈，展示多模态VR交互。",
+      "uncertainty": "完整作者列表；本项目不具备热反馈时的可迁移部分",
+      "verification": "出版社题名、日期、DOI、摘要核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L04",
+      "title": "Glove versus controller: the effect of VR gloves and controllers on presence, embodiment, and cognitive absorption",
+      "year": 2024,
+      "date": "2024-03-26",
+      "authors": "Raphael Palombo; Sebastian Weber; Marc Wyszynski; Björn Niehaves",
+      "venue": "Frontiers in Virtual Reality",
+      "type": "期刊",
+      "doi": "10.3389/frvir.2024.1337959",
+      "url": "https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2024.1337959/full",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "临场感"
+      ],
+      "methods": [
+        "定性研究",
+        "自然映射",
+        "用户访谈"
+      ],
+      "scenarios": [
+        "VR抓取"
+      ],
+      "summary": "20名参与者体验手套及两类控制器，通过访谈考察自然映射、空间临场感、具身感与认知吸收。",
+      "fit": "高：支持将映射一致性作为研究变量，并设计手柄与手套对照。",
+      "limitations": "定性证据不等于普遍的因果效应；不同输入设备的硬件性能也是混杂因素。",
+      "underwater": "非水下研究",
+      "evidence": "原文摘要和方法核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifSource": "https://www.frontiersin.org/journals/virtual-reality/about",
+      "jifStatus": "官方页显示3.9但未在该页标明指标年份，暂不加入数值筛选；该页索引为ESCI，不能称SCIE",
+      "verify": [
+        "确认JIF对应年份",
+        "根据完整方法设计本项目客观指标"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "20名参与者体验手套及两类控制器，通过访谈考察自然映射、空间临场感、具身感与认知吸收。",
+      "uncertainty": "确认JIF对应年份；根据完整方法设计本项目客观指标",
+      "verification": "原文摘要和方法核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L05",
+      "title": "Haptics-mediated virtual embodiment: Impact of a wearable avatar-controlling system with kinesthetic gloves on embodiment in VR",
+      "year": 2024,
+      "date": "2024-09-04",
+      "authors": "Zhenxing Li; Mila Bujić; Oğuz ‘Oz’ Buruk; Elpida Bampouni; Simo Järvelä; Juho Hamari",
+      "venue": "Frontiers in Virtual Reality",
+      "type": "期刊",
+      "doi": "10.3389/frvir.2024.1439724",
+      "url": "https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2024.1439724/full",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "具身感"
+      ],
+      "methods": [
+        "动觉反馈",
+        "组间实验",
+        "自触碰任务"
+      ],
+      "scenarios": [
+        "全身化身",
+        "物体辨识"
+      ],
+      "summary": "通过带动觉反馈手套的化身自触碰任务考察具身感，另考察物体形状与刚度的触觉辨识。",
+      "fit": "中高：可借鉴具身感维度和任务；只有确认R1-D具备相应输出后才能迁移动觉结论。",
+      "limitations": "动觉阻力与普通振动不等价；不能用震动驱动声称复现真实力反馈。",
+      "underwater": "非水下研究",
+      "evidence": "出版页摘要、方法和作者核验",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifSource": "https://www.frontiersin.org/journals/virtual-reality/about",
+      "jifStatus": "官方页3.9未明确年份；ESCI",
+      "verify": [
+        "力反馈能力对应关系",
+        "具身感问卷授权与中文适配"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "通过带动觉反馈手套的化身自触碰任务考察具身感，另考察物体形状与刚度的触觉辨识。",
+      "uncertainty": "力反馈能力对应关系；具身感问卷授权与中文适配",
+      "verification": "出版页摘要、方法和作者核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L06",
+      "title": "How Positioning Wearable Haptic Interfaces on Limbs Influences Virtual Embodiment",
+      "year": 2024,
+      "onlineYear": 2023,
+      "date": "2024-06-20",
+      "authors": "Anany Dwivedi; Shihan Yu; Chenxu Hao; Gionata Salvietti; Domenico Prattichizzo; Philipp Beckerle",
+      "venue": "IEEE Transactions on Haptics",
+      "type": "期刊",
+      "doi": "10.1109/TOH.2023.3347351",
+      "url": "https://doi.org/10.1109/TOH.2023.3347351",
+      "sourceUrl": "https://pure.tudelft.nl/ws/portalfiles/portal/213487300/How_Positioning_Wearable_Haptic_Interfaces_on_Limbs_Influences_Virtual_Embodiment.pdf",
+      "topics": [
+        "虚拟现实（VR）",
+        "临场感",
+        "触觉同步"
+      ],
+      "methods": [
+        "3×2重复测量",
+        "延时操纵",
+        "拾放任务"
+      ],
+      "scenarios": [
+        "VR拾放"
+      ],
+      "summary": "比较指端、近端和腕部反馈位置以及同步/350ms附加延时；实验表明延时影响具身感。",
+      "fit": "很高：为时间一致性主线提供直接依据；应测量真实端到端延时并做受控消融。",
+      "limitations": "350ms是实验条件而非通用感知阈值；结果不能直接外推到R1-D或水下场景。",
+      "underwater": "非水下研究",
+      "evidence": "TU Delft作者存档全文和PubMed书目信息核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "JIF年份与官方值待核",
+      "verify": [
+        "精读统计与任务条件",
+        "以光学/传感测量验证反馈时延"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "比较指端、近端和腕部反馈位置以及同步/350ms附加延时；实验表明延时影响具身感。",
+      "uncertainty": "精读统计与任务条件；以光学/传感测量验证反馈时延",
+      "verification": "TU Delft作者存档全文和PubMed书目信息核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L07",
+      "title": "A Compact Gesture Sensing Glove for Digital Twin of Hand Motion and Robot Teleoperation",
+      "year": 2025,
+      "onlineYear": 2024,
+      "date": "2024-07-17",
+      "authors": "Tao Yu; Junjie Luo; Yuanqing Gong; Hao Wang; Weichao Guo; Haoyong Yu; Genliang Chen",
+      "venue": "IEEE Transactions on Industrial Electronics",
+      "type": "期刊",
+      "doi": "10.1109/TIE.2024.3417980",
+      "url": "https://ieeexplore.ieee.org/abstract/document/10601509",
+      "topics": [
+        "数据手套",
+        "灵巧手",
+        "手部重定向"
+      ],
+      "methods": [
+        "形变模型",
+        "神经网络",
+        "关节角估计"
+      ],
+      "scenarios": [
+        "手部数字孪生",
+        "灵巧手遥操作"
+      ],
+      "summary": "利用应变片柔性梁和模型生成训练数据，实现紧凑手套的关节角估计与灵巧手遥操作。",
+      "fit": "中：借鉴模型约束和映射误差评价；当前已有手套，优先软件校准而非重造传感器。",
+      "limitations": "online 2024、卷期2025必须区分；论文的新型硬件精度不能视为R1-D精度。",
+      "underwater": "非水下研究",
+      "evidence": "IEEE出版页摘要、DOI、卷期和在线日期核验；作者列表仍建议原文复核",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "待从官方期刊/JCR核验当前年份数值",
+      "verify": [
+        "R1-D各关节输出含义、单位与标定",
+        "关节角真值采集方法"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "利用应变片柔性梁和模型生成训练数据，实现紧凑手套的关节角估计与灵巧手遥操作。",
+      "uncertainty": "R1-D各关节输出含义、单位与标定；关节角真值采集方法",
+      "verification": "IEEE出版页摘要、DOI、卷期和在线日期核验；作者列表仍建议原文复核",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L08",
+      "title": "DOGlove: Dexterous Manipulation with a Low-Cost Open-Source Haptic Force Feedback Glove",
+      "year": 2025,
+      "date": "2025-06",
+      "authors": "Han Zhang; Songbo Hu; Zhecheng Yuan; Huazhe Xu",
+      "venue": "Robotics: Science and Systems XXI",
+      "type": "会议",
+      "doi": "10.15607/RSS.2025.XXI.104",
+      "url": "https://www.roboticsproceedings.org/rss21/p104.html",
+      "topics": [
+        "灵巧手",
+        "数据手套",
+        "触觉反馈"
+      ],
+      "methods": [
+        "运动重定向",
+        "力反馈重定向",
+        "示教学习"
+      ],
+      "scenarios": [
+        "接触密集操作",
+        "无视觉操作"
+      ],
+      "summary": "开放硬件与软件的运动捕捉、指端触觉及多向力反馈系统，支持接触密集遥操作和示教数据采集。",
+      "fit": "中高：借鉴动作与触觉双向映射、无视觉消融；后续实体灵巧手阶段再研究示教学习。",
+      "limitations": "会议没有JIF；系统硬件与R1-D不同，不能直接宣称实现同等反馈。",
+      "underwater": "非水下研究",
+      "evidence": "RSS官方论文页与BibTeX核验",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：会议论文",
+      "verify": [
+        "软件许可和可复用模块",
+        "R1-D硬件输出边界"
+      ],
+      "publicationTypeOriginal": "会议论文",
+      "contribution": "开放硬件与软件的运动捕捉、指端触觉及多向力反馈系统，支持接触密集遥操作和示教数据采集。",
+      "uncertainty": "软件许可和可复用模块；R1-D硬件输出边界",
+      "verification": "RSS官方论文页与BibTeX核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L09",
+      "title": "ADAPT-Teleop: robotic hand with human matched embodiment enables dexterous teleoperated manipulation",
+      "year": 2025,
+      "date": "2025-09-15",
+      "authors": "Kai Junge; Josie Hughes",
+      "venue": "npj Robotics",
+      "type": "期刊",
+      "doi": "10.1038/s44182-025-00034-3",
+      "url": "https://www.nature.com/articles/s44182-025-00034-3",
+      "topics": [
+        "灵巧手",
+        "手部重定向",
+        "具身感"
+      ],
+      "methods": [
+        "运动学匹配",
+        "被动柔顺设计",
+        "直接关节映射"
+      ],
+      "scenarios": [
+        "手内操作",
+        "抓取搬运"
+      ],
+      "summary": "通过匹配人手运动学、皮肤和被动动力学，采用直接关节映射完成复杂接触任务。",
+      "fit": "中：提示重定向要兼顾几何、关节活动范围与接触一致性；实体硬件尚不可用时先做仿真误差分析。",
+      "limitations": "重点是实体手设计；不同拓扑的机器人手不能机械采用一一映射。",
+      "underwater": "非水下研究",
+      "evidence": "出版社摘要、日期、DOI核验",
+      "priority": 60,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "待核验，不能因npj品牌推定高IF",
+      "verify": [
+        "虚拟手与真实手套的关节对应",
+        "接触一致性指标"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "通过匹配人手运动学、皮肤和被动动力学，采用直接关节映射完成复杂接触任务。",
+      "uncertainty": "虚拟手与真实手套的关节对应；接触一致性指标",
+      "verification": "出版社摘要、日期、DOI核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L10",
+      "title": "Sensory augmentation for subsea robot teleoperation",
+      "year": 2023,
+      "onlineYear": 2022,
+      "date": "2023-02",
+      "authors": "Pengxiang Xia; Fang Xu; Zhuoyuan Song; Shuai Li; Jing Du",
+      "venue": "Computers in Industry",
+      "type": "期刊",
+      "doi": "10.1016/j.compind.2022.103836",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0166361522002329",
+      "topics": [
+        "虚拟现实（VR）",
+        "水下遥操作",
+        "触觉反馈"
+      ],
+      "methods": [
+        "VR数字场景",
+        "多尺度水动力反馈",
+        "触觉服与手套"
+      ],
+      "scenarios": [
+        "ROV导航",
+        "水下工程"
+      ],
+      "summary": "将远场视觉、近场触觉服及微尺度手套反馈与水动力VR环境整合，用于ROV感官增强。",
+      "fit": "很高：水动力+VR+手套已有明确先例；应用场景相似，应作为主要对比文献。",
+      "limitations": "不能将“水流映射震动”作为首次创新；需要区分传感数据与仿真数据。",
+      "underwater": "明确已有水下应用",
+      "evidence": "Elsevier摘要、章节和DOI核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "未取得带年份的官方数值；不采用疑似仿冒域名sciencedirectelsevier.com",
+      "verify": [
+        "正式在线日期与卷期年份",
+        "复现实验基线所需反馈通道"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "将远场视觉、近场触觉服及微尺度手套反馈与水动力VR环境整合，用于ROV感官增强。",
+      "uncertainty": "正式在线日期与卷期年份；复现实验基线所需反馈通道",
+      "verification": "Elsevier摘要、章节和DOI核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L11",
+      "title": "ROV teleoperation via human body motion mapping: Design and experiment",
+      "year": 2023,
+      "date": "2023-09",
+      "authors": "Pengxiang Xia; Hengxu You; Yang Ye; Jing Du",
+      "venue": "Computers in Industry",
+      "type": "期刊",
+      "doi": "10.1016/j.compind.2023.103959",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/S0166361523001094",
+      "topics": [
+        "虚拟现实（VR）",
+        "水下遥操作",
+        "自然映射"
+      ],
+      "methods": [
+        "身体运动映射",
+        "触觉运动回路",
+        "30人用户实验"
+      ],
+      "scenarios": [
+        "ROV导航",
+        "ROV稳定"
+      ],
+      "summary": "用身体动作和手势控制VR中的ROV，将水动力状态转为上身振动；30人仿真实验比较导航与稳定任务。",
+      "fit": "高：可借鉴任务与客观评价；头部控制视角与载具应分离并明确模式。",
+      "limitations": "人体动作映射已有水下先例；不能把仿真实验称作海试。",
+      "underwater": "明确已有水下应用（仿真评价）",
+      "evidence": "Elsevier摘要及作者贡献、作者简历交叉核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "待取得带年份的官方JIF",
+      "verify": [
+        "运动映射增益与学习效应",
+        "与本项目控制模式对应"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "用身体动作和手势控制VR中的ROV，将水动力状态转为上身振动；30人仿真实验比较导航与稳定任务。",
+      "uncertainty": "运动映射增益与学习效应；与本项目控制模式对应",
+      "verification": "Elsevier摘要及作者贡献、作者简历交叉核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L12",
+      "title": "ROV Teleoperation in the Presence of Cross-Currents Using Soft Haptics",
+      "year": 2025,
+      "date": "2025",
+      "authors": "Joshua Brown; Ildar Farkhatdinov; Michael Jenkin",
+      "venue": "Journal of Field Robotics",
+      "type": "期刊",
+      "doi": "10.1002/rob.22533",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1002/rob.22533",
+      "sourceUrl": "https://www.jb-robotics.com/assets/pdf/FieldRob2025.pdf",
+      "topics": [
+        "水下遥操作",
+        "触觉反馈",
+        "水流感知"
+      ],
+      "methods": [
+        "软触觉",
+        "振动编码",
+        "真实水池实验"
+      ],
+      "scenarios": [
+        "ROV横流导航"
+      ],
+      "summary": "用软触觉界面编码目标距离与横流扰动，在真实水池ROV实验中比较轨迹与终点表现。",
+      "fit": "很高：证明水流触觉已有实机先例；可将其固定映射作为对照，再检验可靠性门控。",
+      "limitations": "8人样本、单一横流配置；反馈由实验软件生成，并非直接由机器人传感器动态获得。",
+      "underwater": "明确已有水下应用（真实水池）",
+      "evidence": "Wiley原文讨论、局限与引用信息核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifSource": "https://onlinelibrary.wiley.com/journal/10974563",
+      "jifStatus": "出版社页显示5.1但未在该页标明年份，暂不进入数值筛选",
+      "verify": [
+        "完整实验设计与效应量",
+        "现有手套能否表达对应触觉编码"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "用软触觉界面编码目标距离与横流扰动，在真实水池ROV实验中比较轨迹与终点表现。",
+      "uncertainty": "完整实验设计与效应量；现有手套能否表达对应触觉编码",
+      "verification": "Wiley原文讨论、局限与引用信息核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L13",
+      "title": "SubSense: VR-Haptic and Motor Feedback for Immersive Control in Subsea Telerobotics",
+      "year": 2025,
+      "date": "2025-10-02",
+      "authors": "Ruo Chen; David Blow; Adnan Abdullah; Md Jahidul Islam",
+      "venue": "OCEANS 2025 Great Lakes（作者arXiv注明已报告；正式会议DOI待核）",
+      "type": "预印本",
+      "doi": "10.48550/arXiv.2510.02594",
+      "url": "https://arxiv.org/abs/2510.02594",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "水下遥操作"
+      ],
+      "methods": [
+        "VR多感官界面",
+        "手套抓取反馈",
+        "用户实验"
+      ],
+      "scenarios": [
+        "ROV精细抓取"
+      ],
+      "summary": "将VR视觉、手套触觉和抓取状态集成到水下1自由度夹爪遥操作，作者报告实验与用户研究。",
+      "fit": "很高：与现有装备路径直接重叠，需阅读并避免以“VR+手套+水下夹爪”作为独立贡献。",
+      "limitations": "arXiv DOI不是期刊DOI；具体样本、统计与正式会议版本待查。",
+      "underwater": "明确已有水下应用",
+      "evidence": "arXiv作者摘要、提交日期和会议备注核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：会议/预印本",
+      "verify": [
+        "正式会议DOI与最终版本",
+        "任务、反馈映射、对照条件"
+      ],
+      "publicationTypeOriginal": "会议论文（作者预印本）",
+      "contribution": "将VR视觉、手套触觉和抓取状态集成到水下1自由度夹爪遥操作，作者报告实验与用户研究。",
+      "uncertainty": "正式会议DOI与最终版本；任务、反馈映射、对照条件",
+      "verification": "arXiv作者摘要、提交日期和会议备注核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L14",
+      "title": "MR-UBi: Mixed Reality-Based Underwater Robot Arm Teleoperation System With Reaction Torque Indicator via Bilateral Control",
+      "year": 2026,
+      "onlineYear": 2025,
+      "date": "2026",
+      "authors": "Kohei Nishi; Masato Kobayashi; Yuki Uranishi",
+      "venue": "IEEE Access",
+      "type": "期刊",
+      "doi": "10.1109/ACCESS.2026.3672494",
+      "url": "https://doi.org/10.1109/ACCESS.2026.3672494",
+      "sourceUrl": "https://mertcookimg.github.io/mr-ubi/",
+      "preprint": "https://arxiv.org/abs/2510.20407",
+      "topics": [
+        "虚拟现实（VR）",
+        "水下遥操作",
+        "视觉触觉融合"
+      ],
+      "methods": [
+        "双边控制",
+        "反力矩观测",
+        "MR可视化",
+        "16人用户实验"
+      ],
+      "scenarios": [
+        "水下机械臂抓取",
+        "拾放"
+      ],
+      "summary": "在MR中以色彩和长度显示反力矩并结合双边控制，16人比较抓取力矩调节、可用性与负荷。",
+      "fit": "很高：可借鉴任务和评价；当前仿真可用接触代理，不能声称已实现实机双边力反馈。",
+      "limitations": "力矩条+MR已有水下先例；硬件1kHz控制不可套用Unity渲染频率。",
+      "underwater": "明确已有水下应用",
+      "evidence": "作者项目页确认IEEE Access；DOAJ书目给出14卷40137–40146和正式DOI；Xplore最终页仍待完整读取",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "当前官方JIF待核",
+      "verify": [
+        "IEEE最终出版日和正式PDF",
+        "实际力矩观测与虚拟代理差异"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "在MR中以色彩和长度显示反力矩并结合双边控制，16人比较抓取力矩调节、可用性与负荷。",
+      "uncertainty": "IEEE最终出版日和正式PDF；实际力矩观测与虚拟代理差异",
+      "verification": "作者项目页确认IEEE Access；DOAJ书目给出14卷40137–40146和正式DOI；Xplore最终页仍待完整读取",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L15",
+      "title": "A 3DGS-Driven Dynamic Viewpoint and Vibrotactile Framework for Subsea Teleoperation Validated via fNIRS",
+      "year": 2026,
+      "date": "2026-07-10",
+      "authors": "Fang Xu; Tianyu Zhou; Ruitong Tian; Md Jahidul Islam; Jing Du",
+      "venue": "arXiv",
+      "type": "预印本",
+      "doi": "10.48550/arXiv.2607.13067",
+      "url": "https://arxiv.org/abs/2607.13067",
+      "topics": [
+        "虚拟现实（VR）",
+        "水下遥操作",
+        "3DGS",
+        "多模态反馈"
+      ],
+      "methods": [
+        "3D Gaussian Splatting",
+        "视角优化",
+        "延时实验",
+        "fNIRS"
+      ],
+      "scenarios": [
+        "ROV复杂设施导航"
+      ],
+      "summary": "ROS-Unity整合3DGS动态外视角与振动避障线索；30人3×4重复测量比较三种界面和四档通信延时。",
+      "fit": "很高：现有项目有3DGS包，可作相关工作；研究差异应落在可信度、时间同步与接触任务机制。",
+      "limitations": "仅核实到作者预印本，不能标为SCI；3DGS+动态视角+振动在水下已有公开先例。",
+      "underwater": "明确已有水下应用（模拟设施评价）",
+      "evidence": "arXiv作者摘要与版本记录核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：预印本",
+      "verify": [
+        "是否已正式发表与作者代码",
+        "真实采集/仿真环境边界",
+        "不可将fNIRS作为当前项目已有资源"
+      ],
+      "publicationTypeOriginal": "预印本",
+      "contribution": "ROS-Unity整合3DGS动态外视角与振动避障线索；30人3×4重复测量比较三种界面和四档通信延时。",
+      "uncertainty": "是否已正式发表与作者代码；真实采集/仿真环境边界；不可将fNIRS作为当前项目已有资源",
+      "verification": "arXiv作者摘要与版本记录核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L16",
+      "title": "Underwater Immersive Teleoperation with Virtual Reality Visual Feedback",
+      "year": 2026,
+      "date": "2026-08-07",
+      "authors": null,
+      "venue": "OCEANS 2026 Sanya",
+      "type": "会议",
+      "doi": "10.1109/OCEANS66983.2026.11616808",
+      "url": "https://ieeexplore.ieee.org/abstract/document/11616808",
+      "topics": [
+        "虚拟现实（VR）",
+        "水下遥操作",
+        "全景视觉"
+      ],
+      "methods": [
+        "多摄像头拼接",
+        "自适应JPEG压缩",
+        "UDP",
+        "VR全景投影"
+      ],
+      "scenarios": [
+        "水下巡检"
+      ],
+      "summary": "以多摄像头、浮面中继和UE5.2 VR界面形成全景水下遥操作视觉反馈；摘要报告10FPS和约145ms端到端延时。",
+      "fit": "中：借鉴视角与延时记录；PICO/Unity应保留自己的渲染预算，不能照搬该系统参数。",
+      "limitations": "会议无JIF；作者和全文实验待核；145ms不是本项目已测时延。",
+      "underwater": "明确已有水下应用",
+      "evidence": "IEEE摘要、会议日期、DOI和入库日期核验",
+      "priority": 60,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：会议论文",
+      "verify": [
+        "完整作者",
+        "系统硬件与延时测量定义",
+        "用户临场感实验是否充分"
+      ],
+      "publicationTypeOriginal": "会议论文",
+      "contribution": "以多摄像头、浮面中继和UE5.2 VR界面形成全景水下遥操作视觉反馈；摘要报告10FPS和约145ms端到端延时。",
+      "uncertainty": "完整作者；系统硬件与延时测量定义；用户临场感实验是否充分",
+      "verification": "IEEE摘要、会议日期、DOI和入库日期核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L17",
+      "title": "Lightweight Fingernail Haptic Device: Unobstructed Fingerpad Force and Vibration Feedback for Enhanced Virtual Dexterous Manipulation",
+      "year": 2025,
+      "date": "2025-07",
+      "authors": "Yunxiu Xu; Siyu Wang; Shoichi Hasegawa",
+      "venue": "IEEE Transactions on Haptics",
+      "type": "期刊",
+      "doi": "10.1109/TOH.2025.3581014",
+      "url": "https://doi.org/10.1109/TOH.2025.3581014",
+      "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/40536857/",
+      "topics": [
+        "灵巧手",
+        "虚拟现实（VR）",
+        "触觉反馈"
+      ],
+      "methods": [
+        "物理引擎触觉",
+        "碰撞振动",
+        "滑移反馈"
+      ],
+      "scenarios": [
+        "虚拟灵巧操作"
+      ],
+      "summary": "指甲安装轻量设备结合物理引擎提供抓取力、碰撞与滑动振动，减少对指腹自然触觉的遮挡。",
+      "fit": "中：接触事件类别与编码可借鉴；无需当前重造手套硬件。",
+      "limitations": "需要专用指甲力输出装置；R1-D是否支持等效反馈待确认。",
+      "underwater": "非水下研究",
+      "evidence": "PubMed书目与摘要核验；IEEE全文待查",
+      "priority": 60,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "原文评价与硬件输出特性",
+        "滑移代理在仿真中的定义"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "指甲安装轻量设备结合物理引擎提供抓取力、碰撞与滑动振动，减少对指腹自然触觉的遮挡。",
+      "uncertainty": "原文评价与硬件输出特性；滑移代理在仿真中的定义",
+      "verification": "PubMed书目与摘要核验；IEEE全文待查",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L18",
+      "title": "Untethered wearable haptic feedback glove integrated with soft thin-film motors for immersive VR interaction",
+      "year": 2026,
+      "date": "2026-08-01",
+      "authors": "Wei Xu; Zecan Wang; Xiaobin Ji; et al.（完整作者待核）",
+      "venue": "Sensors and Actuators A: Physical",
+      "type": "期刊",
+      "doi": "10.1016/j.sna.2026.117811",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/S0924424726003626",
+      "topics": [
+        "数据手套",
+        "虚拟现实（VR）",
+        "触觉反馈"
+      ],
+      "methods": [
+        "薄膜电机",
+        "无线可穿戴",
+        "语义触觉编码"
+      ],
+      "scenarios": [
+        "VR抓取",
+        "虚拟按钮"
+      ],
+      "summary": "薄膜电机触觉手套将VR抓取和按钮事件映射为不同触觉线索，重点是低功耗硬件与线索辨识。",
+      "fit": "中：借鉴不同事件的可区分编码与识别率评价；现有手套软件改进优先。",
+      "limitations": "论文硬件功耗、驱动电压和识别率不能推定为R1-D表现；全文与作者列表待核。",
+      "underwater": "非水下研究",
+      "evidence": "Elsevier摘要、DOI、卷405文章117811和日期核验",
+      "priority": 60,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "完整作者与实验样本量",
+        "实际手套可实现的波形与通道"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "薄膜电机触觉手套将VR抓取和按钮事件映射为不同触觉线索，重点是低功耗硬件与线索辨识。",
+      "uncertainty": "完整作者与实验样本量；实际手套可实现的波形与通道",
+      "verification": "Elsevier摘要、DOI、卷405文章117811和日期核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L19",
+      "title": "Cognitive and Behavioural Effects of Haptic Feedback for ROV Teleoperation in Hazardous Environments",
+      "year": 2026,
+      "date": "2026-11-04",
+      "authors": "Joshua Brown; Ildar Farkhatdinov; Michael Jenkin",
+      "venue": "IEEE Telepresence 2026（作者标注已录用，正式会议DOI待核）",
+      "type": "预印本",
+      "doi": "10.48550/arXiv.2611.06689",
+      "url": "https://arxiv.org/abs/2611.06689",
+      "topics": [
+        "水下遥操作",
+        "触觉反馈",
+        "认知负荷"
+      ],
+      "methods": [
+        "真实水池实验",
+        "软触觉",
+        "振动编码",
+        "认知与行为评价"
+      ],
+      "scenarios": [
+        "ROV横流导航"
+      ],
+      "summary": "分析真实水池横流场景的触觉反馈：降低部分身体/时间负担并提高自评表现，但触觉条件下心理需求和挫败也最高，提示反馈与负荷并非单调关系。",
+      "fit": "很高：应将临场感、任务表现和负荷分别评价，避免预设“触觉必然降负荷”。",
+      "limitations": "刚公开的作者稿，正式会议版本与是否复用2025 JFR实验数据需核查，不能将同一批数据误计为独立研究。",
+      "underwater": "明确已有水下应用（真实水池）",
+      "evidence": "arXiv原始作者摘要、日期及录用备注核验",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：会议/预印本",
+      "verify": [
+        "与L12数据独立性",
+        "正式会议DOI与全文统计",
+        "安全表现与速度提升是否冲突"
+      ],
+      "publicationTypeOriginal": "会议论文（作者预印本）",
+      "contribution": "分析真实水池横流场景的触觉反馈：降低部分身体/时间负担并提高自评表现，但触觉条件下心理需求和挫败也最高，提示反馈与负荷并非单调关系。",
+      "uncertainty": "与L12数据独立性；正式会议DOI与全文统计；安全表现与速度提升是否冲突",
+      "verification": "arXiv原始作者摘要、日期及录用备注核验",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L20",
+      "title": "Enhancing Shared Autonomy in Teleoperation Under Network Delay: Transparency- and Confidence-Aware Arbitration",
+      "year": 2025,
+      "date": "2025-08-06",
+      "authors": "Başak Güleçyüz; Ribin Balachandran; Michael Panzirsch; Harsimran Singh; Thomas Hulin; Xiao Xu; Eckehard Steinbach",
+      "venue": "IEEE Robotics and Automation Letters",
+      "type": "期刊",
+      "doi": "10.1109/LRA.2025.3596436",
+      "url": "https://doi.org/10.1109/LRA.2025.3596436",
+      "sourceUrl": "https://elib.dlr.de/215438/1/Enhancing_Shared_Autonomy_in_Teleoperation_Under_Network_Delay_Transparency-_and_Confidence-Aware_Arbitration.pdf",
+      "topics": [
+        "遥操作",
+        "共享自主",
+        "可靠性",
+        "延迟补偿"
+      ],
+      "methods": [
+        "延时感知意图推断",
+        "双置信度仲裁",
+        "TP-HSMM",
+        "三端口TDPA-ER",
+        "12人实验"
+      ],
+      "scenarios": [
+        "接触操作",
+        "示教学习"
+      ],
+      "summary": "结合网络延迟、遥操作透明度与学习自主置信度，动态仲裁人机控制，并用无源性方法约束稳定性。",
+      "fit": "中高：重要算法对比。当前VR研究可借鉴可靠性建模，但传感数据新鲜度门控应与自主控制仲裁区分。",
+      "limitations": "置信度仲裁已有明确先例；论文研究实体力控制与示教学习，不能只用Unity上的启发式分数声称复现其稳定性证明。",
+      "underwater": "引言提及水下动机；当前核验部分未确认水下实验，待完整方法复核",
+      "evidence": "DLR作者存档正式版首页、摘要及方法核验，RA-L10(10)9654起",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "与候选门控机制的数学差异",
+        "是否需要概率校准",
+        "完整实验平台与评价"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "结合网络延迟、遥操作透明度与学习自主置信度，动态仲裁人机控制，并用无源性方法约束稳定性。",
+      "uncertainty": "与候选门控机制的数学差异；是否需要概率校准；完整实验平台与评价",
+      "verification": "DLR作者存档正式版首页、摘要及方法核验，RA-L10(10)9654起",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    },
+    {
+      "id": "L21",
+      "title": "VR-Based Teleoperation Framework: Integration of Haptic Feedback and Singularity Management",
+      "year": 2026,
+      "date": "2026-03-12",
+      "authors": null,
+      "venue": "IEEE Access",
+      "type": "期刊",
+      "doi": "10.1109/ACCESS.2026.3673307",
+      "url": "https://ieeexplore.ieee.org/document/11431594/",
+      "topics": [
+        "虚拟现实（VR）",
+        "数据手套",
+        "遥操作",
+        "奇异规避"
+      ],
+      "methods": [
+        "自适应阻尼最小二乘",
+        "工作空间阻抗",
+        "双模态触觉提示",
+        "10人轨迹实验"
+      ],
+      "scenarios": [
+        "协作机械臂轨迹跟随",
+        "精细操作"
+      ],
+      "summary": "整合手追踪、A-DLS奇异规避、工作空间约束与手指/腕部振动，评估机械臂稳定性和跟踪精度。",
+      "fit": "高：项目已有DLS与触觉时，这篇用于防止将相同组件堆叠当作新颖点；可借鉴工作空间误差对照。",
+      "limitations": "摘要报告的效果属于该系统；A-DLS与振动在本项目不能自动带来相同收益。",
+      "underwater": "非水下研究",
+      "evidence": "IEEE出版页摘要、卷14页41946–41963、DOI与日期核验；作者待查",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "完整作者",
+        "算法参数、对照和可复现程度"
+      ],
+      "publicationTypeOriginal": "期刊论文",
+      "contribution": "整合手追踪、A-DLS奇异规避、工作空间约束与手指/腕部振动，评估机械臂稳定性和跟踪精度。",
+      "uncertainty": "完整作者；算法参数、对照和可复现程度",
+      "verification": "IEEE出版页摘要、卷14页41946–41963、DOI与日期核验；作者待查",
+      "evaluation": "全文实验设计、样本量、统计结果待逐项提取；本轮仅书目和摘要层面检索。",
+      "status": "未读",
+      "favorite": false,
+      "notes": ""
+    }
+  ],
+  "facets": {
+    "topics": [
+      "3DGS",
+      "临场感",
+      "全景视觉",
+      "共享自主",
+      "具身感",
+      "可靠性",
+      "多模态反馈",
+      "多模态触觉",
+      "奇异规避",
+      "延迟补偿",
+      "手部重定向",
+      "数据手套",
+      "水下遥操作",
+      "水流感知",
+      "灵巧手",
+      "自然映射",
+      "虚拟现实（VR）",
+      "视觉触觉融合",
+      "触觉反馈",
+      "触觉同步",
+      "认知负荷",
+      "遥操作"
+    ],
+    "methods": [
+      "10人轨迹实验",
+      "12人实验",
+      "16人用户实验",
+      "30人用户实验",
+      "3D Gaussian Splatting",
+      "3×2重复测量",
+      "MR可视化",
+      "PCA/SVM",
+      "TP-HSMM",
+      "UDP",
+      "VR全景投影",
+      "VR多感官界面",
+      "VR数字场景",
+      "fNIRS",
+      "三端口TDPA-ER",
+      "个体化学习",
+      "关节角估计",
+      "力反馈重定向",
+      "动觉反馈",
+      "双模态触觉提示",
+      "双置信度仲裁",
+      "双边控制",
+      "反力矩观测",
+      "可穿戴传感",
+      "多尺度水动力反馈",
+      "多摄像头拼接",
+      "多模态感知",
+      "定性研究",
+      "工作空间阻抗",
+      "延时实验",
+      "延时感知意图推断",
+      "延时操纵",
+      "形变模型",
+      "手套抓取反馈",
+      "拾放任务",
+      "振动与温度反馈",
+      "振动编码",
+      "无线可穿戴",
+      "滑移反馈",
+      "物理引擎触觉",
+      "用户实验",
+      "用户访谈",
+      "直接关节映射",
+      "真实水池实验",
+      "碰撞振动",
+      "示教学习",
+      "神经网络",
+      "组间实验",
+      "综述",
+      "自然映射",
+      "自触碰任务",
+      "自适应JPEG压缩",
+      "自适应阻尼最小二乘",
+      "薄膜电机",
+      "被动柔顺设计",
+      "视角优化",
+      "触觉映射",
+      "触觉服与手套",
+      "触觉运动回路",
+      "认知与行为评价",
+      "语义触觉编码",
+      "身体运动映射",
+      "软触觉",
+      "运动学匹配",
+      "运动重定向"
+    ],
+    "scenarios": [
+      "ROV复杂设施导航",
+      "ROV导航",
+      "ROV横流导航",
+      "ROV稳定",
+      "ROV精细抓取",
+      "VR交互",
+      "VR抓取",
+      "VR拾放",
+      "VR社交",
+      "人机交互",
+      "全身化身",
+      "协作机械臂轨迹跟随",
+      "导航",
+      "康复",
+      "手内操作",
+      "手部数字孪生",
+      "抓取搬运",
+      "拾放",
+      "接触密集操作",
+      "接触操作",
+      "无视觉操作",
+      "水下巡检",
+      "水下工程",
+      "水下机械臂抓取",
+      "灵巧手遥操作",
+      "灵巧抓取",
+      "物体辨识",
+      "示教学习",
+      "精细操作",
+      "虚拟按钮",
+      "虚拟灵巧操作",
+      "触觉训练"
+    ]
+  },
+  "ideas": [
+    {
+      "title": "低能见度下的可靠性感知反馈一致性",
+      "priority": "主线候选 · 先做可解释规则",
+      "status": "门控原型已实现，效果待验证",
+      "description": "基于手套接收新鲜度、控制器与头部跟踪状态，门控接触视觉标记与空间短音。下一步加入可见度与接触阶段，减少过时或相互矛盾的提示。",
+      "resources": "R1-D关节数据 + PICO跟踪 + Unity接触代理；无需实体机器人。",
+      "gap": "当前仅是布尔规则，尚无校准概率、可见度估计和延迟补偿。需证明水下沙中操作的特定收益，不能将通用置信度仲裁当作新颖。",
+      "test": "原系统 / 固定视听 / 可靠性门控，分能见度与输入延迟；IPQ主终点，NASA-TLX、SSQ和任务表现次终点。",
+      "prior": "RA-L 2025 confidence-aware arbitration；2023水下感觉增强；SubSense；MR-UBi。"
+    },
+    {
+      "title": "接触意图—实际手型差异的具身提示",
+      "priority": "第二阶段 · 避免穿透与错误能动感",
+      "status": "设计候选，未实现",
+      "description": "保留实际碰撞手型，用短时局部轮廓或微小指令标记展示命令与物理接受角度的差异；只在受阻且可靠时提示。",
+      "resources": "现有 RequestedTarget、实际 articulation 角度与包络抓取状态。",
+      "gap": "双手模型、重定向和视觉伪触觉都有先例；需比较持续幽灵手与选择性局部提示的注意负担和能动感。",
+      "test": "静态障碍 / 沙中插入 / 受阻释放；测能动感、手型误差、误释放率与注意切换。",
+      "prior": "DexPilot类重定向、可穿戴多感官综述、个体化触觉学习。"
+    },
+    {
+      "title": "事件驱动的可辨识水下多感官语义",
+      "priority": "可新增措施 · 与主线分开消融",
+      "status": "接触视觉/短音原型，其余待实现",
+      "description": "将接触开始、稳定抓持、滑脱风险与自然释放编码为少量可辨识事件；增加短时标定与触发冷却，避免连续叠加声音和震动。",
+      "resources": "现有接触/抓持事件、PICO空间音频和控制器震动；手套执行器能力待核。",
+      "gap": "不是简单叠加通道；需证明选择性调度比固定全部增强更清晰，且不增加认知负荷。",
+      "test": "反馈识别准确率、误报与漏报、事件请求间隔、IPQ和NASA-TLX；真实到达时差需外部测量。",
+      "prior": "Nature Communications个体化手套；JFR 2025横流触觉；2026-11认知负荷反例。"
+    },
+    {
+      "title": "任务相关的视角过渡与头部稳定",
+      "priority": "现有体验持续改进",
+      "status": "待设备诊断与对照",
+      "description": "保持头部姿态低延迟直通，比较固定第一人称、固定外视角与平滑任务视角；不将头部跟踪数据强行平滑。",
+      "resources": "现有双画面、PICO位姿与Unity场景；3DGS仅为已安装依赖。",
+      "gap": "2026已有水下3DGS动态视角预印本，不能宣称首创。若使用过渡策略，需要遮挡与注意切换的针对性对照。",
+      "test": "侧后方观察、遮挡抓取、视角切换；晕动、完成时间和空间临场感分别测量。",
+      "prior": "3DGS dynamic viewpoint subsea framework, arXiv:2607.13067。"
+    }
+  ],
+  "queue": [
+    {
+      "title": "P0 · 核查可靠性门控与视触同步是否已有水下先例",
+      "query": "(\"underwater\" OR ROV OR subsea) AND (\"haptic\" OR glove) AND (\"uncertainty\" OR reliability OR confidence OR synchronization OR latency)",
+      "scope": "Web of Science / Scopus / IEEE Xplore / Crossref · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    },
+    {
+      "title": "P0 · 界定通用VR领域最近方法，避免只是水下场景替换",
+      "query": "(\"virtual reality\" OR teleoperation) AND (\"multisensory consistency\" OR \"visuotactile synchrony\" OR \"confidence-aware haptics\")",
+      "scope": "IEEE TVCG / IEEE TOH / ACM CHI / IEEE TRO · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    },
+    {
+      "title": "P0 · 获取最终版本、完整方法、对照和开放数据",
+      "query": "(\"SubSense\" OR \"MR-UBi\" OR \"2607.13067\")",
+      "scope": "IEEE Xplore / 作者项目页 / arXiv · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    },
+    {
+      "title": "P1 · 补足临场感主结局和替代反馈的水下研究",
+      "query": "(\"underwater\" OR subsea) AND (\"embodiment\" OR presence OR \"pseudo-haptic\" OR \"sensory substitution\")",
+      "scope": "Web of Science / Scopus · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    },
+    {
+      "title": "P1 · 获取近期映射与接触一致性算法",
+      "query": "(\"2025\" OR \"2026\") AND (\"dexterous teleoperation\" OR \"haptic glove\") AND (calibration OR retargeting)",
+      "scope": "RSS / CoRL / ICRA / IEEE TRO / IEEE RA-L · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    },
+    {
+      "title": "P1 · 核验IF年份和SCIE/ESCI状态；勿使用CiteScore替代IF",
+      "query": "各期刊官方网站 + journal metrics + JIF year；Clarivate Master Journal List",
+      "scope": "出版社 / Clarivate · 2022—2026，截至2026-11-09",
+      "note": "待执行并记录命中数、去重、全文排除与新颖性证据。",
+      "done": false
+    }
+  ],
+  "views": [],
+  "log": [
+    {
+      "date": "2026-11-09",
+      "status": "已实现，待设备验证",
+      "title": "文献基线与接触事件视听原型",
+      "body": "改进方向：持续改进接触、视听、响应、视角四维体验，同时评估新反馈。\n修改内容：21篇首轮文献、筛选与对比、D1云端记录；新增独立Unity接触门控和试次记录器。\n新增创新点：可靠性门控仅为工程原型，研究贡献待查新与对照。\n待验证：设备佩戴、声音与标记到达、实际帧时、用户临场感与认知负荷。\n已经验证：见项目唯一Markdown日志中的实际检查结果。\n任务：沙中插入、包络抓取、抬升12cm、张手自然释放。\n难点：虚拟接触代理与真实触觉能力、因果归因、晕动与练习效应。\n任务指标：成功/失败、时间、误抓/误释放、路径长度、IK误差。\n评价指标：IPQ主要终点；NASA-TLX、SSQ、任务指标与工程指标分开。\n技术路线：冻结基线→先导→单因素消融→功效分析→平衡顺序的正式实验。"
+    }
+  ]
+}

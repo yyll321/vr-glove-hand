@@ -8,6 +8,10 @@
 
 离线包的 `Installers/UnitySetup64.exe` 已核对安装器内部版本。Hub 无法定位旧版时可用旧机安装包。另一个来源是 [Unity CDN 上对应的 Windows 安装器](https://download.unity3d.com/download_unity/18739dc7bca8/Windows64EditorInstaller/UnitySetup64-2022.3.15f1c1.exe)，该地址来自旧机 Hub 日志。
 
+## 迁移副本验证
+
+旧机用 f1c1、空白 Library 和离线 PICO 插件首次导入，任务一 **74 项通过、0 失败**。无图形首次导入时 URP 的材质后处理出现两次 NullReferenceException，后续编译和任务一回归完成。研究网站本地构建及 18 项 API／数据断言通过。见[验证记录](Documentation/ResearchHistory/Evidence/migration-validation.json)。新机国际版、真实头显和手套、重新打包 APK 仍需分别验收。
+
 ## 取得工程
 
 **GitHub**。装好 Git for Windows，登录能访问仓库的账号。在 PowerShell 执行：
