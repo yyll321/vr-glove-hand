@@ -1,0 +1,43 @@
+﻿{
+    "source":  "F:\\unity\\f1\\My project\\Documentation\\part1-redesign-source\\user-edited-original.pptx",
+    "application":  "PowerPoint",
+    "opened":  true,
+    "slides":  [
+                   {
+                       "slide":  1,
+                       "text":  19,
+                       "charts":  0,
+                       "pictures":  1,
+                       "tables":  0,
+                       "shapes":  31,
+                       "preview_file":  "slide-01.png",
+                       "preview_sha256":  "a7b20c3063dffbf5f7e5becbf5f72c5d1ac48b26c247b16b25fe2f9a1035f4c3"
+                   },
+                   {
+                       "slide":  2,
+                       "text":  29,
+                       "charts":  0,
+                       "pictures":  0,
+                       "tables":  0,
+                       "shapes":  50,
+                       "preview_file":  "slide-02.png",
+                       "preview_sha256":  "5fad6ecb358d0b7e0b3c692fb7b3d38e63e395f74fdbc29aadea3d18abeff33a"
+                   }
+               ],
+    "overflows":  [
+
+                  ],
+    "table_issues":  [
+
+                     ],
+    "font_issues":  [
+
+                    ],
+    "edit_probe":  false,
+    "source_sha256":  "8267b08708be32916a03cef09c2edf9aed9887e73135cd50ce06623ce98ea525",
+    "version":  "16.0",
+    "slide_count":  2,
+    "source_unchanged":  true,
+    "render_ok":  true,
+    "quality_ok":  true
+}

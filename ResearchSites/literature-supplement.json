@@ -1,0 +1,129 @@
+{
+  "retrievedAt": "2026-11-09",
+  "reason": "新增与创新边界直接相关的最新证据；建议选入核心库。",
+  "papers": [
+    {
+      "id": "L19",
+      "title": "Cognitive and Behavioural Effects of Haptic Feedback for ROV Teleoperation in Hazardous Environments",
+      "year": 2026,
+      "date": "2026-11-04",
+      "authors": "Joshua Brown; Ildar Farkhatdinov; Michael Jenkin",
+      "venue": "IEEE Telepresence 2026（作者标注已录用，正式会议DOI待核）",
+      "type": "会议论文（作者预印本）",
+      "doi": "10.48550/arXiv.2611.06689",
+      "url": "https://arxiv.org/abs/2611.06689",
+      "topics": [
+        "水下遥操作",
+        "触觉反馈",
+        "认知负荷"
+      ],
+      "methods": [
+        "真实水池实验",
+        "软触觉",
+        "振动编码",
+        "认知与行为评价"
+      ],
+      "scenarios": [
+        "ROV横流导航"
+      ],
+      "summary": "分析真实水池横流场景的触觉反馈：降低部分身体/时间负担并提高自评表现，但触觉条件下心理需求和挫败也最高，提示反馈与负荷并非单调关系。",
+      "fit": "很高：应将临场感、任务表现和负荷分别评价，避免预设“触觉必然降负荷”。",
+      "limitations": "刚公开的作者稿，正式会议版本与是否复用2025 JFR实验数据需核查，不能将同一批数据误计为独立研究。",
+      "underwater": "明确已有水下应用（真实水池）",
+      "evidence": "arXiv原始作者摘要、日期及录用备注核验",
+      "priority": 5,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用：会议/预印本",
+      "verify": [
+        "与L12数据独立性",
+        "正式会议DOI与全文统计",
+        "安全表现与速度提升是否冲突"
+      ]
+    },
+    {
+      "id": "L20",
+      "title": "Enhancing Shared Autonomy in Teleoperation Under Network Delay: Transparency- and Confidence-Aware Arbitration",
+      "year": 2025,
+      "date": "2025-08-06",
+      "authors": "Başak Güleçyüz; Ribin Balachandran; Michael Panzirsch; Harsimran Singh; Thomas Hulin; Xiao Xu; Eckehard Steinbach",
+      "venue": "IEEE Robotics and Automation Letters",
+      "type": "期刊论文",
+      "doi": "10.1109/LRA.2025.3596436",
+      "url": "https://doi.org/10.1109/LRA.2025.3596436",
+      "sourceUrl": "https://elib.dlr.de/215438/1/Enhancing_Shared_Autonomy_in_Teleoperation_Under_Network_Delay_Transparency-_and_Confidence-Aware_Arbitration.pdf",
+      "topics": [
+        "遥操作",
+        "共享自主",
+        "可靠性",
+        "延迟补偿"
+      ],
+      "methods": [
+        "延时感知意图推断",
+        "双置信度仲裁",
+        "TP-HSMM",
+        "三端口TDPA-ER",
+        "12人实验"
+      ],
+      "scenarios": [
+        "接触操作",
+        "示教学习"
+      ],
+      "summary": "结合网络延迟、遥操作透明度与学习自主置信度，动态仲裁人机控制，并用无源性方法约束稳定性。",
+      "fit": "中高：重要算法对比。当前VR研究可借鉴可靠性建模，但传感数据新鲜度门控应与自主控制仲裁区分。",
+      "limitations": "置信度仲裁已有明确先例；论文研究实体力控制与示教学习，不能只用Unity上的启发式分数声称复现其稳定性证明。",
+      "underwater": "引言提及水下动机；当前核验部分未确认水下实验，待完整方法复核",
+      "evidence": "DLR作者存档正式版首页、摘要及方法核验，RA-L10(10)9654起",
+      "priority": 5,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "与候选门控机制的数学差异",
+        "是否需要概率校准",
+        "完整实验平台与评价"
+      ]
+    },
+    {
+      "id": "L21",
+      "title": "VR-Based Teleoperation Framework: Integration of Haptic Feedback and Singularity Management",
+      "year": 2026,
+      "date": "2026-03-12",
+      "authors": null,
+      "venue": "IEEE Access",
+      "type": "期刊论文",
+      "doi": "10.1109/ACCESS.2026.3673307",
+      "url": "https://ieeexplore.ieee.org/document/11431594/",
+      "topics": [
+        "虚拟现实（VR）",
+        "数据手套",
+        "遥操作",
+        "奇异规避"
+      ],
+      "methods": [
+        "自适应阻尼最小二乘",
+        "工作空间阻抗",
+        "双模态触觉提示",
+        "10人轨迹实验"
+      ],
+      "scenarios": [
+        "协作机械臂轨迹跟随",
+        "精细操作"
+      ],
+      "summary": "整合手追踪、A-DLS奇异规避、工作空间约束与手指/腕部振动，评估机械臂稳定性和跟踪精度。",
+      "fit": "高：项目已有DLS与触觉时，这篇用于防止将相同组件堆叠当作新颖点；可借鉴工作空间误差对照。",
+      "limitations": "摘要报告的效果属于该系统；A-DLS与振动在本项目不能自动带来相同收益。",
+      "underwater": "非水下研究",
+      "evidence": "IEEE出版页摘要、卷14页41946–41963、DOI与日期核验；作者待查",
+      "priority": 4,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "官方带年份JIF待核",
+      "verify": [
+        "完整作者",
+        "算法参数、对照和可复现程度"
+      ]
+    }
+  ],
+  "noveltyBoundary": "数据年龄/跟踪状态驱动的反馈一致性只是候选方向。通用置信度仲裁、延迟补偿、多模态水下反馈、3DGS视角均已有先例，必须与此处文献逐项区分。"
+}

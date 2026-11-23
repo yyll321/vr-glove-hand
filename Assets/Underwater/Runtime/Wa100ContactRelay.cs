@@ -5,7 +5,8 @@ namespace UnderwaterBaseline
     public sealed class Wa100ContactRelay:MonoBehaviour
     {
         public Wa100ContactHaptics owner;
-        void OnCollisionEnter(Collision collision){if(owner)owner.ReportContact(collision.collider);}
-        void OnCollisionStay(Collision collision){if(owner)owner.ReportContact(collision.collider);}
+        void OnCollisionEnter(Collision collision){Report(collision);}
+        void OnCollisionStay(Collision collision){Report(collision);}
+        void Report(Collision collision){if(owner){owner.ReportContact(collision.collider);if(UnderwaterActionPerceptionLoop.Instance)UnderwaterActionPerceptionLoop.Instance.ReportCollision(owner,collision);}}
     }
 }

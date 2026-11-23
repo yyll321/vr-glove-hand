@@ -1,0 +1,25 @@
+{
+    "localTime": "2026-11-12T15:02:00.4493921+08:00",
+    "scope": "Actual Unity native joints and DSP; no wearer audibility or real robot force measurement.",
+    "passed": true,
+    "checks": [
+        "Native position servo active: True at 35",
+        "Native position servo active: False at 35",
+        "Native position servo active: True at 65",
+        "Native position servo active: False at 65",
+        "Native position servo active: True at 0",
+        "Native position servo active: False at 0",
+        "Saved four-finger assembly matches URDF within 1 micrometre and 0.001 degrees",
+        "Dynamic finger translations stay within the 1 mm solver budget",
+        "Dynamic anchor seam gap stays within the 1 mm solver budget",
+        "Actual joint angle tracks the collision-accepted rigid servo command",
+        "Glove command mapping has no additional exponential smoothing lag",
+        "Shared contact audio produces measurable Unity DSP samples at calibrated level",
+        "Engineering audio generation does not mark a wearer as having heard it"
+    ],
+    "errors": [],
+    "maxAnchorGapM": 0.0006579026230610907,
+    "maxUrdfPositionErrorM": 0.00025567138800397515,
+    "maxServoAngleErrorDeg": 0.0,
+    "audioDspPeak": 0.10615803301334381
+}

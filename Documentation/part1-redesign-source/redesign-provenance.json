@@ -1,0 +1,39 @@
+{
+  "source": "Documentation\\part1-redesign-source\\user-edited-original.pptx",
+  "sourceSha256": "8267b08708be32916a03cef09c2edf9aed9887e73135cd50ce06623ce98ea525",
+  "output": "Documentation\\Part1阶段汇报_连续反馈与同源闭环_重设计版.pptx",
+  "outputSha256": "53553a1c075f69d0806ef76038608ea22dea555b6dc7f3d2ac05aace600a1c31",
+  "slides": 2,
+  "preserved": [
+    "original slide dimensions",
+    "masters and theme",
+    "Microsoft YaHei font",
+    "original project image",
+    "user silt highlight intent",
+    "no motion-reference section",
+    "no WA100 correction work"
+  ],
+  "factCorrections": [
+    "SubSense uses position feedback and binary grasp vibration; not a resistance-gradient continuous feedback demonstration",
+    "Brown percentages are from the cited soft-touchpad study, not this project",
+    "Part1 uses bounded power+gradient drive, not a strict frequency proportionality law",
+    "PICO vibration is optional and off in the main condition"
+  ],
+  "literature": [
+    {
+      "id": 1,
+      "doi": "10.1002/rob.22533",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/rob.22533"
+    },
+    {
+      "id": 2,
+      "arxiv": "2510.02594",
+      "url": "https://arxiv.org/html/2510.02594v1"
+    },
+    {
+      "id": 3,
+      "doi": "10.1109/ACCESS.2026.3672494",
+      "url": "https://mertcookimg.github.io/mr-ubi/"
+    }
+  ]
+}

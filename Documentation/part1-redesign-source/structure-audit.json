@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "file": "Part1阶段汇报_连续反馈与同源闭环_重设计版.pptx",
+  "counts": {
+    "slides": 2,
+    "text_shapes": 40,
+    "charts": 0,
+    "tables": 1,
+    "connectors": 14,
+    "pictures": 1,
+    "cache_cells": 0
+  },
+  "fonts": [
+    "Microsoft YaHei"
+  ],
+  "font_sizes": {
+    "slide01": [
+      15.0,
+      18.0,
+      19.0,
+      21.0,
+      22.0,
+      23.0,
+      25.0,
+      26.0,
+      27.0,
+      40.0
+    ],
+    "slide02": [
+      15.0,
+      16.0,
+      18.0,
+      19.0,
+      21.0,
+      22.0,
+      25.0,
+      26.0,
+      27.0,
+      40.0
+    ]
+  },
+  "warning_count": 0,
+  "warnings": [],
+  "errors": [],
+  "scope": "Structure, cached series/workbook agreement, font family, font size hierarchy, table cell uniformity, and bounding-box collision checks."
+}

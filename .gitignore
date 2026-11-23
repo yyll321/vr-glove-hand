@@ -134,3 +134,7 @@ Assets/Resources/PXR_*
 /ps_driver_sdk*.log
 /UserSettings/Search.index
 /Assets/Underwater/Backups.meta
+
+# Machine-local migration dependencies and Unity preferences.
+/LocalPackages/
+/UserSettings/

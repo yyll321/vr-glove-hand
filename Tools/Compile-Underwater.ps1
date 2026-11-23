@@ -1,4 +1,6 @@
-param([string]$UnityData = 'F:/UserData/softwaredownload/Unity/2022.3.15f1/Editor/Data')
+param([string]$UnityData)
+. (Join-Path $PSScriptRoot 'Resolve-LocalEditor.ps1')
+if (!$UnityData) { $UnityData = Join-Path (Split-Path -Parent (Resolve-UnderwaterEditor -AllowInternational)) 'Data' }
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $compileRoot = Join-Path $projectRoot 'Logs/PhysicsReview/Compile'
@@ -25,7 +27,9 @@ function Compile-UnityAssembly([string]$assemblyName, [string[]]$extraSources) {
         $options.Add('/reference:"' + $refPath + '"')
     }
     $sources = @($projectXml.SelectNodes('//p:Compile', $namespace) | ForEach-Object { $_.Include }) + $extraSources
-    $normalizedSources = $sources | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $projectRoot $_)) } | Sort-Object -Unique
+    # Unity's generated csproj can retain a renamed/deleted source until IDE
+    # synchronization. Compile the actual source files collected above.
+    $normalizedSources = $sources | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $projectRoot $_)) } | Sort-Object -Unique | Where-Object { Test-Path -LiteralPath $_ }
     foreach ($source in $normalizedSources) { $options.Add('"' + $source + '"') }
     $responseFile = Join-Path $compileRoot ($assemblyName + '.rsp')
     [IO.File]::WriteAllLines($responseFile, $options, (New-Object Text.UTF8Encoding($false)))

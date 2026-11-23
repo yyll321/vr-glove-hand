@@ -10,7 +10,7 @@ public sealed class Wa100SurfaceContact : MonoBehaviour
 {
     public PicoArmPoseDriver Arm;
     public Wa100VisibilityGuard Hand;
-    public LayerMask SurfaceMask = 1 << 8;
+    public LayerMask SurfaceMask = (1 << 8) | (1 << 10);
     [Min(0)] public float Skin = 0.003f;
     public bool HapticsEnabled = true;
     public UnderwaterBaseline.Wa100ContactHaptics Haptics;
@@ -56,6 +56,7 @@ public sealed class Wa100SurfaceContact : MonoBehaviour
         if (shapes.Count == 0) Rebuild();
         if (!Hand || !Arm || !Arm.Wrist) return;
         Hand.SyncMountedRoot();
+        Physics.SyncTransforms(); // autoSyncTransforms is disabled in this project.
         for (int i = 0; i < shapes.Count; i++)
         {
             var shape = shapes[i];
@@ -136,6 +137,7 @@ public sealed class Wa100SurfaceContact : MonoBehaviour
 
     public void Pulse()
     {
+        if(UnderwaterBaseline.UnderwaterActionPerceptionLoop.OwnsFeedback)return;
         if(Haptics && Haptics.enabled){Haptics.RequestPulse();return;}
         if (!HapticsEnabled || Time.unscaledTime < nextPulse) return;
         if (!Arm || !Arm.Motor || !Arm.Motor.XrActive || Arm.Motor.InSeabed != Arm.SeabedArea) return;

@@ -1,0 +1,20 @@
+[
+  {
+    "trial": "20261112T080610716Z-e57d80",
+    "audioDeliveries": 44,
+    "positiveLoad": 33,
+    "maxLoadMappingError": 2.9798956968640766e-08
+  },
+  {
+    "trial": "20261112T080613031Z-7ffe0c",
+    "audioDeliveries": 41,
+    "positiveLoad": 33,
+    "maxLoadMappingError": 2.9315262106699436e-08
+  },
+  {
+    "trial": "20261112T080615371Z-8da8a9",
+    "audioDeliveries": 43,
+    "positiveLoad": 33,
+    "maxLoadMappingError": 1.804279634032291e-08
+  }
+]

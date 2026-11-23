@@ -1,0 +1,1123 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-11-10",
+  "scope": "滚动扩展检索，覆盖软件感知增强、水下VR、伪触觉、视听一致性、具身与评价。近五年条目配合必要基础。",
+  "papers": [
+    {
+      "id": "L22",
+      "title": "Visual Manipulation for Underwater Drag Force Perception in Immersive Virtual Environments",
+      "year": 2019,
+      "venue": "IEEE VR",
+      "doi": "10.1109/VR.2019.8798300",
+      "authors": "HyeongYeop Kang; Geonsun Lee; JungHyun Han",
+      "sourceUrl": "https://www.cs.umd.edu/~gsunlee/assets/pdf/2019DragForce.pdf",
+      "summary": "通过真实与虚拟肢体运动差异模拟水下阻力，并研究可自然感知的范围。",
+      "fit": "直接先例。以其物理驱动映射作强基线，研究受约束机械臂的精细操作及能动感边界。",
+      "evaluation": "作者稿介绍两项比较测试及水下体验原型，样本与增益范围待从方法表逐项提取。",
+      "limitations": "年份超出近五年，作为必要基础。人体游动与机器人末端操作有任务差异。",
+      "type": "会议",
+      "topics": [
+        "视觉伪触觉",
+        "水下临场感"
+      ],
+      "methods": [
+        "视觉运动映射",
+        "水动力代理"
+      ],
+      "scenarios": [
+        "虚拟水下交互"
+      ],
+      "underwater": "已有虚拟水下应用",
+      "url": "https://doi.org/10.1109/VR.2019.8798300",
+      "cnTitle": "",
+      "contribution": "通过真实与虚拟肢体运动差异模拟水下阻力，并研究可自然感知的范围。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "必要基础"
+    },
+    {
+      "id": "L23",
+      "title": "Survey of Pseudo-Haptics: Haptic Feedback Design and Application Proposals",
+      "year": 2021,
+      "venue": "IEEE Transactions on Haptics",
+      "doi": "10.1109/TOH.2021.3077619",
+      "authors": "Yusuke Ujitoko; Yuki Ban",
+      "sourceUrl": "https://ieeexplore.ieee.org/document/9424469",
+      "summary": "整理伪触觉的视觉刺激、输入与显示差异处理及应用设计。",
+      "fit": "为软件视觉阻力、触碰与重量感选择设计变量。",
+      "evaluation": "综述，用于分类和追溯原始实验。",
+      "limitations": "作为基础综述，不提供对本项目临场感收益的直接证据。",
+      "type": "期刊",
+      "topics": [
+        "视觉伪触觉",
+        "综述"
+      ],
+      "methods": [
+        "文献综述"
+      ],
+      "scenarios": [
+        "通用VR"
+      ],
+      "underwater": "综述包含相关方向",
+      "url": "https://doi.org/10.1109/TOH.2021.3077619",
+      "cnTitle": "",
+      "contribution": "整理伪触觉的视觉刺激、输入与显示差异处理及应用设计。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "必要基础"
+    },
+    {
+      "id": "L24",
+      "title": "Pseudo-Haptics Survey: Human-Computer Interaction in Extended Reality and Teleoperation",
+      "year": 2024,
+      "venue": "IEEE Access",
+      "doi": "10.1109/ACCESS.2024.3409449",
+      "authors": "Rui Xavier; José Luís Silva; Rodrigo Ventura; Joaquim Armando Pires Jorge",
+      "sourceUrl": "https://repositorio.iscte-iul.pt/bitstream/10071/31888/1/article_104347.pdf",
+      "summary": "面向XR与遥操作整理伪触觉，包含水下视觉阻力先例。",
+      "fit": "查新入口，定位机械臂遥操作与无执行器反馈的交叉研究。",
+      "evaluation": "综述；具体基线应回到被引用的原始实验。",
+      "limitations": "综述中的展望需和已验证实验区分。",
+      "type": "期刊",
+      "topics": [
+        "视觉伪触觉",
+        "遥操作",
+        "综述"
+      ],
+      "methods": [
+        "文献综述"
+      ],
+      "scenarios": [
+        "机器人遥操作"
+      ],
+      "underwater": "引用水下视觉阻力研究",
+      "url": "https://doi.org/10.1109/ACCESS.2024.3409449",
+      "cnTitle": "",
+      "contribution": "面向XR与遥操作整理伪触觉，包含水下视觉阻力先例。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L25",
+      "title": "Experiencing Dynamic Weight Changes in Virtual Reality Through Pseudo-Haptics and Vibrotactile Feedback",
+      "year": 2024,
+      "venue": "ACM CHI",
+      "doi": "10.1145/3613904.3642552",
+      "authors": "Carolin Stellmacher; Feri Irsanto Pujianto; Tanja Kojic; Jan-Niklas Voigt-Antons; Johannes Schöning",
+      "sourceUrl": "https://doi.org/10.1145/3613904.3642552",
+      "summary": "动态改变C/D比可产生重量变化感，附加振动在该任务中未进一步提高重量变化感知。",
+      "fit": "直接支持用软件映射研究感知，并将振动作为独立变量。",
+      "evaluation": "N=18，比较基线、伪触觉、伪触觉加振动，任务为杯中加水和倒水。",
+      "limitations": "物体重量任务的结果需要在水下机器人任务中重新验证。",
+      "type": "会议",
+      "topics": [
+        "视觉伪触觉",
+        "感知实验"
+      ],
+      "methods": [
+        "动态增益",
+        "被试内对照"
+      ],
+      "scenarios": [
+        "虚拟物体操作"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1145/3613904.3642552",
+      "cnTitle": "",
+      "contribution": "动态改变C/D比可产生重量变化感，附加振动在该任务中未进一步提高重量变化感知。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L26",
+      "title": "RayFlex: Inducing Weight Perception Through Raycast Pseudo-Haptics in Virtual Reality",
+      "year": 2026,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2026.3679883",
+      "authors": "Yushi Wei; Sen Zhang; Rongkai Shi; Simon Fong; Pan Hui; Hai-Ning Liang",
+      "sourceUrl": "https://ieeevr.org/2026/program/papers/",
+      "summary": "用视觉位移与射线形变将重量感扩展到远程射线操作。",
+      "fit": "说明间接操作同样可研究伪触觉，为遥操作设计基线提供参照。",
+      "evaluation": "官方程序摘要描述两项用户研究，样本与各条件详细参数待全文核对。",
+      "limitations": "射线交互与实体机械臂的关节约束不同。",
+      "type": "期刊",
+      "topics": [
+        "视觉伪触觉",
+        "远程交互"
+      ],
+      "methods": [
+        "视觉位移",
+        "射线形变"
+      ],
+      "scenarios": [
+        "远程物体操作"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1109/TVCG.2026.3679883",
+      "cnTitle": "",
+      "contribution": "用视觉位移与射线形变将重量感扩展到远程射线操作。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L27",
+      "title": "Pseudo-Haptic Feedback: Multi-Modal Approaches to Stiffness Perception and User Experience",
+      "year": 2026,
+      "venue": "Advanced Science",
+      "doi": "10.1002/advs.78306",
+      "authors": "Mehmet Ege Cansev; Xiaodong Sun; Gionata Salvietti; Domenico Prattichizzo; Philipp Beckerle",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13683923/",
+      "summary": "视觉形变能支持虚拟刚度辨别，比较了视觉与力反馈及其组合。",
+      "fit": "借鉴将可见接触形变与感知判断绑定的实验方式。",
+      "evaluation": "N=20，测刚度感知、临场感与负荷；具体设备和条件在正文中可核对。",
+      "limitations": "论文含真实力反馈条件。迁移时只选择现有设备支持的视觉条件。",
+      "type": "期刊",
+      "topics": [
+        "视觉伪触觉",
+        "接触形变"
+      ],
+      "methods": [
+        "形变渲染",
+        "感知辨别"
+      ],
+      "scenarios": [
+        "虚拟接触"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1002/advs.78306",
+      "cnTitle": "",
+      "contribution": "视觉形变能支持虚拟刚度辨别，比较了视觉与力反馈及其组合。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L28",
+      "title": "Influence of habituation on pseudo-haptic weight perception of virtual objects",
+      "year": 2024,
+      "venue": "Frontiers in Virtual Reality",
+      "doi": "10.3389/frvir.2024.1442829",
+      "authors": "Kenta Ito; Yuki Ban; Shin’ichi Warisawa",
+      "sourceUrl": "https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2024.1442829/full",
+      "summary": "持续暴露后伪重量错觉可能减弱，存在个体差异。",
+      "fit": "要求记录试次顺序、练习和暴露时长，检验新方法的持续性。",
+      "evaluation": "延长暴露前后的重量感知比较，样本与暴露时间待提取。",
+      "limitations": "适应效应需在本项目任务中验证。",
+      "type": "期刊",
+      "topics": [
+        "视觉伪触觉",
+        "个体差异"
+      ],
+      "methods": [
+        "暴露前后比较"
+      ],
+      "scenarios": [
+        "虚拟物体操作"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.3389/frvir.2024.1442829",
+      "cnTitle": "",
+      "contribution": "持续暴露后伪重量错觉可能减弱，存在个体差异。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L29",
+      "title": "AquaHaptics: Hand-based Multimodal Haptic Interactions for Immersive Virtual Underwater Experience",
+      "year": 2026,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2026.3652832",
+      "authors": "Soyeong Yang; Sang Ho Yoon",
+      "sourceUrl": "https://aquahaptics.hcitech.org/",
+      "summary": "按手部运动与姿态计算阻力和附加质量，并由执行器输出多模态水下触觉。",
+      "fit": "借鉴运动依赖的水动力和感知实验，作为硬件方案参照。",
+      "evaluation": "项目页含真实水接触参考与VR应用，正式样本及效应待全文提取。",
+      "limitations": "依赖专用执行器，当前资源无法完整复现。",
+      "type": "期刊",
+      "topics": [
+        "水下触觉",
+        "水动力"
+      ],
+      "methods": [
+        "阻力模型",
+        "附加质量"
+      ],
+      "scenarios": [
+        "虚拟水下交互"
+      ],
+      "underwater": "明确已有虚拟水下研究",
+      "url": "https://doi.org/10.1109/TVCG.2026.3652832",
+      "cnTitle": "",
+      "contribution": "按手部运动与姿态计算阻力和附加质量，并由执行器输出多模态水下触觉。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L30",
+      "title": "The effects of visual guidance interface on remotely operated vehicle operation performance using immersive virtual reality technology",
+      "year": 2026,
+      "venue": "Displays",
+      "doi": "10.1016/j.displa.2026.103718",
+      "authors": "Xiang Wang; Yewei Ouyang; Shiyi He; Ming Zhang; Xiaowei Luo",
+      "sourceUrl": "https://www.sciencedirect.com/science/article/pii/S0141938226003811",
+      "summary": "视觉引导的收益取决于场景复杂度，并观察到碰撞增加的权衡。",
+      "fit": "最接近的VR-ROV视觉先例。任何自适应辅助都需同时比较精度、碰撞与负荷。",
+      "evaluation": "N=48，引导为组间因素，场景复杂度为重复因素；测任务表现和NASA-TLX。",
+      "limitations": "需进一步提取引导形式，不能将其概括为所有自然视觉线索。",
+      "type": "期刊",
+      "topics": [
+        "水下遥操作",
+        "自适应视觉"
+      ],
+      "methods": [
+        "视觉引导",
+        "混合设计"
+      ],
+      "scenarios": [
+        "复杂水下场景"
+      ],
+      "underwater": "明确已有VR水下机器人实验",
+      "url": "https://doi.org/10.1016/j.displa.2026.103718",
+      "cnTitle": "",
+      "contribution": "视觉引导的收益取决于场景复杂度，并观察到碰撞增加的权衡。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L31",
+      "title": "EgoExo++: Integrating on-demand exocentric visuals with 2.5D ground surface estimation for interactive teleoperation of underwater ROVs",
+      "year": 2026,
+      "venue": "The International Journal of Robotics Research",
+      "doi": "10.1177/02783649261455065",
+      "authors": "Adnan Abdullah; Ruo Chen; Ioannis Rekleitis; Md Jahidul Islam",
+      "sourceUrl": "https://journals.sagepub.com/doi/10.1177/02783649261455065",
+      "summary": "根据单目SLAM生成按需外视角和地面估计，支持水下空间判断。",
+      "fit": "提供现有双视角方案的重要强基线与查新边界。",
+      "evaluation": "两项用户研究各15人，包含仿真与真实数据，测任务表现、SUS和NASA-TLX。",
+      "limitations": "当前Unity中已知完整场景，与从真实相机重建视角的问题不同。",
+      "type": "期刊",
+      "topics": [
+        "水下遥操作",
+        "视角"
+      ],
+      "methods": [
+        "外视角合成",
+        "SLAM"
+      ],
+      "scenarios": [
+        "ROV导航"
+      ],
+      "underwater": "明确已有水下机器人应用",
+      "url": "https://doi.org/10.1177/02783649261455065",
+      "cnTitle": "",
+      "contribution": "根据单目SLAM生成按需外视角和地面估计，支持水下空间判断。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L32",
+      "title": "MR-GLi: Mixed Reality-Based Gripper-Linked Overlays for Underwater Robot Arm Teleoperation via Bilateral Control",
+      "year": 2026,
+      "venue": "arXiv",
+      "doi": "10.48550/arXiv.2609.16041",
+      "authors": "Masashi Sasago; Masato Kobayashi; Yuki Uranishi",
+      "sourceUrl": "https://arxiv.org/abs/2609.16041",
+      "summary": "将反作用转矩和腕部相机内容配准到夹爪，研究信息访问负担。",
+      "fit": "明确了任务相关显示已有水下先例，也提供相同信息内容的公平对照方式。",
+      "evaluation": "N=20，平衡顺序的被试内MR/2D比较，包含提举和取放任务。",
+      "limitations": "预印本，含双边力控制，正式出版状态及视觉独立效应待核。",
+      "type": "预印本",
+      "topics": [
+        "水下遥操作",
+        "任务相关显示"
+      ],
+      "methods": [
+        "空间配准",
+        "被试内对照"
+      ],
+      "scenarios": [
+        "水下机械臂操作"
+      ],
+      "underwater": "明确已有水下机器人研究",
+      "url": "https://arxiv.org/abs/2609.16041",
+      "cnTitle": "",
+      "contribution": "将反作用转矩和腕部相机内容配准到夹爪，研究信息访问负担。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L33",
+      "title": "A Shared Autonomy System for Precise and Efficient Remote Underwater Manipulation",
+      "year": 2024,
+      "venue": "IEEE Transactions on Robotics",
+      "doi": "10.1109/TRO.2024.3431830",
+      "authors": "Amy Phung; Gideon Billings; Andrea F. Daniele; Matthew R. Walter; Richard Camilli",
+      "sourceUrl": "https://ttic.edu/ripl/assets/publications/phung24.pdf",
+      "summary": "SHARC结合VR、手势/语言和共享自主完成远程水下操作。",
+      "fit": "参考任务设计与遥操作评价，帮助界定本项目感知贡献。",
+      "evaluation": "作者稿介绍水下操作与用户评价，样本与成功率表待提取。",
+      "limitations": "真实机器人、场景理解与规划条件超出当前可用资源。",
+      "type": "期刊",
+      "topics": [
+        "水下遥操作",
+        "共享自主"
+      ],
+      "methods": [
+        "VR手势",
+        "共享自主"
+      ],
+      "scenarios": [
+        "水下采样"
+      ],
+      "underwater": "明确已有水下机器人应用",
+      "url": "https://doi.org/10.1109/TRO.2024.3431830",
+      "cnTitle": "",
+      "contribution": "SHARC结合VR、手势/语言和共享自主完成远程水下操作。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L34",
+      "title": "Beyond Being Real: A Sensorimotor Control Perspective on Interactions in Virtual Reality",
+      "year": 2022,
+      "venue": "ACM CHI",
+      "doi": "10.1145/3491102.3517706",
+      "authors": "Parastoo Abtahi; Sidney Q. Hough; James A. Landay; Sean Follmer",
+      "sourceUrl": "https://shape.stanford.edu/research/BeyondBeingReal/",
+      "summary": "从感觉运动控制整理真实、错觉及超现实的交互映射。",
+      "fit": "建立视觉运动增益与可控性的理论依据。",
+      "evaluation": "综述与框架，用于组织映射、个体差异和长期适应。",
+      "limitations": "框架本身不证明某个具体映射能提升临场感。",
+      "type": "会议",
+      "topics": [
+        "感觉运动一致性",
+        "综述"
+      ],
+      "methods": [
+        "交互分类"
+      ],
+      "scenarios": [
+        "通用VR"
+      ],
+      "underwater": "通用框架",
+      "url": "https://doi.org/10.1145/3491102.3517706",
+      "cnTitle": "",
+      "contribution": "从感觉运动控制整理真实、错觉及超现实的交互映射。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L35",
+      "title": "Congruence and Plausibility, Not Presence: Pivotal Conditions for XR Experiences and Effects, a Novel Approach",
+      "year": 2022,
+      "venue": "Frontiers in Virtual Reality",
+      "doi": "10.3389/frvir.2022.694433",
+      "authors": "Marc Erich Latoschik; Carolin Wienrich",
+      "sourceUrl": "https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2022.694433/full",
+      "summary": "以感官、知觉和认知的一致性讨论XR体验与可信性。",
+      "fit": "支持分析水流、视觉动作和事件后果是否一致。",
+      "evaluation": "观点模型，需要具体任务实验检验。",
+      "limitations": "概念论述不能直接作为因果收益证据。",
+      "type": "期刊",
+      "topics": [
+        "临场感理论",
+        "一致性"
+      ],
+      "methods": [
+        "理论模型"
+      ],
+      "scenarios": [
+        "通用XR"
+      ],
+      "underwater": "通用理论",
+      "url": "https://doi.org/10.3389/frvir.2022.694433",
+      "cnTitle": "",
+      "contribution": "以感官、知觉和认知的一致性讨论XR体验与可信性。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L36",
+      "title": "A Separate Reality: An Update on Place Illusion and Plausibility in Virtual Reality",
+      "year": 2022,
+      "venue": "Frontiers in Virtual Reality",
+      "doi": "10.3389/frvir.2022.914392",
+      "authors": "Mel Slater; Domna Banakou; Alejandro Beacco; Jaime Gallego; Francisco Macia-Varela; Ramon Oliva",
+      "sourceUrl": "https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2022.914392/full",
+      "summary": "讨论空间在场感、事件可信性、身体所有权和多种测量方式。",
+      "fit": "将临场感与任务成功、能动感分开提出研究问题。",
+      "evaluation": "综述，讨论问卷、行为和心理物理测量。",
+      "limitations": "概念间关系需要在具体界面中验证。",
+      "type": "期刊",
+      "topics": [
+        "临场感理论",
+        "评价"
+      ],
+      "methods": [
+        "理论综述"
+      ],
+      "scenarios": [
+        "通用VR"
+      ],
+      "underwater": "通用理论",
+      "url": "https://doi.org/10.3389/frvir.2022.914392",
+      "cnTitle": "",
+      "contribution": "讨论空间在场感、事件可信性、身体所有权和多种测量方式。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L37",
+      "title": "Impact of Visual Virtual Scene and Localization Task on Auditory Distance Perception in Virtual Reality",
+      "year": 2025,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2025.3549855",
+      "authors": "Sarah Roßkopf; Andreas Mühlberger; Felix Stärz; Steven van de Par; Matthias Blau; Leon O.H. Kroczek",
+      "sourceUrl": "https://epub.uni-regensburg.de/79444/",
+      "summary": "视听空间不一致会影响距离判断，任务形式也影响表现。",
+      "fit": "为水下声源位置、距离提示和视觉尺度校准提供实验参照。",
+      "evaluation": "两种实验范式，比较空间一致性、可见性和定位任务。",
+      "limitations": "房间声场不能直接用作水下真实传播模型。",
+      "type": "期刊",
+      "topics": [
+        "空间音频",
+        "视听一致性"
+      ],
+      "methods": [
+        "声源定位",
+        "距离判断"
+      ],
+      "scenarios": [
+        "空间感知"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1109/TVCG.2025.3549855",
+      "cnTitle": "",
+      "contribution": "视听空间不一致会影响距离判断，任务形式也影响表现。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L38",
+      "title": "Auditory and Visual Virtualization in 6DoF XR: Effects on Plausibility and Dynamic Auditory Distance Perception",
+      "year": 2026,
+      "venue": "arXiv",
+      "doi": "10.48550/arXiv.2611.07612",
+      "authors": "Johannes M. Arend; Christian Scheer; Melissa Ramírez; Stefan Weinzierl; Fabian Brinkmann",
+      "sourceUrl": "https://arxiv.org/abs/2611.07612",
+      "summary": "研究6DoF视听虚拟化对可信性与动态距离判断的影响。",
+      "fit": "提醒同时检验主观可信与行为准确性。",
+      "evaluation": "两项实验合计45人；真实/虚拟声源和四种虚拟化条件。",
+      "limitations": "2026-11-05作者预印本，投稿中，结论待正式同行评审。",
+      "type": "预印本",
+      "topics": [
+        "空间音频",
+        "可信性"
+      ],
+      "methods": [
+        "6DoF音频",
+        "距离判断"
+      ],
+      "scenarios": [
+        "空间感知"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://arxiv.org/abs/2611.07612",
+      "cnTitle": "",
+      "contribution": "研究6DoF视听虚拟化对可信性与动态距离判断的影响。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L39",
+      "title": "Effect of Frame Rate on User Experience, Performance, and Simulator Sickness in Virtual Reality",
+      "year": 2023,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2023.3247057",
+      "authors": "Jialin Wang; Rongkai Shi; Wenxuan Zheng; Weijie Xie; Dominic Kao; Hai-Ning Liang",
+      "sourceUrl": "https://doi.org/10.1109/TVCG.2023.3247057",
+      "summary": "帧率对体验、任务和晕动的影响受任务与运动速度影响。",
+      "fit": "先稳定现有头显模式的帧时间，再比较新感知方法。",
+      "evaluation": "论文比较60/90/120/180fps与不同物体速度，具体参数需按原文任务解释。",
+      "limitations": "高帧率任务结论不能转成当前PICO必须运行120fps的要求。",
+      "type": "期刊",
+      "topics": [
+        "性能",
+        "舒适性"
+      ],
+      "methods": [
+        "帧率操纵"
+      ],
+      "scenarios": [
+        "动态VR任务"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1109/TVCG.2023.3247057",
+      "cnTitle": "",
+      "contribution": "帧率对体验、任务和晕动的影响受任务与运动速度影响。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L40",
+      "title": "Do Multisensory Stimuli Benefit the Virtual Reality Experience? A Systematic Review",
+      "year": 2022,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2020.3010088",
+      "authors": "Miguel Melo; Guilherme Goncalves; Pedro Monteiro; Hugo Coelho; Jose Vasconcelos-Raposo; Maximino Bessa",
+      "sourceUrl": "https://doi.org/10.1109/TVCG.2020.3010088",
+      "summary": "梳理多感官刺激对VR体验的研究，提示刺激组合与设备条件需具体分析。",
+      "fit": "作为多感官方向的研究入口，支撑逐因素对照。",
+      "evaluation": "系统综述纳入105项研究；正式卷期为2022，早期DOI年份为2020。",
+      "limitations": "多感官总体结果不能直接证明本项目视听组合的收益。",
+      "type": "期刊",
+      "topics": [
+        "多感官",
+        "综述"
+      ],
+      "methods": [
+        "系统综述"
+      ],
+      "scenarios": [
+        "通用VR"
+      ],
+      "underwater": "通用综述",
+      "url": "https://doi.org/10.1109/TVCG.2020.3010088",
+      "cnTitle": "",
+      "contribution": "梳理多感官刺激对VR体验的研究，提示刺激组合与设备条件需具体分析。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L41",
+      "title": "Pseudo-haptics Interfaces for Robotic Teleoperation",
+      "year": 2024,
+      "venue": "ACM/IEEE HRI Companion",
+      "doi": "10.1145/3610978.3640704",
+      "authors": "Rui Xavier; José Luís Silva; Rodrigo Ventura",
+      "sourceUrl": "https://repositorio.iscte-iul.pt/bitstream/10071/32731/1/conferenceObject_103266.pdf",
+      "summary": "讨论用伪触觉支持遥操作与情境意识的可能方式。",
+      "fit": "连接XR错觉设计和机器人操作问题。",
+      "evaluation": "概念性短文，适合作为动机与设计参考。",
+      "limitations": "完整对照实验与量化效果证据有限。",
+      "type": "会议",
+      "topics": [
+        "视觉伪触觉",
+        "遥操作"
+      ],
+      "methods": [
+        "概念设计"
+      ],
+      "scenarios": [
+        "机器人遥操作"
+      ],
+      "underwater": "通用遥操作展望",
+      "url": "https://doi.org/10.1145/3610978.3640704",
+      "cnTitle": "",
+      "contribution": "讨论用伪触觉支持遥操作与情境意识的可能方式。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L42",
+      "title": "Investigating the Impact of Video Pass-Through Embodiment on Presence and Performance in Virtual Reality",
+      "year": 2025,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2025.3549891",
+      "authors": "Kristoffer Waldow; Constantin Kleinbeck; Arnulph Fuhrmann; Daniel Roth",
+      "sourceUrl": "https://doi.org/10.1109/TVCG.2025.3549891",
+      "summary": "使用头显的逐眼深度与视频透视研究自身表示、临场感和任务表现。",
+      "fit": "为自我表示提供参照，优先级低于现有机器人手视觉一致性。",
+      "evaluation": "书目和摘要核对，设备API、样本及实验条件待全文提取。",
+      "limitations": "当前项目尚未验证所需逐眼深度/透视接口，不能直接移植。",
+      "type": "期刊",
+      "topics": [
+        "具身感",
+        "自身表示"
+      ],
+      "methods": [
+        "视频透视"
+      ],
+      "scenarios": [
+        "通用VR"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "url": "https://doi.org/10.1109/TVCG.2025.3549891",
+      "cnTitle": "",
+      "contribution": "使用头显的逐眼深度与视频透视研究自身表示、临场感和任务表现。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L43",
+      "title": "Construction of the Virtual Embodiment Questionnaire (VEQ)",
+      "year": 2020,
+      "venue": "IEEE Transactions on Visualization and Computer Graphics",
+      "doi": "10.1109/TVCG.2020.3023603",
+      "authors": "Daniel Roth; Marc Erich Latoschik",
+      "sourceUrl": "https://sites.google.com/view/virtualembodimentquestionnaire/",
+      "summary": "提供身体所有权、能动感和身体图式变化的量表。",
+      "fit": "参考能动感评价，使用机器人语境时需标记量表修改。",
+      "evaluation": "量表构建涉及三项实验N=196，第四项N=22检验可靠性与有效性。",
+      "limitations": "2020基础文献，原量表面向虚拟身体。改写为机器人手后需要验证测量效度。",
+      "type": "期刊",
+      "topics": [
+        "评价",
+        "能动感"
+      ],
+      "methods": [
+        "量表验证"
+      ],
+      "scenarios": [
+        "虚拟具身"
+      ],
+      "underwater": "通用评价方法",
+      "url": "https://doi.org/10.1109/TVCG.2020.3023603",
+      "cnTitle": "",
+      "contribution": "提供身体所有权、能动感和身体图式变化的量表。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "必要基础"
+    },
+    {
+      "id": "L44",
+      "title": "A Review of Recent Literature on Audio-Based Pseudo-Haptics",
+      "year": 2024,
+      "venue": "Applied Sciences",
+      "doi": "10.3390/app14146020",
+      "authors": "Sandy Abdo; Bill Kapralos; KC Collins; Adam Dubrowski",
+      "sourceUrl": "https://www.mdpi.com/2076-3417/14/14/6020",
+      "summary": "梳理听觉与跨感官伪触觉的近期研究。",
+      "fit": "为空间接触声、材质声音与水阻代理提供候选线索。",
+      "evaluation": "叙述综述包含17篇文献，需追溯实际实验。",
+      "limitations": "声音能影响触感判断的综述证据不能替代本任务验证。",
+      "type": "期刊",
+      "topics": [
+        "空间音频",
+        "视觉伪触觉",
+        "综述"
+      ],
+      "methods": [
+        "叙述综述"
+      ],
+      "scenarios": [
+        "虚拟操作"
+      ],
+      "underwater": "通用方法",
+      "url": "https://doi.org/10.3390/app14146020",
+      "cnTitle": "",
+      "contribution": "梳理听觉与跨感官伪触觉的近期研究。",
+      "priority": 80,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "原始书目与摘要/项目页",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L45",
+      "title": "Individual differences in processing multisensory information predict presence in different virtual reality environments",
+      "year": 2025,
+      "venue": "Virtual Reality",
+      "doi": "10.1007/s10055-024-01086-w",
+      "authors": "Callum P. Glenn; Matthew Coxon",
+      "sourceUrl": "https://link.springer.com/article/10.1007/s10055-024-01086-w",
+      "summary": "多感官整合的个体差异与临场感相关，其中一项研究使用水下模拟。",
+      "fit": "支持记录个体差异并为增益与线索幅度作短时标定。",
+      "evaluation": "研究1 N=32水下体验，研究2 N=68另一VR体验；相关性设计。",
+      "limitations": "相关结果不能作为个体标定必然提升临场感的因果证据。线上发表2024-12，卷期2025。",
+      "type": "期刊",
+      "topics": [
+        "临场感",
+        "个体差异"
+      ],
+      "methods": [
+        "相关研究",
+        "多感官任务"
+      ],
+      "scenarios": [
+        "虚拟水下体验"
+      ],
+      "underwater": "已有虚拟水下临场感研究",
+      "url": "https://doi.org/10.1007/s10055-024-01086-w",
+      "cnTitle": "",
+      "contribution": "多感官整合的个体差异与临场感相关，其中一项研究使用水下模拟。",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "期刊当年JCR数值待核",
+      "verification": "2026-11-10 出版页、作者稿或原始摘要核对",
+      "uncertainty": "完整实验参数、正式版本与复现资源继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "本轮完成查新摘要提取。适配意见属于对现有工程的推断。",
+      "evidenceLevel": "作者正文或出版页方法/结果片段",
+      "period": "2022–2026"
+    },
+    {
+      "id": "L46",
+      "title": "Turn-It-Up: Rendering Resistance for Knobs in Virtual Reality through Undetectable Pseudo-Haptics",
+      "year": 2023,
+      "venue": "ACM UIST",
+      "doi": "10.1145/3586183.3606787",
+      "authors": "Martin Feick; André Zenner; Oscar Javier Ariza Nuñez; Anthony Tang; Cihan Biyikli; Antonio Krüger",
+      "sourceUrl": "https://hcitang.org/papers/2023-uist2023-feick-turnitup.pdf",
+      "url": "https://doi.org/10.1145/3586183.3606787",
+      "summary": "研究旋钮视觉增益的检测阈值、阻力辨别和物理阻力对应关系。",
+      "contribution": "以阈值约束的增益已有先例，可借鉴心理物理实验方法。",
+      "fit": "用于设计本项目的检测与阻力辨别预实验，并限定创新边界。",
+      "evaluation": "N=20，检测阈值与两区间辨别程序，使用真实代理旋钮。",
+      "limitations": "旋钮代理的旋转和机械臂自由空间平移不同，阈值需重新测量。",
+      "type": "会议",
+      "topics": [
+        "视觉伪触觉",
+        "感知阈值"
+      ],
+      "methods": [
+        "心理物理实验",
+        "阶梯法"
+      ],
+      "scenarios": [
+        "旋转交互"
+      ],
+      "underwater": "未见其水下机器人实验",
+      "cnTitle": "",
+      "priority": 100,
+      "jif": null,
+      "jifYear": null,
+      "jifStatus": "不适用",
+      "verification": "2026-11-10 作者稿正文核对",
+      "uncertainty": "平移任务中的阈值、个体适应和正式版本继续核对",
+      "status": "未读",
+      "favorite": false,
+      "notes": "阈值测量与感知约束不能独立宣称首创。",
+      "evidenceLevel": "作者稿方法和摘要选段",
+      "period": "2022–2026"
+    }
+  ],
+  "facets": {
+    "topics": [
+      "一致性",
+      "个体差异",
+      "临场感",
+      "临场感理论",
+      "任务相关显示",
+      "共享自主",
+      "具身感",
+      "可信性",
+      "多感官",
+      "性能",
+      "感知实验",
+      "感知阈值",
+      "感觉运动一致性",
+      "接触形变",
+      "水下临场感",
+      "水下触觉",
+      "水下遥操作",
+      "水动力",
+      "空间音频",
+      "综述",
+      "能动感",
+      "自身表示",
+      "自适应视觉",
+      "舒适性",
+      "视听一致性",
+      "视觉伪触觉",
+      "视角",
+      "评价",
+      "远程交互",
+      "遥操作"
+    ],
+    "methods": [
+      "6DoF音频",
+      "SLAM",
+      "VR手势",
+      "交互分类",
+      "共享自主",
+      "动态增益",
+      "叙述综述",
+      "声源定位",
+      "外视角合成",
+      "多感官任务",
+      "射线形变",
+      "帧率操纵",
+      "形变渲染",
+      "心理物理实验",
+      "感知辨别",
+      "文献综述",
+      "暴露前后比较",
+      "概念设计",
+      "水动力代理",
+      "混合设计",
+      "理论模型",
+      "理论综述",
+      "相关研究",
+      "空间配准",
+      "系统综述",
+      "被试内对照",
+      "视觉位移",
+      "视觉引导",
+      "视觉运动映射",
+      "视频透视",
+      "距离判断",
+      "量表验证",
+      "阶梯法",
+      "阻力模型",
+      "附加质量"
+    ],
+    "scenarios": [
+      "ROV导航",
+      "动态VR任务",
+      "复杂水下场景",
+      "旋转交互",
+      "机器人遥操作",
+      "水下机械臂操作",
+      "水下采样",
+      "空间感知",
+      "虚拟具身",
+      "虚拟接触",
+      "虚拟操作",
+      "虚拟水下交互",
+      "虚拟水下体验",
+      "虚拟物体操作",
+      "远程物体操作",
+      "通用VR",
+      "通用XR"
+    ]
+  },
+  "queue": [
+    {
+      "query": "(\"underwater\" OR \"subsea\" OR \"ROV\") AND (\"pseudo-haptic\" OR \"visual resistance\" OR \"visuomotor gain\")",
+      "reason": "逐篇核查视觉阻力在机械臂精细操作中的直接应用，做前后向引文追踪。",
+      "done": false
+    },
+    {
+      "query": "(\"virtual reality\" AND \"presence\") AND (\"sensorimotor congruence\" OR \"task-adaptive\" OR \"agency\")",
+      "reason": "查任务与个体差异约束的增益方法，和固定映射比较。",
+      "done": false
+    },
+    {
+      "query": "(\"underwater teleoperation\" AND (\"visual guidance\" OR \"gripper-linked\" OR \"exocentric\"))",
+      "reason": "精读2026 Displays、EgoExo++、MR-GLi，提取基线内容、任务和统计。",
+      "done": false
+    },
+    {
+      "query": "(\"pseudo-haptics\" AND (\"habituation\" OR \"detection threshold\" OR \"individual calibration\"))",
+      "reason": "核对适应效应、位移阈值和标定方法，控制顺序效应。",
+      "done": false
+    },
+    {
+      "query": "(\"audiovisual congruence\" AND (\"presence\" OR \"distance perception\"))",
+      "reason": "区分一般房间声学研究与水下场景可迁移性。",
+      "done": false
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-11-10",
+      "status": "查新与实施方案，候选方法待实现",
+      "title": "R04 现有设备支持的视觉、听觉与感觉运动研究",
+      "body": "新增25篇带来源的核心记录。研究以临场感为首要目标，优先自然线索一致性和受任务/感知边界约束的视觉运动映射。实验条件独立记录普通手柄振动，专用触觉硬件不作为前提。完整路线与创新边界已追加到项目研究日志。"
+    }
+  ],
+  "views": []
+}

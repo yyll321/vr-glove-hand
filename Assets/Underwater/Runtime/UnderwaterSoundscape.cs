@@ -20,6 +20,10 @@ namespace UnderwaterBaseline
         public float LastTestPeak { get; private set; }
         public string OutputStatus { get; private set; }="Waiting for audio";
         float nextDiagnostics;
+        public bool wearerConfirmedAudible;
+        public string audibilityConfirmedUtc="";
+        public void ConfirmAudible(bool audible)
+        {wearerConfirmedAudible=audible;audibilityConfirmedUtc=DateTime.UtcNow.ToString("O");}
         readonly float[] meter=new float[256];
         void Start()
         {
@@ -33,6 +37,7 @@ namespace UnderwaterBaseline
         public void ToggleMute(){muted=!muted;foreach(var a in propagated)if(a)a.muted=muted;if(muted && testTone)testTone.Stop();}
         public void TestSound()
         {
+            ConfirmAudible(false);
             muted=false;AudioListener.pause=false;AudioListener.volume=1;
             foreach(var a in propagated)if(a)a.RestartSignal();
             if(testTone && testTone.clip){testTone.volume=testVolume;testTone.Stop();testTone.Play();TestCount++;}
@@ -42,8 +47,12 @@ namespace UnderwaterBaseline
         void Update()
         {
             var key=Keyboard.current;
-            if(key!=null && key.jKey.wasPressedThisFrame)TestSound();
-            if(key!=null && key.mKey.wasPressedThisFrame)ToggleMute();
+            bool keyboardAvailable=true;
+#if UNITY_EDITOR
+            keyboardAvailable=!UnityEditor.EditorGUIUtility.editingTextField;
+#endif
+            if(keyboardAvailable && key!=null && key.jKey.wasPressedThisFrame)TestSound();
+            if(keyboardAvailable && key!=null && key.mKey.wasPressedThisFrame)ToggleMute();
             var c=motor.Controllers;
             if(c!=null)
             {
@@ -55,6 +64,7 @@ namespace UnderwaterBaseline
             FlowGain=Mathf.Lerp(FlowGain,Mathf.Lerp(0.55f,1.15f,Mathf.Clamp01(flow/0.5f)),1-Mathf.Exp(-Time.unscaledDeltaTime*2));
             if(ambience)
             {
+                if(ambience.clip && !ambience.isPlaying)ambience.Play();
                 ambience.volume=Mathf.MoveTowards(ambience.volume,muted?0:(submerged?ambienceVolume*FlowGain:ambienceVolume*0.08f),Time.unscaledDeltaTime);
                 ambience.pitch=Mathf.Lerp(0.94f,1.04f,Mathf.Clamp01(flow/0.5f));
             }

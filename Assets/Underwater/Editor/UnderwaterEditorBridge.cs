@@ -89,6 +89,9 @@ namespace UnderwaterBaseline.Editor
                 else if (command == "thumbmotionrepair") UnderwaterGloveSandUpgrade.RepairThumb();
                 else if (command == "handsceneaudit") UnderwaterHandSceneAudit.Run();
                 else if (command == "signedgloverepair") UnderwaterHandSceneAudit.Repair();
+                else if (command == "rearcameraupgrade") UnderwaterRearCameraBuild.Apply();
+                else if (command == "rearcamerasmoke") UnderwaterRearCameraChecks.Run();
+                else if (command == "picoapk") UnderwaterRearCameraBuild.BuildApk();
                 else if (command == "handreefclearance") UnderwaterDenseSurveyUpgrade.RepairHandClearance();
                 else throw new Exception("Unknown command " + command);
                 File.WriteAllText("Logs/UnderwaterCommandResult.txt", "PASS " + DateTime.Now.ToString("O"));

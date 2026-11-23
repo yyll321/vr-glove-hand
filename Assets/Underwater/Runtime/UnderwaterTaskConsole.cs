@@ -5,13 +5,15 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 namespace UnderwaterBaseline
 {
-    // Only one small, non-stereo camera is rendered at a limited rate.
+    // Two small non-stereo views share a bounded capture rate.
     [DefaultExecutionOrder(500)]
     public sealed class UnderwaterTaskConsole : MonoBehaviour
     {
         public UnderwaterMotor motor;public PicoArmPoseDriver[] arms;public UnderwaterGeometryRadar[] radars;
         public UnderwaterGraspTask[] tasks;
         public Camera[] views; // pool grip/arm/front, seabed grip/arm/front
+        public Camera[] rearViews; // pool, seabed; wrist-following rear grasp view
+        public float rearDistance=.48f,rearHeight=.26f,rearSide=.16f;
         public bool visible=true;[Range(0,2)]public int selectedView;
         [Range(1,15)]public float cameraHz=8;
         public Vector3 headOffset=new Vector3(-.67f,.38f,1.8f);
@@ -19,17 +21,30 @@ namespace UnderwaterBaseline
         public int CaptureCount {get;private set;}
         public string CurrentSummary {get;private set;}="";
         public RenderTexture Preview {get;private set;}
+        public RenderTexture RearPreview {get;private set;}
         public Canvas Panel {get;private set;}
         public UnderwaterGeometryRadar ActiveRadar=>radars.FirstOrDefault(r=>r && r.isActiveAndEnabled && r.seabed==motor.InSeabed);
         public UnderwaterGraspTask ActiveTask=>tasks.FirstOrDefault(t=>t && t.arm.SeabedArea==motor.InSeabed);
-        RawImage preview,radarImage;Text text,viewName;float nextCapture;
+        RawImage preview,rearPreview,radarImage;Text text,viewName;float nextCapture;
         readonly Vector3[] gripOffsets=new Vector3[2],gripLooks=new Vector3[2],gripUps=new Vector3[2];
+        readonly Vector3[] rearOffsets=new Vector3[2],rearLooks=new Vector3[2];
         public static readonly string[] ViewNames={"WA100 grasp","Full arm + WA100","ROV front"};
         void Start()
         {
-            Preview=new RenderTexture(384,216,24,RenderTextureFormat.ARGB32){name="Task Camera Preview",antiAliasing=1};Preview.Create();
+            Preview=new RenderTexture(320,240,24,RenderTextureFormat.ARGB32){name="Task Camera Preview",antiAliasing=1};Preview.Create();
+            RearPreview=new RenderTexture(320,240,24,RenderTextureFormat.ARGB32){name="WA100 Rear Grasp Preview",antiAliasing=1};RearPreview.Create();
             foreach(var camera in views)if(camera){camera.enabled=false;camera.targetTexture=Preview;camera.stereoTargetEye=StereoTargetEyeMask.None;camera.cullingMask&=~(1<<5);}
-            foreach(var arm in arms){int i=arm.SeabedArea?1:0;var inverse=Quaternion.Inverse(arm.Wrist.rotation);gripOffsets[i]=inverse*new Vector3(0,.35f,-.45f);gripLooks[i]=inverse*(Vector3.down*.35f);gripUps[i]=inverse*Vector3.up;}
+            if(rearViews!=null)foreach(var camera in rearViews)if(camera){camera.enabled=false;camera.targetTexture=RearPreview;camera.stereoTargetEye=StereoTargetEyeMask.None;camera.cullingMask&=~(1<<5);}
+            foreach(var arm in arms)
+            {
+                int i=arm.SeabedArea?1:0;var inverse=Quaternion.Inverse(arm.Wrist.rotation);gripOffsets[i]=inverse*new Vector3(0,.35f,-.45f);gripLooks[i]=inverse*(Vector3.down*.35f);gripUps[i]=inverse*Vector3.up;
+                var task=tasks.First(t=>t.arm==arm);var finger=task.Fingers.Where(t=>t).ToArray();
+                Vector3 forward=finger.Length>0?finger.Aggregate(Vector3.zero,(sum,t)=>sum+t.position)/finger.Length-task.PalmPoint:arm.Wrist.forward;
+                if(forward.sqrMagnitude<.0001f)forward=arm.Wrist.forward;forward.Normalize();
+                Vector3 side=Vector3.Cross(Vector3.up,forward).normalized;if(side.sqrMagnitude<.1f)side=arm.Wrist.right;
+                rearOffsets[i]=inverse*(-forward*rearDistance+Vector3.up*rearHeight+side*rearSide);
+                rearLooks[i]=inverse*(forward*.14f);
+            }
             Build();
         }
         void Build()
@@ -39,9 +54,11 @@ namespace UnderwaterBaseline
             root.transform.localScale=Vector3.one*(panelWidth/360);
             var bg=new GameObject("Background",typeof(RectTransform),typeof(Image));bg.layer=5;bg.transform.SetParent(root.transform,false);
             var r=(RectTransform)bg.transform;r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.sizeDelta=Vector2.zero;bg.GetComponent<Image>().color=new Color(.015f,.04f,.055f,.84f);
-            viewName=Label("Camera",new Vector2(0,144),new Vector2(344,27),19);
-            preview=Picture("Selected camera",new Vector2(0,49),new Vector2(344,194));preview.texture=Preview;
-            radarImage=Picture("Radar distance",new Vector2(0,-72),new Vector2(344,42));
+            viewName=Label("Camera",new Vector2(-87,144),new Vector2(168,27),13);
+            Label("WA100 rear grasp",new Vector2(87,144),new Vector2(168,27),13);
+            preview=Picture("Selected camera",new Vector2(-87,62),new Vector2(168,126));preview.texture=Preview;
+            rearPreview=Picture("Rear grasp camera",new Vector2(87,62),new Vector2(168,126));rearPreview.texture=RearPreview;
+            radarImage=Picture("Radar distance",new Vector2(0,-43),new Vector2(344,42));
             text=Label("Task state",new Vector2(0,-128),new Vector2(344,65),15);
         }
         RawImage Picture(string name,Vector2 at,Vector2 size)
@@ -76,7 +93,7 @@ namespace UnderwaterBaseline
             CurrentSummary=(radar?(radar.graspScan?"WRIST ":"FRONT ")+(radar.scanning?"RUN":"STOP")+" #"+radar.Frames+" / C "+centre:"Radar module OFF")+"\n"+
                 (task?task.Status+"\nDelivered "+task.DeliveredCount+" / "+task.targets.Length:"No grasp task");
             if(task && task.arm.Contact && task.arm.Contact.Haptics)CurrentSummary+="\n"+task.arm.Contact.Haptics.Status;
-            if(text)text.text=CurrentSummary;if(viewName)viewName.text=ViewNames[selectedView]+"  [F2/F3/F4]";
+            if(text)text.text=CurrentSummary;if(viewName)viewName.text=ViewNames[selectedView];
             if(text){text.resizeTextForBestFit=true;text.resizeTextMinSize=10;text.resizeTextMaxSize=15;}
             if(radarImage){radarImage.texture=radar && radar.showPanel?radar.RangeImage:null;radarImage.color=radarImage.texture?Color.white:Color.clear;}
         }
@@ -114,13 +131,23 @@ namespace UnderwaterBaseline
             }
             camera.transform.SetPositionAndRotation(position,Quaternion.LookRotation(look-position,up));
             camera.targetTexture=Preview;camera.Render();CaptureCount++;
+            if(rearViews!=null && rearViews.Length>region && rearViews[region])
+            {
+                var rear=rearViews[region];var task=ActiveTask;var palm=task.PalmPoint;
+                Vector3 rearPosition=palm+arm.Wrist.rotation*rearOffsets[region],rearLook=palm+arm.Wrist.rotation*rearLooks[region];
+                if(Physics.Raycast(palm+Vector3.up*.1f,Vector3.down,out var floor,3,1<<8,QueryTriggerInteraction.Ignore))rearPosition.y=Mathf.Max(rearPosition.y,floor.point.y+.08f);
+                rear.transform.SetPositionAndRotation(rearPosition,Quaternion.LookRotation(rearLook-rearPosition,arm.Wrist.rotation*gripUps[region]));
+                rear.targetTexture=RearPreview;rear.Render();
+            }
         }
         void OnGUI()
         {
             if(!visible || motor.XrActive)return;
-            GUI.Box(new Rect(10,10,310,330),"Task console | F1 hide");
+            GUI.Box(new Rect(10,10,370,330),"Task console | F1 hide");
             for(int i=0;i<3;i++)if(GUI.Button(new Rect(18+i*99,34,96,24),new[]{"Hand F2","Arm F3","ROV F4"}[i]))SelectView(i);
-            if(Preview)GUI.DrawTexture(new Rect(18,64,294,165),Preview,ScaleMode.ScaleToFit);
+            GUI.Label(new Rect(18,63,174,20),ViewNames[selectedView]);GUI.Label(new Rect(200,63,174,20),"WA100 rear grasp");
+            if(Preview)GUI.DrawTexture(new Rect(18,86,174,130),Preview,ScaleMode.ScaleToFit);
+            if(RearPreview)GUI.DrawTexture(new Rect(200,86,174,130),RearPreview,ScaleMode.ScaleToFit);
             var radar=ActiveRadar;if(radar && radar.RangeImage && radar.showPanel)GUI.DrawTexture(new Rect(18,234,294,32),radar.RangeImage);
             GUI.Label(new Rect(18,270,294,58),CurrentSummary);
             if(GUI.Button(new Rect(18,343,140,24),"Radar settings"))settings=!settings;
@@ -138,12 +165,12 @@ namespace UnderwaterBaseline
                 if(system && GUI.Button(new Rect(166,actionsY+61,146,24),"Hide target"))system.HideTarget();
                 if(GUI.Button(new Rect(18,actionsY+94,294,24),radar.graspScan?"F11: wrist scan -> front scan":"F11: front scan -> wrist scan"))radar.SetGraspScan(!radar.graspScan);
                 int hits=0;float nearest=float.PositiveInfinity;
-                if(radar.Latest!=null)for(int i=0;i<radar.Latest.hits.Length;i++)if(radar.Latest.hits[i]){hits++;nearest=Mathf.Min(nearest,radar.Latest.ranges[i]);}
+                if(radar.Latest!=null && radar.Latest.Complete)for(int i=0;i<radar.Latest.hits.Length;i++)if(radar.Latest.hits[i]){hits++;nearest=Mathf.Min(nearest,radar.Latest.ranges[i]);}
                 GUI.Label(new Rect(18,actionsY+120,294,67),"Nearest "+(hits>0?nearest.ToString("F2")+" m":"--")+" | Hits "+hits+"\n"+radar.Status+"\n"+(system?system.CalibrationStatus:""));
             }
         }
         bool settings;
         void OnDisable(){if(Panel)Panel.gameObject.SetActive(false);}
-        void OnDestroy(){if(Preview){foreach(var c in views)if(c)c.targetTexture=null;Preview.Release();Destroy(Preview);}if(Panel)Destroy(Panel.gameObject);}
+        void OnDestroy(){if(Preview){foreach(var c in views)if(c)c.targetTexture=null;Preview.Release();Destroy(Preview);}if(RearPreview){if(rearViews!=null)foreach(var c in rearViews)if(c)c.targetTexture=null;RearPreview.Release();Destroy(RearPreview);}if(Panel)Destroy(Panel.gameObject);}
     }
 }

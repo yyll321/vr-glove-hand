@@ -25,6 +25,9 @@ namespace UnderwaterBaseline
         public bool NativePico => Application.platform == RuntimePlatform.Android && motor.XrActive;
         readonly FrameTiming[] timings = new FrameTiming[1];
         UniversalRenderPipelineAsset original, runtime;
+        bool livePreview;
+        int eyeRecoveryAttempts;
+        float nextEyeCheck, restoreScaleAt;
         float nextSample, nextAdjustment, timeSum;
         int frameCount;
         string readout = "Warming up...";
@@ -43,6 +46,9 @@ namespace UnderwaterBaseline
             Application.targetFrameRate = targetFps;
             Time.fixedDeltaTime = 1f / 72;
             original = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            var loader = XRGeneralSettings.Instance?.Manager?.activeLoader;
+            livePreview = Application.isEditor && loader &&
+                loader.GetType().FullName == "Unity.XR.PICO.LivePreview.PXR_PTLoader";
             if (original)
             {
                 runtime = Instantiate(original);
@@ -53,6 +59,7 @@ namespace UnderwaterBaseline
 
         void Update()
         {
+            if (livePreview) RecoverPreviewEyes();
             if (worldReadout) worldReadout.transform.parent.gameObject.SetActive(motor.XrActive && showHud && !useTaskConsole);
             FrameTimingManager.CaptureFrameTimings();
             timeSum += Time.unscaledDeltaTime;
@@ -82,7 +89,7 @@ namespace UnderwaterBaseline
                 nextAdjustment = Time.unscaledTime + 2;
                 // Native PICO owns its adaptive resolution; URP renderScale must stay at one.
                 if (NativePico) { if (runtime) runtime.renderScale = 1; PreviewScale = 1; }
-                else if (runtime)
+                else if (runtime && !livePreview)
                 {
                     float measured = GpuMs > 0 ? GpuMs : FrameMs;
                     if (measured > budget * 1.12f) PreviewScale = Mathf.Max(minimumPreviewScale, PreviewScale - 0.05f);
@@ -109,6 +116,32 @@ namespace UnderwaterBaseline
                 if(volume && volume.Contains(motor.origin.Camera.transform.position))
                     readout+=$"\nFluid grid {volume.CellCount} cells | {volume.EffectiveHz:F0} Hz | CPU last step {volume.LastStepMilliseconds:F2} ms";
             if (worldReadout) worldReadout.text = readout;
+        }
+        void RecoverPreviewEyes()
+        {
+            if (!runtime || !motor || !motor.headTracking) return;
+            float now = Time.unscaledTime;
+            if (restoreScaleAt > 0)
+            {
+                if (now < restoreScaleAt) return;
+                runtime.renderScale = PreviewScale = 1f;
+                restoreScaleAt = 0;
+                nextEyeCheck = now + 1;
+                return;
+            }
+            if (!motor.headTracking.SessionActive || motor.headTracking.StereoFramesAvailable)
+            {
+                eyeRecoveryAttempts = 0;
+                nextEyeCheck = now + .6f;
+                return;
+            }
+            if (now < .8f || now < nextEyeCheck || eyeRecoveryAttempts >= 3) return;
+            // The provider can retain stale eye descriptors across consecutive Play sessions.
+            // A temporary size change asks URP for fresh targets even while the safety guard renders mono.
+            eyeRecoveryAttempts++;
+            runtime.renderScale = PreviewScale = .875f;
+            restoreScaleAt = now + .65f;
+            Debug.Log("[Live Preview] Renewing unreadable eye targets; attempt " + eyeRecoveryAttempts);
         }
 
         void SetQuality(int tier) { automatic = false; environment.ApplyQuality(tier); }

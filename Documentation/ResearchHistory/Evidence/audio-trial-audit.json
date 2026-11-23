@@ -1,0 +1,26 @@
+[
+  {
+    "trial": "20261112T055946002Z-389ec8",
+    "profile": "Part1_A0_sync",
+    "originalObservationSha256": "9f9e6c5a71bf0d538eb875dccf4ae43fbf11b9ad555a9278be59d114c22d0765",
+    "feedbackStatus": "audio_unmeasured_wearer_reported_unheard",
+    "excludeFromAudioGainOrDelayComparison": true,
+    "positiveDriveSamples": 1348,
+    "totalSharedSamples": 3036,
+    "originalDurationSeconds": -37.845428466796875,
+    "durationUsable": false,
+    "rawObservationUnchanged": true
+  },
+  {
+    "trial": "20261112T060334048Z-7b091c",
+    "profile": "Part1_A2_audio_gain060",
+    "originalObservationSha256": "db4103acc73793ab36512fd92380097058bf0dfb7233e4765ca2d8d0c80785f5",
+    "feedbackStatus": "audio_unmeasured_wearer_reported_unheard",
+    "excludeFromAudioGainOrDelayComparison": true,
+    "positiveDriveSamples": 164,
+    "totalSharedSamples": 1000,
+    "originalDurationSeconds": 68.13561248779297,
+    "durationUsable": true,
+    "rawObservationUnchanged": true
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "time": "2026-10-28T21:24:21.0608353+08:00",
+  "scope": "Editor rendering and wrist-following regression; standalone PICO rendering/performance unmeasured.",
+  "passed": true,
+  "checks": [
+    "Both areas have disabled automatic/non-stereo rear cameras",
+    "Selected and rear render textures are both bound to panel",
+    "Compact physical panel width retained at 0.47 m",
+    "Pool view 0: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Pool view 1: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Pool view 2: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Rear camera follows ROVp - Pool with constant wrist-relative offset",
+    "Seabed view 0: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Seabed view 1: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Seabed view 2: both images render visible content",
+    "Separate textures avoid rear view overwriting primary",
+    "Rear camera follows ROVp - Seabed with constant wrist-relative offset"
+  ],
+  "errors": []
+}

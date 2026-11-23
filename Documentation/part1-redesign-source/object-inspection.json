@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "pages": [
+    {
+      "page": 1,
+      "part": "ppt/slides/slide1.xml",
+      "text_objects": 17,
+      "native_shapes": 20,
+      "groups": 0,
+      "connectors": 2,
+      "pictures": 1,
+      "native_charts": 0,
+      "tables": 0,
+      "charts_with_embedded_workbooks": 0,
+      "video_relationships": 0,
+      "has_notes": true,
+      "possible_image_only_page": false,
+      "fonts": [
+        "Microsoft YaHei"
+      ]
+    },
+    {
+      "page": 2,
+      "part": "ppt/slides/slide2.xml",
+      "text_objects": 23,
+      "native_shapes": 30,
+      "groups": 0,
+      "connectors": 12,
+      "pictures": 0,
+      "native_charts": 0,
+      "tables": 1,
+      "charts_with_embedded_workbooks": 0,
+      "video_relationships": 0,
+      "has_notes": true,
+      "possible_image_only_page": false,
+      "fonts": [
+        "Microsoft YaHei"
+      ]
+    }
+  ],
+  "errors": [],
+  "external_relationships": [],
+  "privacy_indicators": [],
+  "metadata_fields": [
+    "title",
+    "creator",
+    "lastModifiedBy",
+    "revision",
+    "created",
+    "modified"
+  ],
+  "scope": "Package relationships, display-order object counts, embedded chart workbooks and pattern-based privacy indicators. Native structure does not prove usable editing, complete privacy, scientific validity, licensing or visual quality.",
+  "sha256": "53553a1c075f69d0806ef76038608ea22dea555b6dc7f3d2ac05aace600a1c31",
+  "totals": {
+    "text_objects": 40,
+    "native_shapes": 50,
+    "groups": 0,
+    "connectors": 14,
+    "pictures": 1,
+    "native_charts": 0,
+    "tables": 1,
+    "charts_with_embedded_workbooks": 0,
+    "video_relationships": 0
+  },
+  "offline_dependencies": 0
+}

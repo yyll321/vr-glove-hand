@@ -1,0 +1,34 @@
+{
+  "source": "F:\\unity\\f1\\My project\\Logs\\PresenceResearch\\R06",
+  "capture": {
+    "localTime": "2026-11-11T20:52:36.3709636+08:00",
+    "scope": "Real Unity Play, standardized scripted probes and physical free drop; not a wearer study or HMD performance measurement.",
+    "passed": true,
+    "checks": [
+      "Silt shader compiles for the active graphics API",
+      "Resource material references shader for player builds",
+      "One natural-contact manager per scene",
+      "Original condition emits no NEW contact silt",
+      "Enhanced report condition disables both kinds of controller vibration",
+      "No abstract contact marker or synthetic alert cue",
+      "Actual heightfield displacement drives silt emission",
+      "Contact trace persists as local sand geometry",
+      "Visible world-space silt remains within its 384 particle budget",
+      "Task light follows active work area",
+      "Static re-stamping after sand relaxation emits no false excavation event",
+      "Free object collision generates an impact event",
+      "Transient silt clears instead of accumulating indefinitely",
+      "P0 baseline explicitly switches this enhancement off",
+      "Trial conditions serialize natural-contact state"
+    ],
+    "errors": [],
+    "sandEvents": 32,
+    "impacts": 1,
+    "siltEmitted": 254,
+    "audioEvents": 17,
+    "maxDent": 0.010999994352459908,
+    "displacedM3": 0.0012316058855503798,
+    "captureAffectedEditorP95Ms": 128.8874053955078
+  },
+  "notes": "Compositions preserve scene pixels except uniform scaling. GIF is offline captured frames, not a measurement of HMD frame rate."
+}

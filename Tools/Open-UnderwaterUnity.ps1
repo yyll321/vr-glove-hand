@@ -1,7 +1,8 @@
-param([switch]$VerifyPreview)
+param([switch]$VerifyPreview, [string]$UnityEditor)
 $ErrorActionPreference='Stop'
 $underwaterProject=Split-Path -Parent $PSScriptRoot
-$underwaterEditor='F:/UserData/softwaredownload/unity/2022.3.15f1/Editor/Unity.exe'
+. (Join-Path $PSScriptRoot 'Resolve-LocalEditor.ps1')
+$underwaterEditor = Resolve-UnderwaterEditor -UnityEditor $UnityEditor -AllowInternational
 $underwaterRunning=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
     $underwaterMatch=[regex]::Match($_.CommandLine,'-project[Pp]ath\s+("[^"]+"|[^ ]+)')
     $underwaterMatch.Success -and ($underwaterMatch.Groups[1].Value.Trim('"').Replace('/','\').TrimEnd('\') -eq $underwaterProject.TrimEnd('\')) -and

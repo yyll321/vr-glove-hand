@@ -10,7 +10,7 @@ namespace UnderwaterBaseline
     {
         public PicoArmPoseDriver arm;
         public Transform protectedRoot;
-        public LayerMask surfaceMask=1<<8;
+        public LayerMask surfaceMask=(1<<8)|(1<<10);
         public float skin=.003f;
         public int ShapeCount=>shapes.Count;
         public string LastSurface {get;private set;}="";
@@ -45,6 +45,7 @@ namespace UnderwaterBaseline
         public void BeginMotion()
         {
             if(shapes.Count==0)Rebuild();EnsureBox();if(arm.Contact && arm.Contact.Hand)arm.Contact.Hand.SyncMountedRoot();
+            Physics.SyncTransforms();
             QueryOverflow=false;Evaluate(false);Remember();
         }
         void Remember()

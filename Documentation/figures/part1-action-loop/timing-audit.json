@@ -1,0 +1,144 @@
+{
+  "reviewTime": "2026-11-11T22:31:15.5203327+08:00",
+  "passedChecks": 49,
+  "trials": [
+    {
+      "trial": "F:\\unity\\f1\\My project\\Logs\\PresenceResearch\\20261111T143104394Z-4bbff4",
+      "condition": {
+        "installed": true,
+        "enabled": true,
+        "hapticEnabled": false,
+        "bodyVibrationEnabled": false,
+        "graspCompliance": true,
+        "protectLateness": true,
+        "audioDelayMs": 0.0,
+        "hapticDelayMs": 0.0,
+        "audioGain": 1.0,
+        "hapticGain": 1.0,
+        "latenessToleranceMs": 120.0,
+        "graspStiffnessProxyN": 35.0,
+        "powerReferenceW": 0.25,
+        "gradientReferenceNPerS": 20.0,
+        "visualParticlesPerSecond": 84.0,
+        "forceSource": "simulated_sand_resistance_or_virtual_closure_error",
+        "bodyCapability": "export_only_tilt; optional_controller_vibration; no_directional_force",
+        "clock": "Unity realtime CPU request timestamps; not physical onset",
+        "modelVersion": "Part1_v1"
+      },
+      "completeSharedSequences": 43,
+      "channels": {
+        "Visual": {
+          "requestCount": 43,
+          "cpuDelayMedianMs": 1.0986999986926094,
+          "cpuLatenessP95Ms": 17.18160057067871,
+          "injectedDelayMs": 0
+        },
+        "Audio": {
+          "requestCount": 43,
+          "cpuDelayMedianMs": 1.0986999986926094,
+          "cpuLatenessP95Ms": 17.18160057067871,
+          "injectedDelayMs": 0.0
+        },
+        "Haptic": {
+          "requestCount": 43,
+          "cpuDelayMedianMs": 1.0986999986926094,
+          "cpuLatenessP95Ms": 17.18160057067871,
+          "injectedDelayMs": 0.0
+        }
+      },
+      "scope": "Scripted geometry and CPU request time. Haptic output disabled; physical synchrony and human agency unmeasured."
+    },
+    {
+      "trial": "F:\\unity\\f1\\My project\\Logs\\PresenceResearch\\20261111T143106869Z-129a42",
+      "condition": {
+        "installed": true,
+        "enabled": true,
+        "hapticEnabled": false,
+        "bodyVibrationEnabled": false,
+        "graspCompliance": true,
+        "protectLateness": true,
+        "audioDelayMs": 150.0,
+        "hapticDelayMs": 0.0,
+        "audioGain": 1.0,
+        "hapticGain": 1.0,
+        "latenessToleranceMs": 120.0,
+        "graspStiffnessProxyN": 35.0,
+        "powerReferenceW": 0.25,
+        "gradientReferenceNPerS": 20.0,
+        "visualParticlesPerSecond": 84.0,
+        "forceSource": "simulated_sand_resistance_or_virtual_closure_error",
+        "bodyCapability": "export_only_tilt; optional_controller_vibration; no_directional_force",
+        "clock": "Unity realtime CPU request timestamps; not physical onset",
+        "modelVersion": "Part1_v1"
+      },
+      "completeSharedSequences": 41,
+      "channels": {
+        "Visual": {
+          "requestCount": 43,
+          "cpuDelayMedianMs": 0.8550000002287561,
+          "cpuLatenessP95Ms": 29.37809944152832,
+          "injectedDelayMs": 0
+        },
+        "Audio": {
+          "requestCount": 41,
+          "cpuDelayMedianMs": 159.5857000011165,
+          "cpuLatenessP95Ms": 31.07819938659668,
+          "injectedDelayMs": 150.0
+        },
+        "Haptic": {
+          "requestCount": 43,
+          "cpuDelayMedianMs": 0.8550000002287561,
+          "cpuLatenessP95Ms": 29.37809944152832,
+          "injectedDelayMs": 0.0
+        }
+      },
+      "scope": "Scripted geometry and CPU request time. Haptic output disabled; physical synchrony and human agency unmeasured."
+    },
+    {
+      "trial": "F:\\unity\\f1\\My project\\Logs\\PresenceResearch\\20261111T143109248Z-9dcb7e",
+      "condition": {
+        "installed": true,
+        "enabled": true,
+        "hapticEnabled": false,
+        "bodyVibrationEnabled": false,
+        "graspCompliance": true,
+        "protectLateness": true,
+        "audioDelayMs": 0.0,
+        "hapticDelayMs": 0.0,
+        "audioGain": 0.6000000238418579,
+        "hapticGain": 1.0,
+        "latenessToleranceMs": 120.0,
+        "graspStiffnessProxyN": 35.0,
+        "powerReferenceW": 0.25,
+        "gradientReferenceNPerS": 20.0,
+        "visualParticlesPerSecond": 84.0,
+        "forceSource": "simulated_sand_resistance_or_virtual_closure_error",
+        "bodyCapability": "export_only_tilt; optional_controller_vibration; no_directional_force",
+        "clock": "Unity realtime CPU request timestamps; not physical onset",
+        "modelVersion": "Part1_v1"
+      },
+      "completeSharedSequences": 40,
+      "channels": {
+        "Visual": {
+          "requestCount": 40,
+          "cpuDelayMedianMs": 0.94609999905515,
+          "cpuLatenessP95Ms": 22.351499557495117,
+          "injectedDelayMs": 0
+        },
+        "Audio": {
+          "requestCount": 40,
+          "cpuDelayMedianMs": 0.94609999905515,
+          "cpuLatenessP95Ms": 22.351499557495117,
+          "injectedDelayMs": 0.0
+        },
+        "Haptic": {
+          "requestCount": 40,
+          "cpuDelayMedianMs": 0.94609999905515,
+          "cpuLatenessP95Ms": 22.351499557495117,
+          "injectedDelayMs": 0.0
+        }
+      },
+      "scope": "Scripted geometry and CPU request time. Haptic output disabled; physical synchrony and human agency unmeasured."
+    }
+  ]
+}

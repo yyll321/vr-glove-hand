@@ -1,0 +1,12 @@
+{
+  "apk": "Builds\\PICO\\UnderwaterGrasp-PICO.apk",
+  "bytes": 78027381,
+  "sha256": "6F473A05BA5DADC57F905FC420984C47E82ECB7FA22846EE2CBBCF421EBAE439",
+  "package": "com.boke.underwatergrasp",
+  "architecture": "arm64-v8a",
+  "minSdk": 29,
+  "targetSdk": 32,
+  "signatureV2Verified": true,
+  "editorCameraChecksPassed": 17,
+  "deviceRuntimeVerified": false
+}

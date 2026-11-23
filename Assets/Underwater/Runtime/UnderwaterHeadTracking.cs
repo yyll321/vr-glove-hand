@@ -55,19 +55,26 @@ namespace UnderwaterBaseline
         {
 #if UNITY_EDITOR
             if(!cameras.Contains(eye))return;
-            bool valid=false;displays.Clear();SubsystemManager.GetInstances(displays);
-            foreach(var display in displays)if(display.running)
-            {
-                try
-                {
-                    int count=display.GetRenderPassCount();bool readable=count>0;
-                    for(int i=0;i<count;i++){display.GetRenderPass(i,out var pass);readable&=pass.GetRenderParameterCount()>0;}
-                    valid|=readable;
-                }
-                catch(System.IndexOutOfRangeException){/* Preview provider has not supplied this advertised pass yet. */}
-            }
-            StereoFramesAvailable=valid;eye.GetUniversalAdditionalCameraData().allowXRRendering=valid;
+            displays.Clear();SubsystemManager.GetInstances(displays);
+            StereoFramesAvailable = displays.Exists(HasReadableEyes);
+            eye.GetUniversalAdditionalCameraData().allowXRRendering = StereoFramesAvailable;
 #endif
+        }
+        static bool HasReadableEyes(XRDisplaySubsystem display)
+        {
+            if (!display.running) return false;
+            int count = display.GetRenderPassCount();
+            if (count == 0) return false;
+            try
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    display.GetRenderPass(i, out var pass);
+                    if (pass.GetRenderParameterCount() == 0) return false;
+                }
+                return true;
+            }
+            catch (System.IndexOutOfRangeException) { return false; }
         }
         void BeforeCamera(ScriptableRenderContext context,Camera camera)
         {
@@ -83,18 +90,16 @@ namespace UnderwaterBaseline
         {
             displays.Clear();SubsystemManager.GetInstances(displays);
             SessionActive=XRSettings.isDeviceActive;
+#if !UNITY_EDITOR
             StereoFramesAvailable=false;
+#endif
             foreach(var display in displays)
             {
                 SessionActive|=display.running;
+#if !UNITY_EDITOR
                 if(display.running && display.GetRenderPassCount()>0)StereoFramesAvailable=true;
-            }
-#if UNITY_EDITOR
-            // Live Preview may report running with zero render passes while the HMD
-            // sleeps/disconnects. URP 14 otherwise calls GetRenderPass(0) and throws.
-            // Preserve tracking and restore stereo automatically when frames resume.
-            var data=eye.GetUniversalAdditionalCameraData();if(data)data.allowXRRendering=StereoFramesAvailable;
 #endif
+            }
             if(!SessionActive){PoseValid=false;return;}
             if(preferTrackedPoseDriver && previousDriver && previousDriver.enabled)
             {

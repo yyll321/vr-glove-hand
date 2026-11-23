@@ -16,6 +16,7 @@ namespace UnderwaterBaseline
         public Vector3 collisionHalfSize=new Vector3(.8f,.65f,1.05f);
         public Wa100SurfaceContact handContact;
         public Vector3 Velocity {get;private set;}
+        public Vector3 CueAcceleration {get;private set;}
         public bool Blocked {get;private set;}
         public string ContactObstacle {get;private set;}="";
         public string Status {get;private set;}="Right stick / arrow keys move ROV";
@@ -44,6 +45,11 @@ namespace UnderwaterBaseline
         }
         void FixedUpdate(){Move(input,Time.fixedDeltaTime);}
         public void Move(Vector2 command,float dt)
+        {
+            Vector3 before=Velocity;MoveAccepted(command,dt);
+            CueAcceleration=dt>0 && dt<=.2f?Vector3.Lerp(CueAcceleration,(Velocity-before)/Mathf.Max(.001f,dt),1-Mathf.Exp(-dt/.12f)):Vector3.zero;
+        }
+        void MoveAccepted(Vector2 command,float dt)
         {
             Velocity=Vector3.zero;Blocked=false;ContactObstacle="";
             if(dt<=0 || !isActiveAndEnabled)return;

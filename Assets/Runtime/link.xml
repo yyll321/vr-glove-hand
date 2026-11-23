@@ -1,0 +1,5 @@
+<linker>
+  <!-- UDP configuration/JSON code creates types via reflection on IL2CPP. -->
+  <assembly fullname="HandDriver.Runtime" preserve="all" />
+  <assembly fullname="TouchSocket" preserve="all" />
+</linker>

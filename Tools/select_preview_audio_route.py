@@ -13,6 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('action', choices=['Pico', 'Restore'])
 args = parser.parse_args()
 record = root / 'Logs/UnderwaterPresence/audio-route-before-switch.json'
+latest_record = root / 'Logs/UnderwaterPresence/audio-route-before-latest-switch.json'
 if args.action == 'Pico':
     targets = [e for e in inspect.endpoints if e['name'] == 'Pico Streaming Speaker']
     if len(targets) != 1:
@@ -20,9 +21,11 @@ if args.action == 'Pico':
     if not record.exists():
         record.write_text(json.dumps(inspect.report, ensure_ascii=False, indent=2), encoding='utf-8')
     endpoint = '{0.0.0.00000000}.' + targets[0]['id']
+    if any(inspect.defaults.get(role)!=endpoint for role in ('console','multimedia')):
+        latest_record.write_text(json.dumps(inspect.report, ensure_ascii=False, indent=2), encoding='utf-8')
     destinations = {0: endpoint, 1: endpoint}
 else:
-    previous = json.loads(record.read_text(encoding='utf-8'))
+    previous = json.loads((latest_record if latest_record.exists() else record).read_text(encoding='utf-8'))
     destinations = {0: previous['defaults']['console'], 1: previous['defaults']['multimedia']}
 
 ole = ctypes.OleDLL('ole32')

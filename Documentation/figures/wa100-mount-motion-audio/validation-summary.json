@@ -1,0 +1,16 @@
+{
+  "revision": "R09",
+  "coreChecksPassed": true,
+  "coreCheckCount": 49,
+  "mountAudioChecksPassed": true,
+  "mountAudioCheckCount": 13,
+  "coreTestTime": "2026-11-12T16:06:21.6884941+08:00",
+  "mountTestTime": "2026-11-12T16:04:59.5423727+08:00",
+  "maxSavedMountGapM": 5.462856051963172e-07,
+  "maxDynamicMountGapM": 5.091227649245411e-06,
+  "armGain": 0.11,
+  "fingerGain": 0.26,
+  "gainRatio": 2.3636363636363638,
+  "loadReferenceN": 4,
+  "scope": "Unity native articulation and DSP checks. No new wearer confirmation, physical audio onset measurement or real robot force validation."
+}

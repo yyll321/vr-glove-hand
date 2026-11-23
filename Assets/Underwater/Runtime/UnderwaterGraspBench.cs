@@ -42,15 +42,22 @@ namespace UnderwaterBaseline
         }
         public float Sample(Bounds shape,Vector3 velocity,out float depth)
         {
-            depth=0;if(!sand || velocity.sqrMagnitude<1e-10f)return 0;
+            depth=0;if(velocity.sqrMagnitude<1e-10f)return 0;
+            return ObserveResistance(shape,velocity,out depth,out _);
+        }
+        // Read-only observation of the same resistance law used by the motion
+        // brake. Static compression may be observed without changing its guards.
+        public float ObserveResistance(Bounds shape,Vector3 velocity,out float depth,out float area)
+        {
+            depth=area=0;if(!sand)return 0;
             var volume=sand.bounds;float top=SurfaceHeight;
             float x=Mathf.Max(0,Mathf.Min(shape.max.x,volume.max.x)-Mathf.Max(shape.min.x,volume.min.x));
             float z=Mathf.Max(0,Mathf.Min(shape.max.z,volume.max.z)-Mathf.Max(shape.min.z,volume.min.z));
             if(x<=0 || z<=0 || shape.max.y<volume.min.y || shape.min.y>=top)return 0;
             depth=Mathf.Clamp(top-shape.min.y,0,sandDepth);
             float submergedHeight=Mathf.Min(shape.size.y,depth);
-            Vector3 dir=velocity.normalized;
-            float area=Mathf.Abs(dir.y)*x*z+Mathf.Abs(dir.x)*z*submergedHeight+Mathf.Abs(dir.z)*x*submergedHeight;
+            Vector3 dir=velocity.sqrMagnitude>1e-10f?velocity.normalized:Vector3.up;
+            area=Mathf.Abs(dir.y)*x*z+Mathf.Abs(dir.x)*z*submergedHeight+Mathf.Abs(dir.z)*x*submergedHeight;
             return Resistance(depth,area,velocity.magnitude,velocity.y>0);
         }
         public Vector3 ResistTool(Wa100VisibilityGuard hand,Vector3 velocity,out float force)

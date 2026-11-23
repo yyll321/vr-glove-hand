@@ -117,6 +117,7 @@ namespace UnderwaterBaseline
         }
         public void RequestPulse()
         {
+            if(UnderwaterActionPerceptionLoop.OwnsFeedback)return;
             if(!contact || !contact.HapticsEnabled || Time.unscaledTime<nextPulse)return;
             var arm=contact.Arm;
             if(!arm || !arm.Motor || arm.Motor.InSeabed!=arm.SeabedArea)return;

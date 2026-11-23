@@ -1,0 +1,28 @@
+{
+    "localTime": "2026-11-12T16:04:59.5423727+08:00",
+    "scope": "Native Unity joints and synthesized audio DSP; no physical force measurement or human audibility/synchrony validation.",
+    "passed": true,
+    "checks": [
+        "Finger channel has higher gain than the arm channel",
+        "Sustained load mapping is monotonic and silent at zero load",
+        "Four measured CAD mounting centres stay attached within 1 mm through native articulation movement in both areas",
+        "Native rigid servo tracks the accepted angle within 0.5 degrees",
+        "Finger motion without contact produces nonzero DSP audio",
+        "Both mechanical channels settle silent at rest",
+        "Arm movement without contact produces nonzero DSP audio",
+        "Water ambience keeps playing while both machines rest",
+        "Motion to audio parameter request uses the same CPU frame (speaker onset requires wearer check)",
+        "A real predictive finger collision guard preserves nonzero closing effort before native penetration",
+        "Static 8 N virtual proxy load produces sustained DSP audio with zero motion/transient drive",
+        "Contact release clears the load sound",
+        "Engineering tests do not invent a wearer audibility result"
+    ],
+    "errors": [],
+    "maxMountGapM": 0.000005091227649245411,
+    "maxServoAngleErrorDeg": 3.556513306079978e-8,
+    "armDspPeak": 0.004751052241772413,
+    "fingerDspPeak": 0.018811171874403955,
+    "loadDspPeak": 0.16004903614521027,
+    "motionCpuRequestMs": 0.03180000185966492,
+    "maxGuardedClosingEffort": 0.6484768390655518
+}

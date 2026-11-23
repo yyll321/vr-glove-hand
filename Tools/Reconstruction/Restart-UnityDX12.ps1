@@ -1,7 +1,8 @@
 param([Parameter(Mandatory=$true)][int]$UnityProcessId)
 $ErrorActionPreference='Stop'
 $reconstructionProject=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$reconstructionEditor='F:/UserData/softwaredownload/unity/2022.3.15f1/Editor/Unity.exe'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'Resolve-LocalEditor.ps1')
+$reconstructionEditor = Resolve-UnderwaterEditor -AllowInternational
 $reconstructionRunning=Get-Process -Id $UnityProcessId
 if($reconstructionRunning.ProcessName -ne 'Unity') { throw 'The specified process is not Unity.' }
 $reconstructionCommand=Join-Path $reconstructionProject 'Logs/Reconstruction/command.txt'

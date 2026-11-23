@@ -1,0 +1,14 @@
+[
+  {
+    "name": "com.unity.xr.picoxr",
+    "version": "3.4.0",
+    "url": "https://github.com/Pico-Developer/PICO-Unity-Integration-SDK/archive/refs/tags/release_3.4.0.zip",
+    "sha256": "B252BB3E3C3BA7ABCDB2C18F17777FB8CF89FF2B36DEF91A0253CCA38EC3641B"
+  },
+  {
+    "name": "com.unity.pico.livepreview",
+    "version": "1.0.5",
+    "url": "https://sdk.picovr.com/developer-platform/sdk/Unity%20Live%20Preview%20Plugin-1.0.5-20250211.zip",
+    "sha256": "643C54D254E74440F555C40B66BA00FA1C750BFE26A91D75F2E7106E4462FBB4"
+  }
+]

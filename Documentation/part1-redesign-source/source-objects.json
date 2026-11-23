@@ -1,0 +1,407 @@
+[
+  {
+    "slide": "ppt/slides/slide1.xml",
+    "objects": [
+      {
+        "name": "canvas-11",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"11\" name=\"canvas-11\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"0\" y=\"0\" /><ns1:ext cx=\"12192000\" cy=\"6858000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "title-12",
+        "text": "设计动作-感知闭环：让反馈连续回应操作者的动作",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"12\" name=\"title-12\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"238125\" /><ns1:ext cx=\"11430000\" cy=\"571500\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"en-US\" sz=\"3150\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>设计动作</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"en-US\" altLang=\"zh-CN\" sz=\"3150\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>-</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"en-US\" sz=\"3150\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>感知闭环：</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"3150\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>让反馈连续回应操作者的动作</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"3150\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "subtitle-13",
+        "text": "Part 1 动作-感知闭环 · 以临场感和控制感为改进目标",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"13\" name=\"subtitle-13\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"895350\" /><ns1:ext cx=\"11430000\" cy=\"304800\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1650\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>Part 1 动作</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"en-US\" altLang=\"zh-CN\" sz=\"1650\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>-</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1650\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>感知闭环 · 以临场感和控制感为改进目标</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1650\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "flow-0-14",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"14\" name=\"flow-0-14\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"1409700\" /><ns1:ext cx=\"2714625\" cy=\"790575\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-head-0-15",
+        "text": "操作与接触",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"15\" name=\"flow-head-0-15\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"514350\" y=\"1495425\" /><ns1:ext cx=\"2447925\" cy=\"295275\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1800\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>操作与接触</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1800\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "flow-body-0-16",
+        "text": "下压、划沙、闭合",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"16\" name=\"flow-body-0-16\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"514350\" y=\"1838325\" /><ns1:ext cx=\"2447925\" cy=\"257175\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>下压、划沙、闭合</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "arrow-0-17",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"17\" name=\"arrow-0-17\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3133725\" y=\"1695450\" /><ns1:ext cx=\"152400\" cy=\"190500\" /></ns1:xfrm><ns1:prstGeom prst=\"rightArrow\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-1-18",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"18\" name=\"flow-1-18\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3324225\" y=\"1409700\" /><ns1:ext cx=\"2714625\" cy=\"790575\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-head-1-19",
+        "text": "连续物理状态",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"19\" name=\"flow-head-1-19\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3457575\" y=\"1495425\" /><ns1:ext cx=\"2447925\" cy=\"295275\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1800\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>连续物理状态</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1800\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "flow-body-1-20",
+        "text": "虚拟阻力、梯度、功率",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"20\" name=\"flow-body-1-20\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3457575\" y=\"1838325\" /><ns1:ext cx=\"2447925\" cy=\"257175\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>虚拟阻力、梯度、功率</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "arrow-1-21",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"21\" name=\"arrow-1-21\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6076950\" y=\"1695450\" /><ns1:ext cx=\"152400\" cy=\"190500\" /></ns1:xfrm><ns1:prstGeom prst=\"rightArrow\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-2-22",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"22\" name=\"flow-2-22\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6267450\" y=\"1409700\" /><ns1:ext cx=\"2714625\" cy=\"790575\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-head-2-23",
+        "text": "同源反馈",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"23\" name=\"flow-head-2-23\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6400800\" y=\"1495425\" /><ns1:ext cx=\"2447925\" cy=\"295275\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1800\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>同源反馈</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1800\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "flow-body-2-24",
+        "text": "扬沙、接触声；振动可选",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"24\" name=\"flow-body-2-24\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6400800\" y=\"1838325\" /><ns1:ext cx=\"2447925\" cy=\"257175\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>扬沙、接触声；振动可选</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "arrow-2-25",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"25\" name=\"arrow-2-25\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9020175\" y=\"1695450\" /><ns1:ext cx=\"152400\" cy=\"190500\" /></ns1:xfrm><ns1:prstGeom prst=\"rightArrow\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-3-26",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"26\" name=\"flow-3-26\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9210675\" y=\"1409700\" /><ns1:ext cx=\"2714625\" cy=\"790575\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "flow-head-3-27",
+        "text": "再次调整动作",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"27\" name=\"flow-head-3-27\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9344025\" y=\"1495425\" /><ns1:ext cx=\"2447925\" cy=\"295275\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1800\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>再次调整动作</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1800\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "flow-body-3-28",
+        "text": "观察后果，修正操作",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"28\" name=\"flow-body-3-28\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9344025\" y=\"1838325\" /><ns1:ext cx=\"2447925\" cy=\"257175\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>观察后果，修正操作</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-0-29",
+        "text": "01  连续化",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"29\" name=\"measure-0-29\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"2600325\" /><ns1:ext cx=\"5429250\" cy=\"314325\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>01  连续化</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-body-0-30",
+        "text": "压入深度和速度决定虚拟阻力与响应强弱。",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"30\" name=\"measure-body-0-30\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"2971800\" /><ns1:ext cx=\"5429250\" cy=\"400050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>压入深度和速度决定虚拟阻力与响应强弱。</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-1-31",
+        "text": "02  共享状态",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"31\" name=\"measure-1-31\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"3467100\" /><ns1:ext cx=\"5429250\" cy=\"314325\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>02  共享状态</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-body-1-32",
+        "text": "视觉、声音共用采样编号、时间与接触位置。",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"32\" name=\"measure-body-1-32\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"3838575\" /><ns1:ext cx=\"5429250\" cy=\"400050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>视觉、声音共用采样编号、时间与接触位置。</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-3-35",
+        "text": "03  可测失配",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"35\" name=\"measure-3-35\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"4295775\" /><ns1:ext cx=\"5429250\" cy=\"314325\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>0</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"en-US\" altLang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>3</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>  可测失配</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "measure-body-3-36",
+        "text": "设置延迟或增益偏差，记录并清理过期反馈。",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"36\" name=\"measure-body-3-36\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"381000\" y=\"4727530\" /><ns1:ext cx=\"5429250\" cy=\"400050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"718EAA\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>设置延迟或增益偏差，记录并清理过期反馈。</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "caption-38",
+        "text": "图 1  闭环沙面测试场景（标准探针回放）",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"38\" name=\"caption-38\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6191250\" y=\"6115050\" /><ns1:ext cx=\"5619750\" cy=\"276225\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>图 1  闭环沙面测试场景（标准探针回放）</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "title-12",
+        "text": "目前声音闭环已跑通，可以完成动作的同时",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:ns2=\"http://schemas.microsoft.com/office/drawing/2014/main\"><ns0:nvSpPr><ns0:cNvPr id=\"4\" name=\"title-12\"><ns1:extLst><ns1:ext uri=\"{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}\"><ns2:creationId id=\"{6D6B0DB6-C450-21E9-4C2A-98482035D871}\" /></ns1:ext></ns1:extLst></ns0:cNvPr><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"400050\" y=\"6127024\" /><ns1:ext cx=\"11582400\" cy=\"552450\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"en-US\" sz=\"2000\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>目前</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"zh-CN\" sz=\"2000\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>声音</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"2000\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>闭环已跑通，</ns1:t></ns1:r><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"en-US\" sz=\"2000\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>可以完成动作的同时</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"2000\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "takeaway-rule-15",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:ns2=\"http://schemas.microsoft.com/office/drawing/2014/main\"><ns0:nvSpPr><ns0:cNvPr id=\"6\" name=\"takeaway-rule-15\"><ns1:extLst><ns1:ext uri=\"{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}\"><ns2:creationId id=\"{5007CAA6-68ED-523A-7892-6F2FACDF8230}\" /></ns1:ext></ns1:extLst></ns0:cNvPr><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"6019799\" /><ns1:ext cx=\"5007429\" cy=\"45719\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "椭圆 6",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:ns2=\"http://schemas.microsoft.com/office/drawing/2014/main\"><ns0:nvSpPr><ns0:cNvPr id=\"7\" name=\"椭圆 6\"><ns1:extLst><ns1:ext uri=\"{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}\"><ns2:creationId id=\"{B2B22938-5C32-30C5-0276-B3BDCA52549F}\" /></ns1:ext></ns1:extLst></ns0:cNvPr><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"7985760\" y=\"4032069\" /><ns1:ext cx=\"444137\" cy=\"406581\" /></ns1:xfrm><ns1:prstGeom prst=\"ellipse\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /><ns1:ln><ns1:solidFill><ns1:srgbClr val=\"C00000\" /></ns1:solidFill></ns1:ln></ns0:spPr><ns0:style><ns1:lnRef idx=\"2\"><ns1:schemeClr val=\"accent1\"><ns1:shade val=\"15000\" /></ns1:schemeClr></ns1:lnRef><ns1:fillRef idx=\"1\"><ns1:schemeClr val=\"accent1\" /></ns1:fillRef><ns1:effectRef idx=\"0\"><ns1:schemeClr val=\"accent1\" /></ns1:effectRef><ns1:fontRef idx=\"minor\"><ns1:schemeClr val=\"lt1\" /></ns1:fontRef></ns0:style><ns0:txBody><ns1:bodyPr rtlCol=\"0\" anchor=\"ctr\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"ctr\" /><ns1:endParaRPr lang=\"zh-CN\" altLang=\"en-US\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "矩形 9",
+        "text": "扬沙",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:ns2=\"http://schemas.microsoft.com/office/drawing/2014/main\"><ns0:nvSpPr><ns0:cNvPr id=\"10\" name=\"矩形 9\"><ns1:extLst><ns1:ext uri=\"{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}\"><ns2:creationId id=\"{553B1E42-3B6F-B993-9D98-749A29817C0A}\" /></ns1:ext></ns1:extLst></ns0:cNvPr><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"5408023\" y=\"2600325\" /><ns1:ext cx=\"992777\" cy=\"400050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /><ns1:ln><ns1:noFill /></ns1:ln></ns0:spPr><ns0:style><ns1:lnRef idx=\"2\"><ns1:schemeClr val=\"accent1\"><ns1:shade val=\"15000\" /></ns1:schemeClr></ns1:lnRef><ns1:fillRef idx=\"1\"><ns1:schemeClr val=\"accent1\" /></ns1:fillRef><ns1:effectRef idx=\"0\"><ns1:schemeClr val=\"accent1\" /></ns1:effectRef><ns1:fontRef idx=\"minor\"><ns1:schemeClr val=\"lt1\" /></ns1:fontRef></ns0:style><ns0:txBody><ns1:bodyPr rtlCol=\"0\" anchor=\"ctr\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"ctr\" /><ns1:r><ns1:rPr lang=\"zh-CN\" altLang=\"en-US\" dirty=\"0\"><ns1:solidFill><ns1:schemeClr val=\"tx1\" /></ns1:solidFill></ns1:rPr><ns1:t>扬沙</ns1:t></ns1:r></ns1:p></ns0:txBody></ns0:sp>"
+      }
+    ]
+  },
+  {
+    "slide": "ppt/slides/slide2.xml",
+    "objects": [
+      {
+        "name": "canvas-11",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"11\" name=\"canvas-11\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"0\" y=\"0\" /><ns1:ext cx=\"12192000\" cy=\"6858000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "title-12",
+        "text": "闭环已跑通，声音完成可听验证",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"12\" name=\"title-12\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"190500\" /><ns1:ext cx=\"11582400\" cy=\"552450\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"3150\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>闭环已跑通，声音完成可听验证</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"3150\" dirty=\"0\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "header-rule-13",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"13\" name=\"header-rule-13\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"819150\" /><ns1:ext cx=\"11582400\" cy=\"19050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "takeaway-14",
+        "text": "旧 A0/A2 的声音维度保持“未测”；临场感提升仍需佩戴实验验证。",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"14\" name=\"takeaway-14\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"457200\" y=\"6115050\" /><ns1:ext cx=\"11277600\" cy=\"304800\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1725\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>旧 A0/A2 的声音维度保持“未测”；临场感提升仍需佩戴实验验证。</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1725\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "takeaway-rule-15",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"15\" name=\"takeaway-rule-15\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"6019800\" /><ns1:ext cx=\"11582400\" cy=\"19050\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "footer-16",
+        "text": "Part 1 阶段进展 · 截至 2026-11-12 15:23",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"16\" name=\"footer-16\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"6572250\" /><ns1:ext cx=\"10668000\" cy=\"209550\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1050\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>Part 1 阶段进展 · 截至 2026-11-12 15:23</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1050\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "page-number-17",
+        "text": "02",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"17\" name=\"page-number-17\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"11487150\" y=\"6534150\" /><ns1:ext cx=\"400050\" cy=\"228600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"r\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1050\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>02</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1050\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-18",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"18\" name=\"matrix-cell-18\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"1066800\" /><ns1:ext cx=\"1441132\" cy=\"609600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-19",
+        "text": "对照条件",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"19\" name=\"matrix-cell-text-19\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"419100\" y=\"1219200\" /><ns1:ext cx=\"1212532\" cy=\"381000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>对照条件</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-20",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"20\" name=\"matrix-cell-20\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1745932\" y=\"1066800\" /><ns1:ext cx=\"1949768\" cy=\"609600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-21",
+        "text": "声音延迟",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"21\" name=\"matrix-cell-text-21\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1860232\" y=\"1219200\" /><ns1:ext cx=\"1721168\" cy=\"381000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>声音延迟</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-22",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"22\" name=\"matrix-cell-22\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3695700\" y=\"1066800\" /><ns1:ext cx=\"2712720\" cy=\"609600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-23",
+        "text": "声音增益",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"23\" name=\"matrix-cell-text-23\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3810000\" y=\"1219200\" /><ns1:ext cx=\"2484120\" cy=\"381000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>声音增益</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-24",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"24\" name=\"matrix-cell-24\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6408420\" y=\"1066800\" /><ns1:ext cx=\"2373630\" cy=\"609600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-25",
+        "text": "比较目的",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"25\" name=\"matrix-cell-text-25\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6522720\" y=\"1219200\" /><ns1:ext cx=\"2145030\" cy=\"381000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>比较目的</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-26",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"26\" name=\"matrix-cell-26\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"1676400\" /><ns1:ext cx=\"1441132\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-27",
+        "text": "A0 同步",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"27\" name=\"matrix-cell-text-27\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"419100\" y=\"1828800\" /><ns1:ext cx=\"1212532\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>A0 同步</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-28",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"28\" name=\"matrix-cell-28\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1745932\" y=\"1676400\" /><ns1:ext cx=\"1949768\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-29",
+        "text": "不额外增加",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"29\" name=\"matrix-cell-text-29\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1860232\" y=\"1828800\" /><ns1:ext cx=\"1721168\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>不额外增加</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-30",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"30\" name=\"matrix-cell-30\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3695700\" y=\"1676400\" /><ns1:ext cx=\"2712720\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-31",
+        "text": "100%",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"31\" name=\"matrix-cell-text-31\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3810000\" y=\"1828800\" /><ns1:ext cx=\"2484120\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>100%</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-32",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"32\" name=\"matrix-cell-32\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6408420\" y=\"1676400\" /><ns1:ext cx=\"2373630\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-33",
+        "text": "同步参考",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"33\" name=\"matrix-cell-text-33\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6522720\" y=\"1828800\" /><ns1:ext cx=\"2145030\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>同步参考</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-34",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"34\" name=\"matrix-cell-34\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"2667000\" /><ns1:ext cx=\"1441132\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-35",
+        "text": "A1 时间失配",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"35\" name=\"matrix-cell-text-35\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"419100\" y=\"2819400\" /><ns1:ext cx=\"1212532\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>A1 时间失配</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-36",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"36\" name=\"matrix-cell-36\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1745932\" y=\"2667000\" /><ns1:ext cx=\"1949768\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-37",
+        "text": "额外 150 ms",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"37\" name=\"matrix-cell-text-37\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1860232\" y=\"2819400\" /><ns1:ext cx=\"1721168\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>额外 150 ms</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-38",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"38\" name=\"matrix-cell-38\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3695700\" y=\"2667000\" /><ns1:ext cx=\"2712720\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-39",
+        "text": "100%",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"39\" name=\"matrix-cell-text-39\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3810000\" y=\"2819400\" /><ns1:ext cx=\"2484120\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>100%</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-40",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"40\" name=\"matrix-cell-40\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6408420\" y=\"2667000\" /><ns1:ext cx=\"2373630\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-41",
+        "text": "延迟觉察",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"41\" name=\"matrix-cell-text-41\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6522720\" y=\"2819400\" /><ns1:ext cx=\"2145030\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>延迟觉察</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-42",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"42\" name=\"matrix-cell-42\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"304800\" y=\"3657600\" /><ns1:ext cx=\"1441132\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"EEF3F8\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-43",
+        "text": "A2 强度失配",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"43\" name=\"matrix-cell-text-43\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"419100\" y=\"3810000\" /><ns1:ext cx=\"1212532\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>A2 强度失配</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-44",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"44\" name=\"matrix-cell-44\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1745932\" y=\"3657600\" /><ns1:ext cx=\"1949768\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-45",
+        "text": "不额外增加",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"45\" name=\"matrix-cell-text-45\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"1860232\" y=\"3810000\" /><ns1:ext cx=\"1721168\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>不额外增加</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-46",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"46\" name=\"matrix-cell-46\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3695700\" y=\"3657600\" /><ns1:ext cx=\"2712720\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-47",
+        "text": "60%",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"47\" name=\"matrix-cell-text-47\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"3810000\" y=\"3810000\" /><ns1:ext cx=\"2484120\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>60%</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-48",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"48\" name=\"matrix-cell-48\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6408420\" y=\"3657600\" /><ns1:ext cx=\"2373630\" cy=\"990600\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"FFFFFF\" /></ns1:solidFill><ns1:ln w=\"11430\" cap=\"rnd\"><ns1:solidFill><ns1:srgbClr val=\"D4DFE9\" /></ns1:solidFill></ns1:ln></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "matrix-cell-text-49",
+        "text": "强度变化",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"49\" name=\"matrix-cell-text-49\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"6522720\" y=\"3810000\" /><ns1:ext cx=\"2145030\" cy=\"762000\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1500\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>强度变化</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1500\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-number-50",
+        "text": "01",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"50\" name=\"section-number-50\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9124950\" y=\"1238250\" /><ns1:ext cx=\"400050\" cy=\"285750\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1650\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"AF3D3D\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>01</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1650\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-title-51",
+        "text": "工程检查",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"51\" name=\"section-title-51\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"1238250\" /><ns1:ext cx=\"2266950\" cy=\"333375\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>工程检查</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-body-52",
+        "text": "49 项检查通过共享采样、时序与增益记录导出和状态清理",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"52\" name=\"section-body-52\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"1666875\" /><ns1:ext cx=\"2266950\" cy=\"981075\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>49 项检查通过</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>共享采样、时序与增益</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>记录导出和状态清理</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-rule-53",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"53\" name=\"section-rule-53\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9124950\" y=\"2581275\" /><ns1:ext cx=\"2762250\" cy=\"9525\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"D5DFE8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "section-number-54",
+        "text": "02",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"54\" name=\"section-number-54\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9124950\" y=\"2724150\" /><ns1:ext cx=\"400050\" cy=\"285750\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1650\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"AF3D3D\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>02</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1650\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-title-55",
+        "text": "声音修复与复验",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"55\" name=\"section-title-55\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"2724150\" /><ns1:ext cx=\"2266950\" cy=\"333375\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>声音修复与复验</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-body-56",
+        "text": "修复 PICO 路由与音量本人确认测试声、接触声均可听见",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"56\" name=\"section-body-56\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"3152775\" /><ns1:ext cx=\"2266950\" cy=\"981075\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>修复 PICO 路由与音量</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>本人确认测试声、接触声</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>均可听见</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-rule-57",
+        "text": "",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"57\" name=\"section-rule-57\" /><ns0:cNvSpPr /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9124950\" y=\"4067175\" /><ns1:ext cx=\"2762250\" cy=\"9525\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:solidFill><ns1:srgbClr val=\"D5DFE8\" /></ns1:solidFill></ns0:spPr></ns0:sp>"
+      },
+      {
+        "name": "section-number-58",
+        "text": "03",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"58\" name=\"section-number-58\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9124950\" y=\"4210050\" /><ns1:ext cx=\"400050\" cy=\"285750\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1650\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"AF3D3D\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>03</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1650\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-title-59",
+        "text": "下一轮验证",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"59\" name=\"section-title-59\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"4210050\" /><ns1:ext cx=\"2266950\" cy=\"333375\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1875\" b=\"1\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"173D67\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>下一轮验证</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1875\" /></ns1:p></ns0:txBody></ns0:sp>"
+      },
+      {
+        "name": "section-body-60",
+        "text": "重做 A0 / A1 / A2失配、控制感与自然度固定任务和校准音量",
+        "xml": "<ns0:sp xmlns:ns0=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:ns1=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:nvSpPr><ns0:cNvPr id=\"60\" name=\"section-body-60\" /><ns0:cNvSpPr txBox=\"1\" /><ns0:nvPr /></ns0:nvSpPr><ns0:spPr><ns1:xfrm><ns1:off x=\"9620250\" y=\"4638675\" /><ns1:ext cx=\"2266950\" cy=\"981075\" /></ns1:xfrm><ns1:prstGeom prst=\"rect\"><ns1:avLst /></ns1:prstGeom><ns1:noFill /></ns0:spPr><ns0:txBody><ns1:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" /><ns1:lstStyle /><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>重做 A0 / A1 / A2</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>失配、控制感与自然度</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p><ns1:p><ns1:pPr algn=\"l\"><ns1:lnSpc><ns1:spcPct val=\"125000\" /></ns1:lnSpc></ns1:pPr><ns1:r><ns1:rPr lang=\"zh-CN\" sz=\"1575\" b=\"0\" dirty=\"0\"><ns1:solidFill><ns1:srgbClr val=\"263746\" /></ns1:solidFill><ns1:latin typeface=\"Microsoft YaHei\" /><ns1:ea typeface=\"Microsoft YaHei\" /><ns1:cs typeface=\"Microsoft YaHei\" /></ns1:rPr><ns1:t>固定任务和校准音量</ns1:t></ns1:r><ns1:endParaRPr lang=\"zh-CN\" sz=\"1575\" /></ns1:p></ns0:txBody></ns0:sp>"
+      }
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+﻿{
+    "source":  "F:\\unity\\f1\\My project\\Documentation\\part1-two-slide-source\\part1-report.pptx",
+    "application":  "PowerPoint",
+    "opened":  true,
+    "slides":  [
+                   {
+                       "slide":  1,
+                       "text":  20,
+                       "charts":  0,
+                       "pictures":  1,
+                       "tables":  0,
+                       "shapes":  29,
+                       "preview_file":  "slide-01.png",
+                       "preview_sha256":  "9b995287a39f88f4007dbaf232b233b3beed2d8762f1b2ae53262ba11540f0d8"
+                   },
+                   {
+                       "slide":  2,
+                       "text":  29,
+                       "charts":  0,
+                       "pictures":  0,
+                       "tables":  0,
+                       "shapes":  50,
+                       "preview_file":  "slide-02.png",
+                       "preview_sha256":  "5fad6ecb358d0b7e0b3c692fb7b3d38e63e395f74fdbc29aadea3d18abeff33a"
+                   }
+               ],
+    "overflows":  [
+
+                  ],
+    "table_issues":  [
+
+                     ],
+    "font_issues":  [
+
+                    ],
+    "edit_probe":  true,
+    "source_sha256":  "56ff7c94663451afa2d3b7c6d9b1cfe9d301bccdc368c3ee95afec9b312c1c32",
+    "version":  "16.0",
+    "slide_count":  2,
+    "chart_probe_applicable":  false,
+    "text_persisted":  true,
+    "move_persisted":  true,
+    "source_unchanged":  true,
+    "render_ok":  true,
+    "quality_ok":  true
+}

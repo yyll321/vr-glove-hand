@@ -111,7 +111,7 @@
       "url": "https://packages.unity.cn"
     },
     "com.unity.pico.livepreview": {
-      "version": "file:F:/Browser Download/Unity Live Preview Plugin-1.0.5-20250211",
+      "version": "file:../LocalPackages/com.unity.pico.livepreview",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -291,7 +291,7 @@
       "url": "https://packages.unity.cn"
     },
     "com.unity.xr.picoxr": {
-      "version": "file:F:/UserData/softwaredownload/pico/PICO-Unity-Integration-SDK-release_3.4.0",
+      "version": "file:../LocalPackages/com.unity.xr.picoxr",
       "depth": 0,
       "source": "local",
       "dependencies": {

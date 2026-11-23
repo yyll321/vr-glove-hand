@@ -1,0 +1,15 @@
+{
+  "source": "Logs\\PresenceResearch\\20261112T081433014Z-d6d12e\\part1-observations.jsonl",
+  "sha256": "9d308f50b2c2493ab105bb84d8ef3c07014432f3eccb4074be3e4eebfa9ce072",
+  "observation": {
+    "localTime": "2026-11-12T16:25:30.9241255+08:00",
+    "notice": "察觉到失配",
+    "note": "1、失配轻微有一点，手指动作声音在前期没对齐，但是后面加快入沙声音是正确的，但是机械臂声音有点太小了；2、控制感和自然程度主要是wa100出现问题：无名指ring在手套无动作，其余四指不动的情况，初始就有轻微弯曲；二还是在沙子层手指穿进去准备包裹海星，但是在手套紧紧握拳的时候，wa100不能很好握拳，提升后才握拳，这样是抓不到海星的",
+    "ratingScope": "visual_audio",
+    "agency": 6,
+    "naturalness": 4,
+    "discomfort": -1,
+    "audioConfirmed": true
+  },
+  "excludedFromPptBecause": "Later than the 2026-11-12 15:23 cutoff"
+}

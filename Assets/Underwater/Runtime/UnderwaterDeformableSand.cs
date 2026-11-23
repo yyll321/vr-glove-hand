@@ -21,10 +21,17 @@ namespace UnderwaterBaseline
         public int ActiveSamples {get;private set;}
         public float LastUpdateMilliseconds {get;private set;}
         public int ColliderUpdates {get;private set;}
+        // Newly displaced heightfield volume, not an overlap/contact strength code.
+        public event System.Action<Vector3,float> Displaced;
+        public event System.Action<ActionContactObservation> InteractionSampled;
+        readonly Dictionary<int,Vector3> previousContactCentres=new Dictionary<int,Vector3>();
+        double lastContactSampleAt;
+        float displacedVolume;
+        Vector3 displacedMoment;
         Mesh visual,collision;
         Vector3[] vertices,collisionVertices;
         Vector3[] normals;Vector4[] tangents;
-        float[] depths,rims;
+        float[] depths,rims,preStepDepths;
         Collider[] fingers;
         float nextUpdate,nextCollision;
         int dirtyX0,dirtyX1,dirtyZ0,dirtyZ1;
@@ -33,7 +40,7 @@ namespace UnderwaterBaseline
             if(visual || !visualTemplate || !collisionTemplate)return;
             visual=Instantiate(visualTemplate);visual.name="Live sand finger impressions";visual.MarkDynamic();
             collision=Instantiate(collisionTemplate);collision.name="Live sand target support";collision.MarkDynamic();
-            vertices=visual.vertices;collisionVertices=collision.vertices;depths=new float[vertices.Length];rims=new float[vertices.Length];
+            vertices=visual.vertices;collisionVertices=collision.vertices;depths=new float[vertices.Length];rims=new float[vertices.Length];preStepDepths=new float[vertices.Length];
             normals=new Vector3[vertices.Length];tangents=new Vector4[vertices.Length];
             for(int i=0;i<normals.Length;i++){normals[i]=Vector3.up;tangents[i]=new Vector4(1,0,0,-1);}
             GetComponent<MeshFilter>().sharedMesh=visual;SurfaceCollider.sharedMesh=collision;
@@ -52,11 +59,12 @@ namespace UnderwaterBaseline
         {
             Initialize();if(!visual)return;
             var timer=System.Diagnostics.Stopwatch.StartNew();
+            displacedVolume=0;displacedMoment=Vector3.zero;
             dirtyX0=columns;dirtyX1=0;dirtyZ0=rows;dirtyZ1=0;
             bool dirty=false;
             for(int i=0;i<depths.Length;i++)
             {
-                float old=depths[i];depths[i]=Mathf.MoveTowards(old,0,slumpSpeed*dt);
+                float old=depths[i];preStepDepths[i]=old;depths[i]=Mathf.MoveTowards(old,0,slumpSpeed*dt);
                 float oldRim=rims[i];rims[i]=Mathf.MoveTowards(rims[i],0,slumpSpeed*.35f*dt);
                 if(old!=depths[i] || oldRim!=rims[i]){dirty=true;MarkDirty(i);}
             }
@@ -72,8 +80,41 @@ namespace UnderwaterBaseline
                 }
                 UpdateVisual();
                 if(Time.unscaledTime>=nextCollision){RefreshCollision();nextCollision=Time.unscaledTime+1/Mathf.Max(1,collisionHz);}
+                if(displacedVolume>1e-9f)Displaced?.Invoke(displacedMoment/displacedVolume,displacedVolume);
             }
+            PublishInteraction(contacts,dt);
             timer.Stop();LastUpdateMilliseconds=(float)timer.Elapsed.TotalMilliseconds;
+        }
+        void PublishInteraction(Collider[] contacts,float dt)
+        {
+            if(InteractionSampled==null || !bench)return;
+            double sampleAt=Time.realtimeSinceStartupAsDouble;
+            double elapsed=sampleAt-lastContactSampleAt;
+            bool discontinuity=lastContactSampleAt==0 || elapsed>.2;
+            float observedDt=elapsed>=.001 && elapsed<=.2?(float)elapsed:Mathf.Clamp(dt,.001f,.2f);
+            lastContactSampleAt=sampleAt;
+            if(previousContactCentres.Count>512)previousContactCentres.Clear();
+            float force=0,power=0,area=0,depth=0;Vector3 moment=Vector3.zero;int count=0;
+            if(contacts!=null)foreach(var shape in contacts)
+            {
+                if(!shape || !shape.enabled || shape.isTrigger || !shape.gameObject.activeInHierarchy || shape is MeshCollider mesh && !mesh.convex)continue;
+                int id=shape.GetInstanceID();Vector3 centre=shape.bounds.center;
+                Vector3 velocity=!discontinuity && previousContactCentres.TryGetValue(id,out var before)?(centre-before)/observedDt:Vector3.zero;
+                previousContactCentres[id]=centre;
+                // Teleports and fixture repositioning cannot be treated as work.
+                if(velocity.magnitude>1.5f)velocity=Vector3.zero;
+                float load=bench.ObserveResistance(shape.bounds,velocity,out float d,out float a);
+                if(d<=0 || a<=0)continue;
+                force+=load;power+=load*velocity.magnitude;depth=Mathf.Max(depth,d);area+=a;
+                moment+=new Vector3(centre.x,transform.position.y,centre.z)*a;count++;
+            }
+            var observation=new ActionContactObservation{
+                source=ReferenceEquals(contacts,fingers)?"hand_sand_model":"scripted_geometry",
+                producedAt=sampleAt,dt=observedDt,contact=count>0,
+                forceN=Mathf.Min(bench.maximumResistance,force),powerW=Mathf.Min(300,power),depthM=depth,
+                areaM2=Mathf.Min(width*length,area),point=area>0?moment/area:transform.position,
+                displacedM3=displacedVolume,seabed=bench.task && bench.task.arm.SeabedArea};
+            InteractionSampled?.Invoke(observation);
         }
         bool Stamp(Collider shape)
         {
@@ -99,7 +140,13 @@ namespace UnderwaterBaseline
                 float raw=Mathf.Clamp(top-near.y,0,maximumDepth);
                 float weight=1-Mathf.SmoothStep(0,edgeWidth,horizontal);
                 float dent=raw*weight;
-                if(dent>depths[i]){depths[i]=dent;dirty=true;MarkDirty(i);}
+                if(dent>depths[i])
+                {
+                    // Relaxation/re-stamping under a stationary digit is not fresh excavation.
+                    float volume=Mathf.Max(0,dent-Mathf.Max(depths[i],preStepDepths[i]))*(width/columns)*(length/rows);
+                    displacedVolume+=volume;displacedMoment+=sample*volume;
+                    depths[i]=dent;dirty=true;MarkDirty(i);
+                }
                 float rim=.0035f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(horizontal/edgeWidth))*Mathf.Clamp01(raw/.025f);
                 if(rim>rims[i]){rims[i]=rim;dirty=true;MarkDirty(i);}
                 if(horizontal<edgeWidth*.25f && rims[i]>0){rims[i]=0;dirty=true;MarkDirty(i);}

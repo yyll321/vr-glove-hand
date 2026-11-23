@@ -9,7 +9,7 @@ namespace UnderwaterBaseline
     public sealed class UnderwaterMasterSlaveMapper : MonoBehaviour
     {
         public enum Mode { Automatic, Position, Velocity }
-        public Mode mode;
+        public Mode mode = Mode.Position;
         public UnderwaterGraspTask task;
         public UnderwaterGraspBench sand;
         public Vector3 masterHalfRange = new Vector3(.16f,.12f,.16f);
@@ -133,7 +133,7 @@ namespace UnderwaterBaseline
                     writer.WriteLine("time,dt,stage,rawX,rawY,rawZ,normX,normY,normZ,desiredVX,desiredVY,desiredVZ,vX,vY,vZ,targetX,targetY,targetZ,actualX,actualY,actualZ,q0,q1,q2,q3,sigma,damping,contact,sandN");
                 }
                 var q=arm.CurrentJointAngles;
-                writer.WriteLine(string.Join(",",new[]{Time.unscaledTime.ToString("F5",CultureInfo.InvariantCulture),dt.ToString("F5",CultureInfo.InvariantCulture),Stage,V(RawDelta),V(Normalized),V(DesiredVelocity),V(Velocity),V(Target),V(arm.Wrist.position),q.x.ToString("F3",CultureInfo.InvariantCulture),q.y.ToString("F3",CultureInfo.InvariantCulture),q.z.ToString("F3",CultureInfo.InvariantCulture),q.w.ToString("F3",CultureInfo.InvariantCulture),arm.MinimumSingularValue.ToString("F5",CultureInfo.InvariantCulture),arm.EffectiveDamping.ToString("F5",CultureInfo.InvariantCulture),arm.SurfaceContact?"1":"0",ResistanceNewtons.ToString("F4",CultureInfo.InvariantCulture)}));writer.Flush();
+                writer.WriteLine(string.Join(",",new[]{Time.unscaledTime.ToString("F5",CultureInfo.InvariantCulture),dt.ToString("F5",CultureInfo.InvariantCulture),Stage,V(RawDelta),V(Normalized),V(DesiredVelocity),V(Velocity),V(Target),V(arm.ControlledPosition),q.x.ToString("F3",CultureInfo.InvariantCulture),q.y.ToString("F3",CultureInfo.InvariantCulture),q.z.ToString("F3",CultureInfo.InvariantCulture),q.w.ToString("F3",CultureInfo.InvariantCulture),arm.MinimumSingularValue.ToString("F5",CultureInfo.InvariantCulture),arm.EffectiveDamping.ToString("F5",CultureInfo.InvariantCulture),arm.SurfaceContact?"1":"0",ResistanceNewtons.ToString("F4",CultureInfo.InvariantCulture)}));writer.Flush();
             }
             catch(IOException e){recordTelemetry=false;Debug.LogWarning("Teleop telemetry disabled: "+e.Message);}
         }

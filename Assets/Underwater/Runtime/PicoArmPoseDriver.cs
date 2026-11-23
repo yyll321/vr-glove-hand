@@ -12,6 +12,9 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
     public Transform TrackingOrigin;
     public Transform ArmBase;
     public Transform Wrist;
+    [Tooltip("Task-space control point expressed in Wrist local coordinates. Zero preserves legacy wrist control. Calibrate to the WA100 palm for straight hand translation.")]
+    public Vector3 ControlPointOffset;
+    public Vector3 ControlledPosition => Wrist ? Wrist.TransformPoint(ControlPointOffset) : transform.position;
     public Transform[] Joints;
     public Behaviour[] PreviousControllers;
     public bool ControlEnabled = true;
@@ -22,7 +25,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
     [Range(1, 24)] public int SolverIterations = 12;
     [Header("Reach and contact")]
     [Tooltip("Layers containing the pool floor, rocks and seabed. The arm visuals may keep their own colliders disabled.")]
-    public LayerMask ContactMask = 1 << 8;
+    public LayerMask ContactMask = (1 << 8) | (1 << 10);
     public Wa100SurfaceContact Contact;
     [Range(0.001f, 0.2f)] public float Damping = 0.035f;
     [Range(0.1f, 1f)] public float PositionGain = 0.8f;
@@ -111,8 +114,8 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         ResolveBindings();
         SurfaceContact = false;
         if (!TrackingOrigin || !ArmBase || !Wrist || !initialized || !ControlEnabled) return;
-        // Prevent the legacy controller's idle pose reset on APK startup.
-        if (Application.platform == RuntimePlatform.Android) TakeOwnership();
+        // A single enabled driver owns the arm, including before XR connects.
+        TakeOwnership();
     }
 
     void LateUpdate()
@@ -121,7 +124,10 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         if (!pico)
         {
             engaged = false;
-            if (Application.platform != RuntimePlatform.Android) ReleaseOwnership();
+            ControllerTracked = GripHeld = false; GripValue = 0;
+            // Keep ownership while this driver is enabled. Restoring the legacy
+            // controller here lets its idle-pose reset move the arm after tracking
+            // loss, region switches, or a Live Preview disconnect.
             Status = "PICO controller input inactive";
             return;
         }
@@ -164,6 +170,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         if (!grip)
         {
             engaged = false;
+            System.Array.Clear(jointVelocity,0,4); toolVelocity=Vector3.zero;
             Status = EnableControllerWristRotation ? "Hold RIGHT GRIP to move / twist wrist; release to hold" : "Hold RIGHT GRIP for XYZ translation; wrist twist locked; release to hold";
             return;
         }
@@ -177,16 +184,16 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         {
             controllerAnchor = controllerPosition;
             controllerRotationAnchor = controllerRotation;
-            wristAnchor = ArmBase.InverseTransformPoint(Wrist.position);
+            wristAnchor = ArmBase.InverseTransformPoint(ControlledPosition);
             wristRotationAnchor = Quaternion.Inverse(ArmBase.rotation) * Wrist.rotation;
             previousControllerPosition = controllerPosition;
             engaged = true;
-            filteredTarget = Wrist.position;
+            filteredTarget = ControlledPosition;
             filteredRotation = Wrist.rotation;
             inputAnchorMetres=localPosition;inputRotationAnchor=localRotation;mappingRotation=TrackingOrigin.rotation;
-            intentTarget=Wrist.position;toolVelocity=Vector3.zero;System.Array.Clear(jointVelocity,0,4);
+            intentTarget=ControlledPosition;toolVelocity=Vector3.zero;System.Array.Clear(jointVelocity,0,4);
             poseFilter.Reset(localPosition,localRotation);
-            if(MasterSlave && MasterSlave.enabled)MasterSlave.Begin(localPosition,Wrist.position,mappingRotation);
+            if(MasterSlave && MasterSlave.enabled)MasterSlave.Begin(localPosition,ControlledPosition,mappingRotation);
             Status = "Arm calibrated at current pose";
             return;
         }
@@ -199,7 +206,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         bool hybrid=MasterSlave && MasterSlave.enabled;
         if(hybrid)
         {
-            filteredTarget=target=MasterSlave.Step(localPosition,Wrist.position,dt);
+            filteredTarget=target=MasterSlave.Step(localPosition,ControlledPosition,dt);
             targetRotation=mappingRotation*localRotation*Quaternion.Inverse(inputRotationAnchor)*Quaternion.Inverse(mappingRotation)*ArmBase.rotation*wristRotationAnchor;
         }
         else if(SmoothTeleoperation)
@@ -232,8 +239,8 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         ApplyContactConstraint();
         if(SmoothTeleoperation || hybrid)for(int i=0;i<4;i++)jointVelocity[i]=SurfaceContact?0:JointDelta(i)/dt;
         AppliedPoseCount++;
-        PositionError = Vector3.Distance(Wrist.position,filteredTarget);
-        RequestedPositionError = Vector3.Distance(Wrist.position,target);
+        PositionError = Vector3.Distance(ControlledPosition,filteredTarget);
+        RequestedPositionError = Vector3.Distance(ControlledPosition,target);
         OrientationErrorDegrees = EnableControllerWristRotation ? Quaternion.Angle(Wrist.rotation,targetRotation) : 0;
         if(SurfaceContact)
         {
@@ -242,19 +249,19 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
             // immediately, without first undoing all the previous pushing distance.
             controllerAnchor=controllerPosition;
             controllerRotationAnchor=controllerRotation;
-            wristAnchor=ArmBase.InverseTransformPoint(Wrist.position);
+            wristAnchor=ArmBase.InverseTransformPoint(ControlledPosition);
             wristRotationAnchor=Quaternion.Inverse(ArmBase.rotation)*Wrist.rotation;
-            filteredTarget=Wrist.position;filteredRotation=Wrist.rotation;
-            inputAnchorMetres=localPosition;inputRotationAnchor=localRotation;intentTarget=Wrist.position;toolVelocity=Vector3.zero;poseFilter.Reset(localPosition,localRotation);
-            if(hybrid)MasterSlave.Reject(localPosition,Wrist.position,LastContactNormal);
+            filteredTarget=ControlledPosition;filteredRotation=Wrist.rotation;
+            inputAnchorMetres=localPosition;inputRotationAnchor=localRotation;intentTarget=ControlledPosition;toolVelocity=Vector3.zero;poseFilter.Reset(localPosition,localRotation);
+            if(hybrid)MasterSlave.Reject(localPosition,ControlledPosition,LastContactNormal);
         }
-        else if(!hybrid && SmoothTeleoperation && Vector3.Distance(filteredTarget,Wrist.position)>.08f)
+        else if(!hybrid && SmoothTeleoperation && Vector3.Distance(filteredTarget,ControlledPosition)>.08f)
         {
             // Bounded tracking lead at reach/limit saturation, so reversal need not
             // undo a large unreachable displacement before the arm responds.
             inputAnchorMetres=localPosition;inputRotationAnchor=localRotation;
-            wristAnchor=ArmBase.InverseTransformPoint(Wrist.position);wristRotationAnchor=Quaternion.Inverse(ArmBase.rotation)*Wrist.rotation;
-            filteredTarget=intentTarget=Wrist.position;toolVelocity=Vector3.zero;poseFilter.Reset(localPosition,localRotation);
+            wristAnchor=ArmBase.InverseTransformPoint(ControlledPosition);wristRotationAnchor=Quaternion.Inverse(ArmBase.rotation)*Wrist.rotation;
+            filteredTarget=intentTarget=ControlledPosition;toolVelocity=Vector3.zero;poseFilter.Reset(localPosition,localRotation);
         }
         Status = SurfaceContact ? "Surface contact: hand motion blocked; right-hand pulse" :
             PositionError < 0.025f ? (EnableControllerWristRotation ? "Following position and available wrist twist (4 DOF)" : "Following XYZ position; independent wrist twist locked") : "Following; reach / joint-speed / software limit";
@@ -270,12 +277,33 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
     }
     void LimitJointAcceleration(float dt)
     {
+        // Use one interpolation factor for the coupled IK velocity vector.
+        // Independent per-axis clipping changes its direction and can drive the
+        // tool sideways, especially near a straight-arm singularity.
+        float blend=1;
+        for(int i=0;i<3;i++)
+        {
+            float change=Mathf.Abs(JointDelta(i)/dt-jointVelocity[i]);
+            if(change>0)blend=Mathf.Min(blend,MaximumJointAcceleration*dt/change);
+        }
+        // Recover the frame's start point before evaluating the bounded update.
+        for(int i=0;i<4;i++)proposed[i]=Joints[i].localRotation;
+        for(int i=0;i<4;i++)Joints[i].localRotation=frameStart[i];
+        Vector3 before=ControlledPosition;
+        for(int i=0;i<4;i++)Joints[i].localRotation=proposed[i];
         for(int i=0;i<4;i++)
         {
             if(i==3 && !EnableControllerWristRotation){jointVelocity[i]=0;continue;}
             float desired=JointDelta(i)/dt;
-            float velocity=Mathf.MoveTowards(jointVelocity[i],desired,MaximumJointAcceleration*dt);
+            float velocity=i<3?Mathf.Lerp(jointVelocity[i],desired,blend):Mathf.MoveTowards(jointVelocity[i],desired,MaximumJointAcceleration*dt);
             SetJointAngle(i,startAngles[i]+velocity*dt,DegreesPerSecond*dt);
+        }
+        if((ControlledPosition-filteredTarget).sqrMagnitude>(before-filteredTarget).sqrMagnitude+1e-10f)
+        {
+            // A virtual tracking hold has priority over velocity continuity.
+            // Never accept inertia that increases task error at a singularity.
+            for(int i=0;i<4;i++)Joints[i].localRotation=frameStart[i];
+            System.Array.Clear(jointVelocity,0,4);
         }
     }
 
@@ -327,10 +355,10 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
                     if(Contact && Contact.Hand)Contact.Hand.SyncMountedRoot();
                     break;
                 }
-                bool blocked=Contact.Blocked(Wrist.position,Wrist.rotation);
+                bool blocked=Contact && Contact.Blocked(Wrist.position,Wrist.rotation);
                 // Allow withdrawal from a physical contact, but do not allow a new
                 // overlap or sweep through a thin surface.
-                if(blocked || (!startedBlocked && Contact.SweepBlocked(previous,previousRotation,Wrist.position)))
+                if(blocked || (!startedBlocked && Contact && Contact.SweepBlocked(previous,previousRotation,Wrist.position)))
                 {
                     SurfaceContact=true;LastContactNormal=Contact.Normal;
                     if(!startedBlocked || Vector3.Dot(Wrist.position-previous,Contact.Normal)<=0)
@@ -342,7 +370,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
                 accepted=fraction;previous=Wrist.position;previousRotation=Wrist.rotation;
                 startedBlocked=blocked;
             }
-            if(SurfaceContact)Contact.Pulse();
+            if(SurfaceContact && Contact)Contact.Pulse();
         }
         for(int i=0;i<4;i++)MaximumAppliedJointStep=Mathf.Max(MaximumAppliedJointStep,Quaternion.Angle(frameStart[i],Joints[i].localRotation));
     }
@@ -358,15 +386,16 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         if(budget<=0)return;
         for (int iteration = 0; iteration < SolverIterations; iteration++)
         {
-            Vector3 error = target - Wrist.position;
-            if (error.sqrMagnitude < 0.000001f) break;
+            Vector3 point = ControlledPosition;
+            Vector3 error = target - point;
+            if (error.sqrMagnitude < 0.00000004f) break;
 
             for (int i = 0; i < 3; i++)
             {
                 Transform joint = Joints[i];
                 Vector3 localAxis = Axis(i);
                 Vector3 worldAxis = joint.TransformDirection(localAxis);
-                jacobian[i] = Vector3.Cross(worldAxis, Wrist.position - joint.position);
+                jacobian[i] = Vector3.Cross(worldAxis, point - joint.position);
             }
 
             Matrix4x4 normal = Matrix4x4.zero;
@@ -397,7 +426,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
                     float change=Mathf.Clamp(jointWeights[i]*Vector3.Dot(jacobian[i],solved)*Mathf.Rad2Deg,-maxStep,maxStep)*Mathf.Pow(0.5f,line);
                     SetJointAngle(i,candidateAngles[i]+change,budget);
                 }
-                if((Wrist.position-target).sqrMagnitude<=oldError)break;
+                if((ControlledPosition-target).sqrMagnitude<=oldError)break;
                 for(int i=0;i<3;i++)SetJointAngle(i,candidateAngles[i],budget);
             }
         }
