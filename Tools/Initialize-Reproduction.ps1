@@ -57,6 +57,18 @@ foreach ($spec in $toolList) {
     }
 }
 
+$portalEditor = Join-Path $packages 'com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs'
+$portalMarker = 'private sealed class PortalSettingsPostprocessor : AssetPostprocessor'
+if (!(Select-String -LiteralPath $portalEditor -Pattern $portalMarker -SimpleMatch -Quiet)) {
+    $portalPatch = Join-Path $PSScriptRoot 'Patches/PICO-3.4.0-PortalStartup.patch'
+    $git = (Get-Command git -CommandType Application).Source
+    & $git -C $project apply --ignore-space-change -- $portalPatch
+    if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $portalEditor -Pattern $portalMarker -SimpleMatch -Quiet)) {
+        throw 'Could not apply the PICO 3.4.0 portal startup fix. Check that the local SDK matches the migration package.'
+    }
+    Write-Output 'Applied PICO 3.4.0 portal startup fix'
+}
+
 . (Join-Path $PSScriptRoot 'Resolve-LocalEditor.ps1')
 $editor = Resolve-UnderwaterEditor -UnityEditor $UnityEditor -AllowInternational:$AllowInternational
 Write-Output "Unity: $editor"

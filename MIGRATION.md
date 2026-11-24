@@ -23,11 +23,13 @@ Set-Location vr-glove-hand
 git lfs pull
 ```
 
-**离线**。如果用移动硬盘或局域网，同一目录下放解压后的 `Project` 和 `Offline`。解压项目源代码文件时保留 `.meta`。离线项目源代码包内已有完整资源内容，离线插件从 `Offline/PICO` 读取。Unity 首次恢复 UPM 注册包及 URDF Git 包依然需要联网。
+**离线**。如果用移动硬盘或局域网，同一目录下放解压后的 `Project` 和 `Offline`。解压项目源代码文件时保留 `.meta`。首次运行复现脚本会从 `Offline/PICO` 安装工程本地插件。URDF Importer `0.5.2-preview` 已嵌入 `Packages/com.unity.robotics.urdf-importer`，对应上游提交 `90f353e4352aae4df52fa2c05e49b804631d2a63`。Unity 注册表包在首次缺少本地缓存时需要联网，后续打开会复用本机缓存。
 
 ## 恢复插件及验收
 
 从工程根目录运行，Windows PowerShell 或 PowerShell 7 均可。默认查找相邻的 `Offline` 文件夹以及 Hub 的常见安装位置。自定义的编辑器目录可用 `-UnityEditor 'D:\…\Editor\Unity.exe'`。
+
+首次恢复完成后，可在 Unity Hub 添加此工程，用同一个编辑器直接打开并保存修改。PICO SDK 的本地安装和启动修复会保存在工程目录。Android SDK、NDK 和 OpenJDK 可使用对应编辑器的默认目录，或在 External Tools 指定已有的本地工具目录。Android 构建需要用纯英文路径打开工程。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\Initialize-Reproduction.ps1

@@ -1,0 +1,24 @@
+diff --git a/LocalPackages/com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs b/LocalPackages/com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs
+--- a/LocalPackages/com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs
++++ b/LocalPackages/com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs
+@@ -143,12 +143,15 @@
+-        [InitializeOnLoadMethod]
+-        private static void InitializeOnLoad()
++        private sealed class PortalSettingsPostprocessor : AssetPostprocessor
+         {
+-            if (!PXR_ProjectSetting.GetProjectConfig().portalInited)
++            private static void OnPostprocessAllAssets(
++                string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths,
++                bool didDomainReload)
+             {
++                if (!didDomainReload) return;
++
+                 EditorApplication.delayCall += () =>
+                 {
+-                    EditorApplication.update += UpdateOnce;
++                    if (!PXR_ProjectSetting.GetProjectConfig().portalInited)
++                        EditorApplication.update += UpdateOnce;
+                 };
+-
+             }
+         }
