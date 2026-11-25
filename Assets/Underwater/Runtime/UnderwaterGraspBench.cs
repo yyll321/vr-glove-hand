@@ -17,7 +17,7 @@ namespace UnderwaterBaseline
         public float LastToolResistance {get;private set;}
         public float LastFingerResistance {get;private set;}
         public float LastInsertionDepth {get;private set;}
-        public float SurfaceHeight=>sand?sand.bounds.max.y+visualSurfaceOffset:0;
+        public float SurfaceHeight=>sand?SurfaceAt(sand.bounds.center):0;
         public int IgnoredHandPairs {get;private set;}
         public UnderwaterDeformableSand deformable;
         void Start(){ConfigureFiltering();}
@@ -28,7 +28,13 @@ namespace UnderwaterBaseline
             if(!task || !task.arm || !sand)return;
             IgnoredHandPairs=0;
             foreach(var c in task.arm.GetComponentsInChildren<Collider>(true))
-                if(c && c.enabled && !c.GetComponentInParent<UnderwaterGraspTarget>()){Physics.IgnoreCollision(c,sand,true);if(deformable && deformable.SurfaceCollider)Physics.IgnoreCollision(c,deformable.SurfaceCollider,true);IgnoredHandPairs++;}
+                if(c && c.enabled && !c.GetComponentInParent<UnderwaterGraspTarget>())
+                {
+                    Physics.IgnoreCollision(c,sand,true);
+                    if(deformable && deformable.SurfaceCollider)Physics.IgnoreCollision(c,deformable.SurfaceCollider,true);
+                    if(deformable && deformable.sediment)Physics.IgnoreCollision(c,deformable.sediment.support,true);
+                    IgnoredHandPairs++;
+                }
             if(deformable && deformable.SurfaceCollider)
                 foreach(var target in task.targets)if(target && target.GetComponent<Collider>())
                 {Physics.IgnoreCollision(target.GetComponent<Collider>(),sand,true);Physics.IgnoreCollision(target.GetComponent<Collider>(),deformable.SurfaceCollider,false);}
@@ -49,16 +55,31 @@ namespace UnderwaterBaseline
         // brake. Static compression may be observed without changing its guards.
         public float ObserveResistance(Bounds shape,Vector3 velocity,out float depth,out float area)
         {
-            depth=area=0;if(!sand)return 0;
-            var volume=sand.bounds;float top=SurfaceHeight;
-            float x=Mathf.Max(0,Mathf.Min(shape.max.x,volume.max.x)-Mathf.Max(shape.min.x,volume.min.x));
-            float z=Mathf.Max(0,Mathf.Min(shape.max.z,volume.max.z)-Mathf.Max(shape.min.z,volume.min.z));
-            if(x<=0 || z<=0 || shape.max.y<volume.min.y || shape.min.y>=top)return 0;
+            depth=area=0;
+            if(!SandOverlap(shape,out float x,out float z,out float top) || shape.min.y>=top)return 0;
             depth=Mathf.Clamp(top-shape.min.y,0,sandDepth);
             float submergedHeight=Mathf.Min(shape.size.y,depth);
             Vector3 dir=velocity.sqrMagnitude>1e-10f?velocity.normalized:Vector3.up;
             area=Mathf.Abs(dir.y)*x*z+Mathf.Abs(dir.x)*z*submergedHeight+Mathf.Abs(dir.z)*x*submergedHeight;
             return Resistance(depth,area,velocity.magnitude,velocity.y>0);
+        }
+        public bool TouchesSand(Bounds shape)=>SandOverlap(shape,out _,out _,out _);
+
+        float SurfaceAt(Vector3 position)=>deformable && deformable.sediment?
+            deformable.RestHeightAt(position):sand.bounds.max.y+visualSurfaceOffset;
+
+        bool SandOverlap(Bounds shape,out float x,out float z,out float top)
+        {
+            x=z=top=0;
+            if(!sand)return false;
+            var sediment=deformable?deformable.sediment:null;
+            var volume=sediment?sediment.Footprint:sand.bounds;
+            float x0=Mathf.Max(shape.min.x,volume.min.x),x1=Mathf.Min(shape.max.x,volume.max.x);
+            float z0=Mathf.Max(shape.min.z,volume.min.z),z1=Mathf.Min(shape.max.z,volume.max.z);
+            x=x1-x0;z=z1-z0;
+            if(x<=0 || z<=0)return false;
+            top=SurfaceAt(new Vector3((x0+x1)*.5f,shape.center.y,(z0+z1)*.5f));
+            return shape.min.y<=top && shape.max.y>=(sediment?top-sandDepth:volume.min.y);
         }
         public Vector3 ResistTool(Wa100VisibilityGuard hand,Vector3 velocity,out float force)
         {

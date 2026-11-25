@@ -16,6 +16,8 @@ namespace UnderwaterBaseline.Editor
     {
         [Serializable]class AuditReport{public string time,scene,scope;public int objects,components,missingScripts,brokenReferences,renderers,articulations;public bool passed;public string[] checks,errors,warnings;}
         const string Key="UnderwaterHandSceneAudit";
+        const string Wa100FitPath="Documentation/figures/wa100-mount-motion-audio/fit.json";
+        static readonly Vector3 RegisteredPalmOffset=new Vector3(-.0048f,.0626f,0);
         static UnderwaterHandSceneAudit(){EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Key,false)){SessionState.SetBool(Key,false);new GameObject("Full hand scene audit").AddComponent<UnderwaterHandAuditProbe>();}};}
         [MenuItem("Tools/Underwater/Research/38 Audit Full Scene and Hand Drives")]
         public static void Run(){Snapshot();if(EditorApplication.isPlayingOrWillChangePlaymode)return;UnderwaterPreviewCompatibility.Verify();SessionState.SetBool(Key,true);UnderwaterPhysicsTestMode.Enter();}
@@ -50,6 +52,7 @@ namespace UnderwaterBaseline.Editor
             var renderers=objects.SelectMany(g=>g.GetComponents<Renderer>()).ToArray();
             var materials=renderers.SelectMany(r=>r.sharedMaterials).Where(m=>m).Distinct().ToArray();
             foreach(var mat in materials)Check(mat.shader && !ShaderUtil.ShaderHasError(mat.shader),"Material shader compiles: "+mat.name);
+            var wa100Fit=scene.path==UnderwaterRadarSurveyTools.ScenePath?ReadWa100Fit(Check):null;
             foreach(var map in Object.FindObjectsOfType<Wa100UdexRealArticulationMapper>(true))
             {
                 var hold=map.GetComponent<Wa100JointPoseHold>();var net=map.Network;
@@ -59,6 +62,7 @@ namespace UnderwaterBaseline.Editor
                 Check(map.JointMappings.Take(2).All(m=>m.Joint.jointType==ArticulationJointType.RevoluteJoint),Path(map.transform)+": serial thumb hinges retained");
                 var writers=map.GetComponentsInChildren<MonoBehaviour>(true).Where(b=>b && b.enabled && (b.GetType().Name=="JointControl"||b.GetType().Name=="Controller"||b.GetType().Name=="HandDriver")).ToArray();
                 Check(writers.Length==0,Path(map.transform)+": no competing legacy joint/transform writers enabled");
+                if(wa100Fit!=null)CheckWa100Mounts(map,wa100Fit,Check);
                 lines.Add("HAND "+Path(map.transform)+" enabled="+map.enabled+" fresh="+map.HasFreshFrame+" role="+map.ResolvedCharacterName+" status="+map.LastStatus+" network="+(net?net.name:"NULL")+" packets="+(net?net.ReceivedPacketCount:0)+" lastRole="+(net?net.LastRoleName:"")+" holdFresh="+(hold&&hold.FreshCommand)+" blocked="+(hold?hold.BlockedCommands:0));
                 foreach(var m in map.JointMappings)
                 {
@@ -93,6 +97,45 @@ namespace UnderwaterBaseline.Editor
             Check(validScan.Complete,"Radar accepts a complete frame with matching arrays");
             File.WriteAllText("Logs/HandAudit/"+(Application.isPlaying?"runtime":"scene")+"-report.json",JsonUtility.ToJson(new AuditReport{time=DateTime.Now.ToString("O"),scene=scene.path,scope="All current scene objects/references/material shaders, arm/hand/sand bindings and input state transitions; not a hardware or exhaustive code-proof audit.",objects=objects.Length,components=components,missingScripts=missing,brokenReferences=broken,renderers=renderers.Length,articulations=bodies.Length,passed=errors.Count==0,checks=checks.ToArray(),errors=errors.ToArray(),warnings=warnings.ToArray()},true));
             File.WriteAllLines("Logs/HandAudit/"+(Application.isPlaying?"runtime":"scene")+".txt",lines);
+        }
+        internal static UnderwaterVisualMountFit.FitData ReadWa100Fit(Action<bool,string> check)
+        {
+            var fit=File.Exists(Wa100FitPath)?JsonUtility.FromJson<UnderwaterVisualMountFit.FitData>(File.ReadAllText(Wa100FitPath)):null;
+            bool valid=fit?.rows?.Length==4 && fit.rows.All(row=>row.inlierCount>=40 && row.rmsMm<.01f);
+            check(valid,"Four measured WA100 CAD bearing centers available");
+            return valid?fit:null;
+        }
+        internal static void CheckWa100Mounts(Wa100UdexRealArticulationMapper map,UnderwaterVisualMountFit.FitData fit,Action<bool,string> check)
+        {
+            const float toleranceM=.001f;
+            var handPath=Path(map.transform);
+            var palm=map.transform.Find("base_link/Visuals/unnamed/base_link");
+            var plateA=palm?palm.Find("base_link_2")?.GetComponent<MeshFilter>():null;
+            var plateB=palm?palm.Find("base_link_3")?.GetComponent<MeshFilter>():null;
+            bool hasPalmMeshes=plateA && plateA.sharedMesh && plateB && plateB.sharedMesh;
+            check(hasPalmMeshes,handPath+": both CAD palm bearing meshes are present");
+            if(!hasPalmMeshes)return;
+
+            // The archived bearing fit uses base_link coordinates after the
+            // registered URDF visual translation. Recover the source mesh point
+            // and transform it with the live renderer hierarchy to detect shifts
+            // even when the native joint anchor gaps are close to zero.
+            foreach(var row in fit.rows)
+            {
+                var joint=map.JointMappings.FirstOrDefault(m=>m.LinkName==row.link)?.Joint;
+                var mesh=joint?joint.transform.Find("Visuals")?.GetComponentInChildren<MeshFilter>(true):null;
+                check(mesh && mesh.sharedMesh,handPath+": "+row.link+" has its proximal CAD finger mesh");
+                if(!mesh || !mesh.sharedMesh)continue;
+                var palmPoint=row.mountCenter-RegisteredPalmOffset;
+                var fingerCenter=mesh.transform.TransformPoint(row.childMountLocal);
+                float gap=Mathf.Max(Vector3.Distance(fingerCenter,plateA.transform.TransformPoint(palmPoint)),
+                    Vector3.Distance(fingerCenter,plateB.transform.TransformPoint(palmPoint)));
+                check(gap<toleranceM,$"{handPath}: {row.link} visible CAD bearing gap {gap*1000:F3} mm (<1 mm)");
+            }
+            float jointGap=0;
+            foreach(var mapping in map.JointMappings)
+                if(mapping.Joint)jointGap=Mathf.Max(jointGap,AnchorGap(mapping.Joint));
+            check(jointGap<toleranceM,$"{handPath}: native thumb and finger anchor gap {jointGap*1000:F3} mm (<1 mm)");
         }
         static void InputChecks(Action<bool,string> check)
         {

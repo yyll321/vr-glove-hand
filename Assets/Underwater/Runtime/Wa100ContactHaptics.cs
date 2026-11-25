@@ -88,9 +88,7 @@ namespace UnderwaterBaseline
                 // Sand/robot native collision pairs are ignored deliberately.
                 // Query the logical visible sand volume without making it solid.
                 var bench=task?task.GetComponentInChildren<UnderwaterGraspBench>():null;
-                if(bench && bench.sand && bounds.min.y<=bench.SurfaceHeight && bounds.max.y>=bench.sand.bounds.min.y &&
-                   bounds.max.x>bench.sand.bounds.min.x && bounds.min.x<bench.sand.bounds.max.x &&
-                   bounds.max.z>bench.sand.bounds.min.z && bounds.min.z<bench.sand.bounds.max.z)
+                if(bench && bench.TouchesSand(bounds))
                 {surface="sand / inserted finger";return true;}
             }
             return false;

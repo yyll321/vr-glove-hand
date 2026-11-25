@@ -48,6 +48,7 @@ namespace UnderwaterBaseline.Editor
             reference.Pinky1=Link("Pinky1");reference.Pinky2=Link("Pinky2");reference.Pinky3=Link("Pinky3");reference.Wrist=Link("Wrist");
             reference.Hand=HandDriver.HandType.Right;reference.Pitch=HandDriver.Axis.z;reference.Yaw=HandDriver.Axis.y;reference.Roll=HandDriver.Axis.x;reference.NeedRealTransfrom=true;reference.Network=receiver;reference.CharacterName="GloveSandRight";
             yield return null;reference.UsingNetwork=true;
+            var wa100Fit=UnderwaterHandSceneAudit.ReadWa100Fit(Check);
             using(var udp=new UdpClient())
             foreach(var task in Object.FindObjectsOfType<UnderwaterGraspTask>().OrderBy(t=>t.arm.SeabedArea))
             {
@@ -99,6 +100,7 @@ namespace UnderwaterBaseline.Editor
                 values[2]=-14.3f;values[3]=-23.4f;values[6]=-21.8f;values[5]=-24.9f;
                 values[10]=-80;values[9]=-100;values[14]=-30;values[13]=-42.4f;values[18]=-9.8f;values[17]=-11.6f;
                 Send(udp,values);yield return new WaitForSecondsRealtime(1);
+                if(wa100Fit!=null)UnderwaterHandSceneAudit.CheckWa100Mounts(mapper,wa100Fit,Check);
                 foreach(var m in mapper.JointMappings)
                 {
                     float expected=Mathf.Clamp(values[int.Parse(m.PrimaryKey.Substring(1))]*m.PrimaryScale,m.LowerLimitDegrees,m.UpperLimitDegrees);
@@ -156,37 +158,71 @@ namespace UnderwaterBaseline.Editor
                 var bench=task.GetComponentInChildren<UnderwaterGraspBench>();var terrain=bench.deformable;terrain.automaticStamping=false;terrain.ResetImpressions();
                 var fixture=GameObject.CreatePrimitive(PrimitiveType.Capsule);fixture.name="Finger-sized sand insertion fixture";fixture.layer=2;
                 fixture.transform.localScale=new Vector3(.022f,.028f,.022f);
-                Vector3 point=terrain.transform.position+new Vector3(.08f,-.018f,.06f);fixture.transform.position=point;Physics.SyncTransforms();
+                Vector3 point=bench.sand.bounds.center+new Vector3(.08f,0,.06f);
+                float surface=terrain.RestHeightAt(point);
+                point.y=surface-.018f;
+                fixture.transform.position=point;Physics.SyncTransforms();
                 var shape=fixture.GetComponent<Collider>();
                 float sum=0,max=0;
                 for(int i=0;i<30;i++){terrain.Simulate(new[]{shape},.05f);sum+=terrain.LastUpdateMilliseconds;max=Mathf.Max(max,terrain.LastUpdateMilliseconds);}
-                terrain.RefreshCollision();float depth=terrain.transform.position.y-terrain.HeightAt(point);
-                float far=terrain.transform.position.y-terrain.HeightAt(point+Vector3.right*.2f);
+                terrain.RefreshCollision();float depth=surface-terrain.HeightAt(point);
+                Vector3 outsideCavity=point+Vector3.right*.2f;
+                float far=terrain.RestHeightAt(outsideCavity)-terrain.HeightAt(outsideCavity);
                 Check(depth>.025f && depth<.075f && Mathf.Abs(far)<.001f,task.name+": fingertip-sized local cavity depth="+depth.ToString("F4")+" m, far surface unchanged");
                 fixture.transform.position+=Vector3.up*.2f;shape.enabled=false;Physics.SyncTransforms();
                 for(int i=0;i<20;i++)terrain.Simulate(Array.Empty<Collider>(),.05f);
-                float retained=terrain.transform.position.y-terrain.HeightAt(point);
+                float retained=surface-terrain.HeightAt(point);
                 Check(retained>depth*.8f && retained<depth,task.name+": withdrawal leaves persistent cavity with slow settling");
                 terrain.RefreshCollision();
-                var ball=GameObject.CreatePrimitive(PrimitiveType.Sphere);ball.name="Released item support fixture";ball.layer=10;ball.transform.localScale=Vector3.one*.012f;ball.transform.position=new Vector3(point.x,terrain.transform.position.y+.18f,point.z);
+                var ball=GameObject.CreatePrimitive(PrimitiveType.Sphere);ball.name="Released item support fixture";ball.layer=10;ball.transform.localScale=Vector3.one*.012f;ball.transform.position=new Vector3(point.x,surface+.18f,point.z);
                 var body=ball.AddComponent<Rigidbody>();body.mass=.02f;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
                 Physics.IgnoreCollision(ball.GetComponent<Collider>(),bench.sand,true);
                 foreach(var c in task.arm.GetComponentsInChildren<Collider>())Physics.IgnoreCollision(ball.GetComponent<Collider>(),c,true);
                 foreach(var t in task.targets)Physics.IgnoreCollision(ball.GetComponent<Collider>(),t.Shape,true);
                 for(int i=0;i<100;i++)yield return new WaitForFixedUpdate();
                 float clearance=ball.GetComponent<Collider>().bounds.min.y-(terrain.HeightAt(point)-bench.visualSurfaceOffset);
-                Check(Mathf.Abs(clearance)<.014f && body.velocity.magnitude<.1f && ball.transform.position.y<terrain.transform.position.y-.008f,task.name+": item falls into cavity onto deformed support, clearance="+clearance.ToString("F4")+" m");
+                Check(Mathf.Abs(clearance)<.014f && body.velocity.magnitude<.1f && ball.transform.position.y<surface-.008f,task.name+": item falls into cavity onto deformed support, clearance="+clearance.ToString("F4")+" m");
                 Check(task.arm.Contact.Hand.GetComponentsInChildren<Collider>().Where(c=>c.enabled).All(c=>Physics.GetIgnoreCollision(c,terrain.SurfaceCollider)),task.name+": fingers ignore sand support mesh while targets collide");
-                task.arm.Contact.BeginMotion();float bottom=task.arm.Contact.Hand.GetComponentsInChildren<Renderer>().Min(r=>r.bounds.min.y);
-                Vector3 inSand=task.arm.Wrist.position+Vector3.up*(bench.SurfaceHeight-.025f-bottom);
-                Check(!task.arm.Contact.Blocked(inSand,task.arm.Wrist.rotation) && task.arm.Contact.Blocked(inSand-Vector3.up*.16f,task.arm.Wrist.rotation),task.name+": soft layer entry and hard support blocking retained");
-                sand.Add(new SandRow{area=task.name,centreDepth=depth,retainedDepth=retained,farDepth=far,meanUpdateMs=sum/30,maxUpdateMs=max,landingClearance=clearance,vertices=terrain.visualTemplate.vertexCount,colliderTriangles=terrain.collisionTemplate.triangles.Length/3});
+                ball.SetActive(false);
+                CheckSandSupport(task,bench,terrain);
+                sand.Add(new SandRow{area=task.name,centreDepth=depth,retainedDepth=retained,farDepth=far,meanUpdateMs=sum/30,maxUpdateMs=max,landingClearance=clearance,vertices=terrain.GetComponent<MeshFilter>().sharedMesh.vertexCount,colliderTriangles=terrain.SurfaceCollider.sharedMesh.triangles.Length/3});
                 var renderers=task.arm.GetComponentsInChildren<Renderer>().Concat(task.targets.SelectMany(t=>t.GetComponentsInChildren<Renderer>())).Where(r=>r.enabled).Distinct().ToArray();foreach(var r in renderers)r.enabled=false;
-                Screenshot(terrain,"Logs/GloveSand/cavity-"+(task.arm.SeabedArea?"seabed":"pool")+".png");foreach(var r in renderers)r.enabled=true;
-                Object.Destroy(ball);Object.Destroy(fixture);terrain.ResetImpressions();
+                Screenshot(terrain,point,"Logs/GloveSand/cavity-"+(task.arm.SeabedArea?"seabed":"pool")+".png");foreach(var r in renderers)r.enabled=true;
+                Object.Destroy(ball);terrain.ResetImpressions();
+                if(task.arm.SeabedArea)
+                {
+                    var bed=terrain.sediment;
+                    Check(bed && bed.Footprint.size.x>=49.99f && bed.Footprint.size.z>=79.99f,
+                        task.name+": continuous fine sand covers the complete 50 by 80 m survey bed");
+                    if(bed)
+                    {
+                        var away=bed.Footprint.center+new Vector3(-12f,0,16f);
+                        float rest=terrain.RestHeightAt(away);
+                        away.y=rest-.018f;
+                        var ray=new Ray(away+Vector3.up,Vector3.down);
+                        bool coarseBefore=bed.support.Raycast(ray,out var baseHit,2f);
+                        Check(coarseBefore && Mathf.Abs(baseHit.point.y-(rest-bench.visualSurfaceOffset))<.002f,
+                            task.name+": broad support follows the sloped resting sand");
+                        fixture.transform.position=away;shape.enabled=true;Physics.SyncTransforms();
+                        terrain.Simulate(new[]{shape},.05f);
+                        terrain.RefreshCollision();Physics.SyncTransforms();
+                        float awayDent=rest-terrain.HeightAt(away);
+                        Check(awayDent>.025f && Mathf.Abs(terrain.RestHeightAt(point)-terrain.HeightAt(point))<.001f,
+                            task.name+": centimetre-scale deformation follows a finger to a distant bed location");
+                        Check(bench.ObserveResistance(shape.bounds,Vector3.down,out float awayDepth,out _)>0 && awayDepth>.02f,
+                            task.name+": the full bed retains the finger-resistance model");
+                        Check(!bed.support.Raycast(ray,out _,2f) && terrain.SurfaceCollider.Raycast(ray,out var detailHit,2f) &&
+                            detailHit.point.y<baseHit.point.y-.012f,
+                            task.name+": the original support cells give way to the deformed support mesh");
+                        terrain.ResetImpressions();
+                        bed.PositionDetail(terrain,point);
+                    }
+                }
+                Object.Destroy(fixture);
                 // Exercise an actual WA100 articulation collider footprint as well.
                 var digitShape=task.glove.JointMappings.First(m=>m.LinkName=="Index_Finger_L2").Joint.GetComponentsInChildren<Collider>().First(c=>c.enabled);
-                Vector3 old=task.arm.transform.position;Vector3 targetPoint=terrain.transform.position-Vector3.up*.02f;
+                Vector3 old=task.arm.transform.position;Vector3 targetPoint=bench.sand.bounds.center;
+                targetPoint.y=terrain.RestHeightAt(targetPoint)-.02f;
                 task.arm.transform.position+=targetPoint-digitShape.bounds.center;task.arm.Contact.Hand.SyncMountedRoot();Physics.SyncTransforms();yield return new WaitForFixedUpdate();
                 task.arm.Contact.Hand.SyncMountedRoot();Physics.SyncTransforms();
                 terrain.Simulate(new[]{digitShape},.05f);Check(terrain.DeepestDent>.005f,task.name+": actual WA100 finger collider excavates visible geometry");
@@ -213,10 +249,37 @@ namespace UnderwaterBaseline.Editor
             string parameters=string.Join(",",values.Select((v,i)=>"{\"Name\":\"r"+i+"\",\"Value\":"+v.ToString(CultureInfo.InvariantCulture)+"}"));
             var bytes=Encoding.UTF8.GetBytes("{\""+role+"\":{\"Parameter\":["+parameters+"]}}");udp.Send(bytes,bytes.Length,new IPEndPoint(IPAddress.Loopback,15556));
         }
-        static void Screenshot(UnderwaterDeformableSand terrain,string path)
+        void CheckSandSupport(UnderwaterGraspTask task,UnderwaterGraspBench bench,UnderwaterDeformableSand terrain)
+        {
+            var guard=task.arm.Contact;
+            guard.BeginMotion();
+            var lowest=guard.Hand.GetComponentsInChildren<Renderer>().Where(r=>r.enabled).OrderBy(r=>r.bounds.min.y).First().bounds;
+            var solid=bench.support.bounds;
+            var wrist=task.arm.Wrist;
+            var rotation=wrist.rotation;
+            float sandTop=terrain.RestHeightAt(solid.center);
+            var inSand=wrist.position+new Vector3(solid.center.x-lowest.center.x,
+                sandTop-.025f-lowest.min.y,solid.center.z-lowest.center.z);
+            var inSupport=inSand-Vector3.up*(sandTop-solid.max.y);
+            LayerMask oldMask=guard.SurfaceMask;
+            int supportMask=1<<bench.support.gameObject.layer;
+            try
+            {
+                // Target contacts are exercised separately; this probe isolates the solid strata.
+                guard.SurfaceMask=oldMask.value&supportMask;
+                bool shallowBlocked=guard.Blocked(inSand,rotation);
+                string shallowSurface=shallowBlocked?guard.SurfaceName:"clear";
+                bool deepBlocked=guard.Blocked(inSupport,rotation);
+                string deepSurface=deepBlocked?guard.SurfaceName:"clear";
+                Check(!shallowBlocked,task.name+": shallow entry 25 mm into sand is "+shallowSurface);
+                Check(deepBlocked && deepSurface==bench.support.name,task.name+": hard crossing 25 mm below solid top hits "+deepSurface);
+            }
+            finally {guard.SurfaceMask=oldMask;}
+        }
+        static void Screenshot(UnderwaterDeformableSand terrain,Vector3 centre,string path)
         {
             var go=new GameObject("Sand detail verification camera");var camera=go.AddComponent<Camera>();camera.enabled=false;
-            var centre=terrain.transform.position+new Vector3(.08f,0,.06f);go.transform.position=centre+new Vector3(.18f,.23f,-.22f);go.transform.LookAt(centre);camera.fieldOfView=42;camera.nearClipPlane=.01f;camera.farClipPlane=5;
+            centre.y=terrain.RestHeightAt(centre);go.transform.position=centre+new Vector3(.18f,.23f,-.22f);go.transform.LookAt(centre);camera.fieldOfView=42;camera.nearClipPlane=.01f;camera.farClipPlane=5;
             var rt=RenderTexture.GetTemporary(960,720,24,RenderTextureFormat.ARGB32);
             RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
             var previous=RenderTexture.active;RenderTexture.active=rt;var tex=new Texture2D(960,720,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,960,720),0,0);tex.Apply();File.WriteAllBytes(path,tex.EncodeToPNG());RenderTexture.active=previous;RenderTexture.ReleaseTemporary(rt);Object.Destroy(tex);Object.Destroy(go);

@@ -60,6 +60,7 @@ namespace UnderwaterBaseline.Editor
                 else if (command == "armcontactupgrade") UnderwaterArmContactUpgrade.Apply();
                 else if (command == "flowupgrade") UnderwaterFlowInteractionUpgrade.Apply();
                 else if (command == "seabedvisibility") UnderwaterSeabedVisibilityUpgrade.Apply();
+                else if (command == "seabedsediment") UnderwaterSeabedSedimentUpgrade.Apply();
                 else if (command == "headposeupgrade") UnderwaterHeadPoseUpgrade.Apply();
                 else if (command == "physicsupgrade") UnderwaterPhysicsUpgrade.Apply();
                 else if (command == "radaropen") UnderwaterRadarSurveyTools.Open();
