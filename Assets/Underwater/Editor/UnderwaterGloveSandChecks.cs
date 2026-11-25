@@ -236,13 +236,28 @@ namespace UnderwaterBaseline.Editor
                     Check(!Physics.GetIgnoreCollision(target.Shape,terrain.SurfaceCollider),target.name+": sand collider recook while held preserves target/environment collision");
                     target.transform.SetPositionAndRotation(home+Vector3.up*.25f,rotation);Physics.SyncTransforms();target.Release();
                     for(int i=0;i<160;i++)yield return new WaitForFixedUpdate();
-                    float supported=terrain.HeightAt(target.Shape.bounds.center)-bench.visualSurfaceOffset;
-                    Check(!target.Body.isKinematic && target.Body.useGravity && target.Shape.bounds.min.y>=supported-.01f && target.Shape.bounds.min.y<supported+.01f && target.Body.velocity.magnitude<.1f,target.name+": natural release still lands on sand after collider recooking during hold");
+                    float clearanceAfterRelease=TargetSupportClearance(target.Shape,terrain,bench.visualSurfaceOffset);
+                    float releaseSpeed=target.Body.velocity.magnitude;
+                    Check(!target.Body.isKinematic && target.Body.useGravity && Mathf.Abs(clearanceAfterRelease)<.01f && releaseSpeed<.1f,
+                        $"{target.name}: natural release still lands on sand after collider recooking during hold (clearance {clearanceAfterRelease:F4} m, speed {releaseSpeed:F4} m/s)");
                     target.Body.isKinematic=true;target.transform.SetPositionAndRotation(home,rotation);Physics.SyncTransforms();target.Body.isKinematic=false;target.Body.velocity=target.Body.angularVelocity=Vector3.zero;
                 }
             }
             File.WriteAllText("Logs/GloveSand/results.json",JsonUtility.ToJson(new Report{time=DateTime.Now.ToString("O"),passed=errors.Count==0,checks=checks.ToArray(),errors=errors.ToArray(),joints=joints.ToArray(),sand=sand.ToArray()},true));
             reference.UsingNetwork=false;Application.logMessageReceived-=Log;EditorApplication.isPlaying=false;
+        }
+        static float TargetSupportClearance(Collider shape,UnderwaterDeformableSand terrain,float offset)
+        {
+            if(!(shape is BoxCollider box))return shape.bounds.min.y-terrain.HeightAt(shape.bounds.center)+offset;
+            // On a slope the lowest corner need not be below the centre of the box.
+            // Compare each actual corner with the support directly underneath it.
+            float clearance=float.PositiveInfinity;
+            for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)for(int z=-1;z<=1;z+=2)
+            {
+                var corner=box.transform.TransformPoint(box.center+Vector3.Scale(box.size*.5f,new Vector3(x,y,z)));
+                clearance=Mathf.Min(clearance,corner.y-terrain.HeightAt(corner)+offset);
+            }
+            return clearance;
         }
         static void Send(UdpClient udp,float[] values,string role="GloveSandRight")
         {
