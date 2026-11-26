@@ -31,19 +31,38 @@ FOLLOW = {"Thumb_J3": "Thumb_J2", **{f"{finger}_Finger_J2": f"{finger}_Finger_J1
 REVERSED = {"Thumb_J1", "Thumb_J3"}
 MASS_BOUNDS = (1.15, 1.30)
 STEPS = 5000
-OPPOSITION_LIMIT = math.pi / 4
-FLEXION_LIMIT = 1.57
+MAX_HINGE_ANGLE = math.pi / 2
+VENDOR_URL = "https://www.heymanbot.com/wa100.html"
+VENDOR_FULL_DEG = (75, 50, 60, 90, 90, 90)
+UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
+ORIENTATION_TOLERANCE_DEG = 0.20
 PALM_FRAME = np.array(((0, -1, 0), (0, 0, 1), (1, 0, 0)))  # ROS FLU to Unity RUF.
 POSES = {
     "open": (0, 0, 0, 0, 0, 0),
     "half": (45, 45, 45, 45, 45, 45),
-    "full": (45, *([math.degrees(FLEXION_LIMIT)] * 5)),
+    "full": VENDOR_FULL_DEG,
     "grasp": (45, 50, 60, 60, 60, 60),
+}
+# Unit directions from the website's embedded URDF at its Grasp preset.
+# Reflect the vendor palm's X coordinate and use each model's own phalanx
+# centerline. The demo's 1.57-rad flexion limit rounds down from 90 degrees.
+VENDOR_FULL_CENTERLINES = {
+    "Thumb_J2": (0.1663606767, -0.6208864924, 0.7660444431),
+    "Thumb_J3": (-0.0449463336, 0.1677304883, 0.9848077530),
+    "Index_Finger_J1": (0.0261798156, -0.8660255961, 0.4993138132),
+    "Index_Finger_J2": (-0.0261925399, -0.8660252114, -0.4993138132),
+    "Middle_Finger_J1": (-0.0000073493, -0.9999996829, 0.0007963267),
+    "Middle_Finger_J2": (0.0000036615, -0.0015926529, -0.9999987317),
+    "Ring_Finger_J1": (-0.0000490418, -0.9999996829, 0.0007948491),
+    "Ring_Finger_J2": (0.0523722774, -0.0015926529, -0.9986263606),
+    "Little_Finger_J1": (-0.0000621097, -0.9999996829, 0.0007939349),
+    "Little_Finger_J2": (0.0871853943, -0.0015926529, -0.9961908303),
 }
 ACCEPTANCE = (
     "model_load", "actuator_and_joint_counts", "hinge_ranges", "total_mass",
     "mass_and_inertia_provenance", "coupling_equalities", "damping_and_frictionloss",
-    "positive_closure_direction", "simulation_5000_steps", "unity_pose_alignment", "pose_pngs",
+    "positive_closure_direction", "named_pose_keyframes", "manufacturer_full_pose",
+    "simulation_5000_steps", "unity_shared_range_alignment", "unity_pose_alignment", "pose_pngs",
 )
 
 
@@ -87,10 +106,6 @@ def enum_label(enum_type, value):
     return enum_type(int(value)).name
 
 
-def upper_limit(name):
-    return OPPOSITION_LIMIT if name == "Thumb_J1" else FLEXION_LIMIT
-
-
 def pose_angles(model, names, degrees):
     """Expand the six commands to the actual eleven joint coordinates."""
     by_name = dict(zip(ACTUATED, np.deg2rad(degrees), strict=True))
@@ -99,6 +114,44 @@ def pose_angles(model, names, degrees):
     for name, address in zip(names, model.jnt_qposadr, strict=True):
         angles[address] = by_name[name]
     return angles
+
+
+def check_keyframes(model, names, urdf, checks):
+    rows = {}
+    for name, degrees in POSES.items():
+        key = mj.mj_name2id(model, mj.mjtObj.mjOBJ_KEY, name)
+        if key < 0:
+            rows[name] = {"status": "fail", "reason": "Missing named MJCF keyframe"}
+            continue
+        matches = (np.allclose(model.key_qpos[key], pose_angles(model, names, degrees), atol=1e-12, rtol=0)
+                   and np.allclose(model.key_ctrl[key], np.deg2rad(degrees), atol=1e-12, rtol=0))
+        rows[name] = {"status": "pass" if matches else "fail",
+                      "control_deg": np.rad2deg(model.key_ctrl[key]).tolist()}
+    record(checks, "named_pose_keyframes", all(row["status"] == "pass" for row in rows.values()),
+           control_order=list(ACTUATED), poses=rows)
+
+    key = mj.mj_name2id(model, mj.mjtObj.mjOBJ_KEY, "full")
+    if key < 0:
+        record(checks, "manufacturer_full_pose", False, source=VENDOR_URL, reason="Missing full keyframe")
+        return
+    data = mj.MjData(model)
+    mj.mj_resetDataKeyframe(model, data, key)
+    mj.mj_forward(model, data)
+    links = {joint.attrib["name"]: joint.find("child").attrib["link"] for joint in urdf.findall("joint")}
+    errors = {}
+    for joint, reference in VENDOR_FULL_CENTERLINES.items():
+        axis = (0, -1 if joint.startswith("Thumb") else 1, 0)
+        direction = data.body(links[joint]).xmat.reshape(3, 3) @ axis
+        normal_reference = np.asarray(reference) / np.linalg.norm(reference)
+        errors[joint] = math.degrees(math.acos(float(np.clip(direction @ normal_reference, -1, 1))))
+    max_error = max(errors.values())
+    record(checks, "manufacturer_full_pose",
+           rows["full"]["status"] == "pass" and max_error <= ORIENTATION_TOLERANCE_DEG,
+           source=VENDOR_URL, vendor_preset="Grasp", control_order=list(ACTUATED),
+           vendor_control_deg=list(VENDOR_FULL_DEG), mujoco_control_deg=rows["full"]["control_deg"],
+           centerline_error_deg=errors, max_centerline_error_deg=max_error,
+           angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
+           method="Compare link centerlines to the website URDF at Grasp in a common palm frame.")
 
 
 def check_mass(model, urdf, metadata, checks):
@@ -161,8 +214,8 @@ def check_joints(model, names, urdf, metadata, checks):
     for i, name in enumerate(names):
         low, high = map(float, model.jnt_range[i])
         hinge = model.jnt_type[i] == mj.mjtJoint.mjJNT_HINGE
-        valid = (hinge and bool(model.jnt_limited[i]) and 0 <= low < high <= math.pi / 2 and
-                 abs(low) < 1e-12 and abs(high - upper_limit(name)) < 1e-12)
+        valid = (hinge and bool(model.jnt_limited[i]) and 0 <= low < high <= MAX_HINGE_ANGLE and
+                 abs(low) < 1e-12 and abs(high - MAX_HINGE_ANGLE) < 1e-12)
         damping = float(model.dof_damping[model.jnt_dofadr[i]])
         friction = float(model.dof_frictionloss[model.jnt_dofadr[i]])
         loss_ok = math.isfinite(damping) and math.isfinite(friction) and damping > 0 and friction > 0
@@ -173,7 +226,7 @@ def check_joints(model, names, urdf, metadata, checks):
         print(f"{name:18} [{low:.8f}, {high:.8f}] rad  damping={damping:.6g}  frictionloss={friction:.6g}")
 
     record(checks, "hinge_ranges", len(ranges) == 11 and all(row["status"] == "pass" for row in ranges),
-           source=metadata.get("scene_limit_source"), joints=ranges)
+           source=metadata.get("joint_limit_source"), joints=ranges)
     record(checks, "damping_and_frictionloss",
            bool(metadata.get("joint_loss_source")) and len(loss_values) == 11 and
            all(row["status"] == "pass" for row in loss_values),
@@ -310,6 +363,8 @@ def unity_reference(model, names, urdf):
     transforms = {file_id(obj): tid for obj, tid in transforms.items()}
     evidence = []
     data = mj.MjData(model)
+    common = mj.MjData(model)
+    addresses = dict(zip(names, model.jnt_qposadr, strict=True))
     for map_id, (class_id, mapper) in records.items():
         if class_id != "114" or guid not in mapper:
             continue
@@ -327,7 +382,8 @@ def unity_reference(model, names, urdf):
             limits = [float(field(drive, f"{side}Limit", 4)) for side in ("lower", "upper")]
             mapper_limits = [float(field(row, f"{side}LimitDegrees", 4)) for side in ("Lower", "Upper")]
             joint_limits_match &= bool(np.allclose(limits, mapper_limits, atol=1e-3, rtol=0))
-            hand[name] = (node, axis, limits)
+            effective_limits = [max(limits[0], mapper_limits[0]), min(limits[1], mapper_limits[1])]
+            hand[name] = (node, axis, effective_limits)
 
         extras = set(hand) - set(joint_links)
         if extras != {"Thumb_J1_Pitch"} or not set(joint_links).issubset(hand):
@@ -349,14 +405,24 @@ def unity_reference(model, names, urdf):
         for pose, degrees in POSES.items():
             data.qpos[:] = pose_angles(model, names, degrees)
             mj.mj_forward(model, data)
-            angles = dict(zip(names, data.qpos, strict=True))
+            common.qpos[:] = data.qpos
             applied = {}
+            clamped = []
             for name, (node, axis, (low, high)) in hand.items():
-                angle = float(angles.get(name, 0.0)) * (-1 if name in REVERSED else 1)
-                angle_deg = math.degrees(angle)
-                joint_limits_match &= low - 1e-3 <= angle_deg <= high + 1e-3
-                applied[node] = rotation(axis, angle)
-            errors = {}
+                address = addresses.get(name)
+                sign = -1 if name in REVERSED else 1
+                requested = math.degrees(float(data.qpos[address])) * sign if address is not None else 0.0
+                constrained = min(high, max(low, requested))
+                change = abs(constrained - requested)
+                if change > 1e-9:
+                    clamped.append({"joint": name, "requested_unity_deg": requested,
+                                    "applied_unity_deg": constrained, "difference_deg": change,
+                                    "unity_range_deg": [low, high]})
+                applied[node] = rotation(axis, math.radians(constrained))
+                if address is not None:
+                    common.qpos[address] = math.radians(constrained) * sign
+            mj.mj_forward(model, common)
+            errors, common_errors = {}, {}
             for name, link in joint_links.items():
                 unity_world = np.eye(3)
                 for node, neutral in chains[name]:
@@ -365,9 +431,19 @@ def unity_reference(model, names, urdf):
                         unity_world = unity_world @ applied[node]
                 mj_local = data.body(link).xmat.reshape(3, 3)
                 errors[name] = angular_error(unity_world, PALM_FRAME @ mj_local @ PALM_FRAME.T)
-            pose_rows[pose] = {"max_orientation_error_deg": max(errors.values()), "per_joint_deg": errors}
-        evidence.append({"mapper_file_id": map_id, "within_drives_and_mapper_limits": joint_limits_match,
-                         "xdrive_limits_deg": {joint: values[2] for joint, values in hand.items()},
+                common_local = common.body(link).xmat.reshape(3, 3)
+                common_errors[name] = angular_error(unity_world, PALM_FRAME @ common_local @ PALM_FRAME.T)
+            within_limits = all(item["difference_deg"] <= UNITY_LIMIT_ROUNDING_DEG for item in clamped)
+            max_error = max(errors.values())
+            pose_rows[pose] = {
+                "status": "pass" if within_limits and max_error <= ORIENTATION_TOLERANCE_DEG else "fail",
+                "within_drives_and_mapper_limits": within_limits,
+                "max_orientation_error_deg": max_error, "per_joint_deg": errors,
+                "shared_range_max_orientation_error_deg": max(common_errors.values()),
+                "clamped_unity_joints": clamped,
+            }
+        evidence.append({"mapper_file_id": map_id, "mapper_and_xdrive_limits_consistent": joint_limits_match,
+                         "effective_limits_deg": {joint: values[2] for joint, values in hand.items()},
                          "poses": pose_rows})
     return evidence
 
@@ -459,8 +535,12 @@ def render_poses(model, names, checks):
     inline_order = "Thumb J1/J2/J3  |  Index J1/J2  |  Middle J1/J2  |  Ring J1/J2  |  Little J1/J2"
     all_poses = []
     with mj.Renderer(model, height=560, width=600) as renderer:
-        for label, degrees in POSES.items():
-            data.qpos[:] = pose_angles(model, names, degrees)
+        for label in POSES:
+            key = mj.mj_name2id(model, mj.mjtObj.mjOBJ_KEY, label)
+            if key < 0:
+                all_poses.append({"pose": label, "status": "fail", "reason": "Missing MJCF keyframe"})
+                continue
+            mj.mj_resetDataKeyframe(model, data, key)
             mj.mj_forward(model, data)
             observed = np.rad2deg(data.qpos).tolist()
             canvas = Image.new("RGB", (1248, 753), "#111922")
@@ -470,10 +550,13 @@ def render_poses(model, names, checks):
             canvas.paste(Image.fromarray(renderer.render()), (632, 102))
             draw = ImageDraw.Draw(canvas)
             draw.text((22, 18), "WA100  /  " + label.upper(), font=title, fill=text_color)
-            draw.text((23, 64), "Whole hand", font=regular, fill=text_color)
+            if label == "full":
+                draw.text((1224, 35), "Manufacturer Grasp preset", anchor="ra", font=regular, fill=quiet)
+            draw.text((23, 64), "Palm and fingers", font=regular, fill=text_color)
             draw.text((638, 64), "Thumb opposition axis", font=regular, fill=text_color)
             draw.text((1217, 71), "Other fingers hidden in this view", anchor="ra", font=small, fill=quiet)
-            draw_opposition(draw, (972, 599), degrees[0], small, regular)
+            opposition = float(np.rad2deg(data.qpos[model.joint("Thumb_J1").qposadr[0]]))
+            draw_opposition(draw, (972, 620), opposition, small, regular)
             draw.text((1224, 679), inline_order, anchor="ra", font=small, fill=quiet)
             values = "  ".join(f"{angle:.2f}" for angle in observed)
             draw.text((1224, 714), f"{label}   qpos [deg] = [{values}]", anchor="ra", font=regular, fill=text_color)
@@ -532,6 +615,7 @@ def main():
         check_joints(model, names, urdf, metadata, checks)
         check_mass(model, urdf, metadata, checks)
         check_closure(model, names, urdf, checks)
+        check_keyframes(model, names, urdf, checks)
         with warnings.catch_warnings(record=True) as python_warnings:
             warnings.simplefilter("always")
             simulation(model, names, checks, native_warnings)
@@ -541,14 +625,22 @@ def main():
             result["python_warning_messages"] = [str(item.message) for item in python_warnings]
         try:
             hands = unity_reference(model, names, urdf)
-            threshold = 0.20
-            unity_ok = len(hands) == 2 and all(hand["within_drives_and_mapper_limits"] and
-                                             all(p["max_orientation_error_deg"] <= threshold
-                                                 for p in hand["poses"].values()) for hand in hands)
-            record(checks, "unity_pose_alignment", unity_ok, angle_tolerance_deg=threshold, hands=hands,
-                   method="Forward kinematics from both serialized Unity ArticulationBody rigs in palm coordinates. Unity-only Thumb_J1_Pitch is zero.",
+            configuration_ok = len(hands) == 2 and all(hand["mapper_and_xdrive_limits_consistent"] for hand in hands)
+            pose_results = [pose for hand in hands for pose in hand["poses"].values()]
+            shared_range_error = max((pose["shared_range_max_orientation_error_deg"] for pose in pose_results),
+                                     default=None)
+            record(checks, "unity_shared_range_alignment",
+                   configuration_ok and shared_range_error <= ORIENTATION_TOLERANCE_DEG,
+                   max_orientation_error_deg=shared_range_error, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
+                   method="Apply the same Unity-limited angles to both kinematic models.")
+            failed_poses = [name for name in POSES if any(hand["poses"][name]["status"] == "fail" for hand in hands)]
+            record(checks, "unity_pose_alignment", configuration_ok and not failed_poses, hands=hands,
+                   failing_poses=failed_poses, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
+                   limit_rounding_tolerance_deg=UNITY_LIMIT_ROUNDING_DEG,
+                   method="Compare the requested MuJoCo pose with both Unity rigs after their saved limits are applied. Unity-only pitch is zero.",
                    scene=SCENE.relative_to(ROOT).as_posix())
         except (ValueError, IndexError, KeyError) as error:
+            record(checks, "unity_shared_range_alignment", False, error=str(error))
             record(checks, "unity_pose_alignment", False, error=str(error))
         render_poses(model, names, checks)
     except (ValueError, OSError, KeyError, RuntimeError, ET.ParseError) as error:
