@@ -246,7 +246,7 @@ namespace UnderwaterBaseline.Editor
             File.WriteAllText("Logs/GloveSand/results.json",JsonUtility.ToJson(new Report{time=DateTime.Now.ToString("O"),passed=errors.Count==0,checks=checks.ToArray(),errors=errors.ToArray(),joints=joints.ToArray(),sand=sand.ToArray()},true));
             reference.UsingNetwork=false;Application.logMessageReceived-=Log;EditorApplication.isPlaying=false;
         }
-        static float TargetSupportClearance(Collider shape,UnderwaterDeformableSand terrain,float offset)
+        internal static float TargetSupportClearance(Collider shape,UnderwaterDeformableSand terrain,float offset)
         {
             if(!(shape is BoxCollider box))return shape.bounds.min.y-terrain.HeightAt(shape.bounds.center)+offset;
             // On a slope the lowest corner need not be below the centre of the box.
@@ -286,8 +286,10 @@ namespace UnderwaterBaseline.Editor
                 string shallowSurface=shallowBlocked?guard.SurfaceName:"clear";
                 bool deepBlocked=guard.Blocked(inSupport,rotation);
                 string deepSurface=deepBlocked?guard.SurfaceName:"clear";
+                var substrate=terrain.sediment?terrain.sediment.GetComponentInParent<MeshCollider>():null;
+                bool hitHardLayer=deepSurface==bench.support.name || substrate && deepSurface==substrate.name;
                 Check(!shallowBlocked,task.name+": shallow entry 25 mm into sand is "+shallowSurface);
-                Check(deepBlocked && deepSurface==bench.support.name,task.name+": hard crossing 25 mm below solid top hits "+deepSurface);
+                Check(deepBlocked && hitHardLayer,task.name+": hard crossing 25 mm below solid top hits "+deepSurface);
             }
             finally {guard.SurfaceMask=oldMask;}
         }

@@ -152,7 +152,8 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
         }
         ControllerTracked = true;
         device.TryGetFeatureValue(CommonUsages.grip, out float analogGrip);
-        bool grip = Motor.Controllers!=null && Motor.Controllers.RightGrip;
+        bool grip = Motor.Controllers!=null && Motor.Controllers.RightGrip &&
+            !UnderwaterBaseline.UnderwaterSubseaValve.CapturesArmGrip(Motor);
         GripValue = analogGrip; GripHeld = grip;
         ApplyControllerPose(localPosition, localRotation, grip, Time.unscaledDeltaTime);
         if (Time.unscaledTime >= nextDiagnostic)

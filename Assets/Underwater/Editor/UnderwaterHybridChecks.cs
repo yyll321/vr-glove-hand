@@ -13,32 +13,89 @@ namespace UnderwaterBaseline.Editor
     public static class UnderwaterHybridChecks
     {
         const string Key="UnderwaterHybridChecks";
-        static UnderwaterHybridChecks(){EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Key,false)){SessionState.SetBool(Key,false);new GameObject("Hybrid verification runner").AddComponent<UnderwaterHybridProbe>();}};}
+        const string SeabedOnlyKey="UnderwaterHybridChecks.SeabedOnly";
+        static UnderwaterHybridChecks()
+        {
+            EditorApplication.playModeStateChanged+=state=>
+            {
+                if(state!=PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Key,false))return;
+                SessionState.EraseBool(Key);
+                bool seabedOnly=SessionState.GetBool(SeabedOnlyKey,false);
+                SessionState.EraseBool(SeabedOnlyKey);
+                new GameObject("Hybrid verification runner").AddComponent<UnderwaterHybridProbe>().SeabedOnly=seabedOnly;
+            };
+        }
         [MenuItem("Tools/Underwater/Research/27 Verify Hybrid Teleoperation and Sand")]
         public static void Run(){if(EditorApplication.isPlayingOrWillChangePlaymode)throw new Exception("Exit Play first");UnderwaterPreviewCompatibility.Verify();SessionState.SetBool(Key,true);EditorApplication.isPlaying=true;}
+
+        [MenuItem("Tools/Underwater/Research/Verify Seabed Grasp Targets")]
+        public static void RunSeabedGrasps()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode || UnityEngine.SceneManagement.SceneManager.GetActiveScene().path!=UnderwaterRadarSurveyTools.ScenePath)
+                throw new InvalidOperationException("Open the editable survey scene in Edit mode first.");
+            UnderwaterPreviewCompatibility.Verify();
+            SessionState.SetBool(SeabedOnlyKey,true);
+            SessionState.SetBool(Key,true);
+            UnderwaterPhysicsTestMode.Enter();
+        }
     }
     public sealed class UnderwaterHybridProbe:MonoBehaviour
     {
+        internal bool SeabedOnly { get; set; }
         [Serializable]public class AxisResult{public string area,axis;public Vector3 requested,raw,mapped,actual,joints;public float joint3,error,sigma,damping,maximumReverseStep;}
         [Serializable]public class Attempt{public string area,target;public bool attached,lifted,envelope,released,landed,handPairsRestored;public float lift,thumbGap,fingerGap,insertionDepth,supportClearance,closure,drop,releaseSeconds;public Vector3 palm,pinch,targetCentre;public string result;}
         [Serializable]public class Report{public string time,scope="Editor synthetic XR poses and articulation commands; no F5. Worn PICO/glove feel not measured.";public bool passed,graspPassed;public string[] checks,errors;public AxisResult[] axes;public Attempt[] grasps;}
         readonly List<string> checks=new List<string>(),errors=new List<string>();
         readonly List<AxisResult> axes=new List<AxisResult>();readonly List<Attempt> attempts=new List<Attempt>();
+        double seabedDeadline;
+        string activeTarget;
         void Check(bool ok,string text){(ok?checks:errors).Add(text);}
         void Log(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error)errors.Add(message);}
+        void Update()
+        {
+            if(seabedDeadline<=0 || Time.realtimeSinceStartupAsDouble<seabedDeadline)return;
+            StopAllCoroutines();
+            errors.Add($"Seabed grasp check timed out while verifying {activeTarget??"scene setup"}.");
+            Finish();
+        }
         IEnumerator Start()
         {
             Directory.CreateDirectory("Logs/HybridReview");Application.logMessageReceived+=Log;
+            if(SeabedOnly)seabedDeadline=Time.realtimeSinceStartupAsDouble+180;
             yield return new WaitForSeconds(2);
-            MappingMath();
-            var motor=Object.FindObjectOfType<UnderwaterMotor>();motor.enabled=false;
-            foreach(var task in Object.FindObjectsOfType<UnderwaterGraspTask>().OrderBy(t=>t.arm.SeabedArea))
+            if(!SeabedOnly)MappingMath();
+            var motor=Object.FindObjectOfType<UnderwaterMotor>();
+            if(SeabedOnly && !motor.InSeabed)motor.SwitchArea();
+            motor.enabled=false;
+            foreach(var task in Object.FindObjectsOfType<UnderwaterGraspTask>().Where(t=>!SeabedOnly || t.arm.SeabedArea).OrderBy(t=>t.arm.SeabedArea))
             {
                 task.enabled=false;task.glove.enabled=false;var arm=task.arm;arm.enabled=false;arm.ResolveBindings();
                 foreach(var legacy in arm.PreviousControllers)if(legacy)legacy.enabled=false;
                 var hold=task.glove.GetComponent<Wa100JointPoseHold>();hold.TestCommands=true;
                 var saved=arm.Joints.Select(j=>j.localRotation).ToArray();
                 var bench=task.GetComponentInChildren<UnderwaterGraspBench>();bench.ConfigureFiltering();
+                if(SeabedOnly)
+                {
+                    var settledPoses=task.targets.Select(t=>new Pose(t.Body.position,t.Body.rotation)).ToArray();
+                    foreach(var target in task.targets)
+                    {
+                        activeTarget=target.name;
+                        Restore(arm,saved);
+                        if(task.Held)task.Release("test reset");
+                        bench.deformable.ResetImpressions();
+                        for(int i=0;i<task.targets.Length;i++)
+                        {
+                            var body=task.targets[i].Body;
+                            body.position=settledPoses[i].position;
+                            body.rotation=settledPoses[i].rotation;
+                            body.velocity=body.angularVelocity=Vector3.zero;
+                            body.WakeUp();
+                        }
+                        Physics.SyncTransforms();
+                        yield return Grasp(task,target,hold,bench,saved);
+                    }
+                    continue;
+                }
                 yield return UnderwaterPrecisionReleaseChecks.Verify(task,Check);
                 Check(task.targets.Length==2 && task.targets.Count(t=>t.name.Contains("Starfish"))==1 && task.targets.Count(t=>t.name.Contains("Squid"))==1,arm.name+": one starfish and one squid");
                 var star=task.targets.First(t=>t.name.Contains("Starfish"));
@@ -67,10 +124,21 @@ namespace UnderwaterBaseline.Editor
                 Check(arm.Contact.Blocked(inSand-Vector3.up*(bench.SurfaceHeight-bench.support.bounds.max.y),arm.Wrist.rotation),arm.name+": solid support still blocks same trajectory");
                 Check(arm.Contact.SweepBlocked(arm.Wrist.position,arm.Wrist.rotation,inSand-Vector3.up*.2f),arm.name+": original solid sweep retained");
             }
-            var console=Object.FindObjectOfType<UnderwaterTaskConsole>();console.SelectView(0);console.Capture();Save(console.Preview,"Logs/HybridReview/bench-close.png");console.SelectView(1);console.Capture();Save(console.Preview,"Logs/HybridReview/bench-arm.png");
-            Check(attempts.Count==4 && attempts.All(a=>a.attached && a.lifted && a.envelope && a.released && a.landed && a.handPairsRestored),"All four real envelope grasps lift, open, drop and restore collisions");
-            var report=new Report{time=DateTime.Now.ToString("O"),passed=errors.Count==0,graspPassed=attempts.Count==4 && attempts.All(a=>a.attached && a.lifted && a.envelope),checks=checks.ToArray(),errors=errors.ToArray(),axes=axes.ToArray(),grasps=attempts.ToArray()};
-            File.WriteAllText("Logs/HybridReview/results.json",JsonUtility.ToJson(report,true));Application.logMessageReceived-=Log;EditorApplication.isPlaying=false;
+            if(!SeabedOnly)
+            {
+                var console=Object.FindObjectOfType<UnderwaterTaskConsole>();console.SelectView(0);console.Capture();Save(console.Preview,"Logs/HybridReview/bench-close.png");console.SelectView(1);console.Capture();Save(console.Preview,"Logs/HybridReview/bench-arm.png");
+            }
+            Finish();
+        }
+        void Finish()
+        {
+            seabedDeadline=0;
+            int expected=SeabedOnly?2:4;
+            bool attached=attempts.Count==expected && attempts.All(a=>a.attached && a.lifted && a.envelope);
+            Check(attached && attempts.All(a=>a.released && a.landed && a.handPairsRestored),$"All {expected} envelope grasps lift, open, drop and restore collisions");
+            var report=new Report{time=DateTime.Now.ToString("O"),passed=errors.Count==0,graspPassed=attached,checks=checks.ToArray(),errors=errors.ToArray(),axes=axes.ToArray(),grasps=attempts.ToArray()};
+            string reportName=SeabedOnly?"seabed-grasps-results.json":"results.json";
+            File.WriteAllText(Path.Combine("Logs/HybridReview",reportName),JsonUtility.ToJson(report,true));Application.logMessageReceived-=Log;EditorApplication.isPlaying=false;
         }
         void MappingMath()
         {
@@ -191,6 +259,17 @@ namespace UnderwaterBaseline.Editor
             // Align the real opposed-digit midpoint to the object's lower half.
             // The targets remain on the original bench, never teleported into hand.
             float insertion=0,clearance=0;
+            if(SeabedOnly)
+            {
+                yield return ApproachSeabedTarget(task,target);
+                if(task.Held==target)
+                {
+                    float bottom=arm.Contact.Hand.GetComponentsInChildren<Renderer>().Min(r=>r.bounds.min.y);
+                    insertion=Mathf.Max(0,bench.SurfaceHeight-bottom);clearance=bottom-bench.support.bounds.max.y;
+                }
+            }
+            else
+            {
             for(int f=0;f<1800 && task.Held!=target;f++)
             {
                 float fraction=f<800?0:Mathf.Min(.6f,(f-800)/400f);
@@ -227,12 +306,14 @@ namespace UnderwaterBaseline.Editor
                     yield return new WaitForFixedUpdate();
                 }
             }
+            }
             var attempt=new Attempt{area=arm.name,target=target.name,attached=task.Held==target,envelope=task.EnvelopeReady,thumbGap=task.ThumbGap,fingerGap=task.FingerGap,insertionDepth=insertion,supportClearance=clearance,closure=task.ReadClosure(),palm=task.PalmPoint,pinch=Pinch(task),targetCentre=target.Shape.bounds.center};
             float before=target.transform.position.y;
             if(task.Held==target)
             {
                 Vector3 goal=arm.Wrist.position+Vector3.up*.17f;
-                for(int f=0;f<480;f++){move(goal-arm.Wrist.position);task.Process(.6f,Time.fixedDeltaTime,true,false);yield return new WaitForFixedUpdate();}
+                if(SeabedOnly)yield return SeabedClutches(task,()=>goal-arm.Wrist.position,Mathf.Max(.38f,attempt.closure),5);
+                else for(int f=0;f<480;f++){move(goal-arm.Wrist.position);task.Process(.6f,Time.fixedDeltaTime,true,false);yield return new WaitForFixedUpdate();}
                 attempt.lift=target.transform.position.y-before;attempt.lifted=task.LiftVerified;
                 float releasedY=target.transform.position.y;float releaseStart=Time.unscaledTime;
                 for(int f=0;f<15 && task.Held;f++)
@@ -246,7 +327,10 @@ namespace UnderwaterBaseline.Editor
                 attempt.released=!task.Held && !target.Held && !target.Body.isKinematic && target.Body.useGravity && !target.transform.IsChildOf(arm.Wrist);
                 for(int f=0;f<220;f++){Drive(task,0);yield return new WaitForFixedUpdate();}
                 attempt.drop=releasedY-target.transform.position.y;
-                attempt.landed=attempt.drop>.08f && target.Body.velocity.magnitude<.1f && target.Shape.bounds.min.y>=bench.sand.bounds.max.y-.008f;
+                bool onSurface=SeabedOnly
+                    ? Mathf.Abs(UnderwaterGloveSandProbe.TargetSupportClearance(target.Shape,bench.deformable,bench.visualSurfaceOffset))<.012f
+                    : target.Shape.bounds.min.y>=bench.sand.bounds.max.y-.008f;
+                attempt.landed=attempt.drop>.08f && target.Body.velocity.magnitude<.1f && onSurface;
                 attempt.handPairsRestored=target.PendingHandPairs==0;
                 Check(attempt.released && attempt.releaseSeconds<.25f,attempt.target+": raw glove opening releases despite stale/high physical closure; latency="+attempt.releaseSeconds.ToString("F3")+" s");
                 Check(attempt.landed,attempt.target+": naturally falls and rests on sand, drop="+attempt.drop.ToString("F3")+" m");
@@ -254,6 +338,87 @@ namespace UnderwaterBaseline.Editor
             }
             attempt.result=attempt.lifted && attempt.released && attempt.landed?"Envelope lift, glove-open release and natural sand landing verified":"Not validated: "+task.Status;
             attempts.Add(attempt);map.mode=oldMode;
+        }
+        static IEnumerator ApproachSeabedTarget(UnderwaterGraspTask task,UnderwaterGraspTarget target)
+        {
+            var arm=task.arm;
+            yield return SeabedClutches(task,()=>Vector3.ProjectOnPlane(target.Shape.bounds.center-Pinch(task),Vector3.up),0,19);
+            WriteState("aligned above target");
+
+            yield return SeabedClutches(task,()=>target.Shape.bounds.center+Vector3.up*.11f-Pinch(task),.20f,9);
+            WriteState("approached open");
+            foreach(float fraction in new[]{.36f,.45f,.54f,.63f})
+            {
+                if(task.Held)break;
+                for(int f=0;f<65;f++){Drive(task,fraction);yield return new WaitForFixedUpdate();}
+                Vector3 projected=target.Shape.bounds.center-Vector3.up*.02f-SurfacePinch(task,target);
+                var planned=FindEnvelopeOffset(task,target,projected);
+                if(planned.HasValue)
+                {
+                    Vector3 goal=arm.Wrist.position+planned.Value;
+                    yield return SeabedClutches(task,()=>goal-arm.Wrist.position,fraction,4,target);
+                }
+                WriteState($"preshape {fraction:F2}");
+            }
+
+            void WriteState(string stage)
+            {
+                File.AppendAllText("Logs/HybridReview/grasp-progress.txt",
+                    $"{target.name} {stage}: pinch={Pinch(task):F3}, target={target.Shape.bounds.center:F3}, status={task.Status}, hand={arm.Contact.SurfaceName}, arm={arm.WholeArmContact.LastSurface}\n");
+            }
+        }
+        static IEnumerator SeabedClutches(UnderwaterGraspTask task,Func<Vector3> direction,float closure,int maximum,UnderwaterGraspTarget gripTarget=null)
+        {
+            var arm=task.arm;
+            var mapper=arm.MasterSlave;
+            var origin=new Vector3(.2f,1.1f,.4f);
+            Vector3 gripCentre=gripTarget?gripTarget.Shape.bounds.center:Vector3.zero;
+            for(int stroke=0;stroke<maximum;stroke++)
+            {
+                float step=Time.fixedDeltaTime;
+                arm.ApplyControllerPose(origin,Quaternion.identity,false,step);
+                arm.ApplyControllerPose(origin,Quaternion.identity,true,step);
+                Vector3 offset=arm.TrackingOrigin.InverseTransformDirection(direction());
+                float scale=Mathf.Max(1,Mathf.Abs(offset.x)/(mapper.slavePositionRange.x*.8f),
+                    Mathf.Abs(offset.y)/(mapper.slavePositionRange.y*.8f),Mathf.Abs(offset.z)/(mapper.slavePositionRange.z*.8f));
+                var handOffset=Vector3.zero;
+                for(int axis=0;axis<3;axis++)
+                {
+                    float fraction=offset[axis]/(mapper.slavePositionRange[axis]*scale);
+                    if(Mathf.Abs(fraction)>.0001f)
+                        handOffset[axis]=(fraction*(mapper.masterHalfRange[axis]-mapper.deadZoneMetres[axis])
+                            +Mathf.Sign(fraction)*mapper.deadZoneMetres[axis])*mapper.axisSigns[axis];
+                }
+                bool settled=offset.sqrMagnitude<.000036f;
+                int frames=settled?30:105;
+                for(int frame=1;frame<=frames;frame++)
+                {
+                    Drive(task,closure);
+                    arm.ApplyControllerPose(origin+handOffset*Mathf.Min(1,frame/35f),Quaternion.identity,true,step);
+                    task.Process(task.ReadClosure(),step,true,false);
+                    if(gripTarget && task.Held)yield break;
+                    if(gripTarget && task.Candidate==gripTarget && task.EnvelopeReady)
+                    {
+                        // A real wearer can hold the reached pose once both digits meet the target.
+                        arm.ApplyControllerPose(origin,Quaternion.identity,false,step);
+                        for(int hold=0;hold<=Mathf.CeilToInt(task.stableSeconds/step) && task.Candidate==gripTarget && task.EnvelopeReady;hold++)
+                        {
+                            Drive(task,closure);
+                            task.Process(task.ReadClosure(),step,true,false);
+                            if(task.Held)yield break;
+                            yield return new WaitForFixedUpdate();
+                        }
+                        break;
+                    }
+                    if(gripTarget && (gripTarget.Shape.bounds.center-gripCentre).sqrMagnitude>.0009f)
+                    {
+                        arm.ApplyControllerPose(origin,Quaternion.identity,false,step);
+                        yield break;
+                    }
+                    yield return new WaitForFixedUpdate();
+                }
+                if(settled)yield break;
+            }
         }
         static Vector3 Pinch(UnderwaterGraspTask task)
         {
@@ -266,7 +431,10 @@ namespace UnderwaterBaseline.Editor
             Vector3 Nearest(Transform t)=>t.GetComponentsInChildren<Collider>().Where(c=>c.enabled).Select(c=>c.ClosestPoint(centre)).OrderBy(p=>(p-centre).sqrMagnitude).First();
             return (Nearest(task.Thumb)+task.Fingers.Select(Nearest).OrderBy(p=>(p-centre).sqrMagnitude).First())*.5f;
         }
-        static Vector3 PlanEnvelopeOffset(UnderwaterGraspTask task,UnderwaterGraspTarget target)
+        static Vector3 PlanEnvelopeOffset(UnderwaterGraspTask task,UnderwaterGraspTarget target)=>
+            FindEnvelopeOffset(task,target,Vector3.zero)??Vector3.zero;
+
+        static Vector3? FindEnvelopeOffset(UnderwaterGraspTask task,UnderwaterGraspTarget target,Vector3 searchOrigin)
         {
             Vector3 centre=target.Shape.bounds.center;float best=float.PositiveInfinity;Vector3 offset=Vector3.zero;
             var thumbs=task.Thumb.GetComponentsInChildren<Collider>().Where(c=>c.enabled).ToArray();
@@ -274,7 +442,7 @@ namespace UnderwaterBaseline.Editor
             task.arm.Contact.BeginMotion();
             for(int x=-7;x<=7;x++)for(int y=-8;y<=2;y++)for(int z=-7;z<=7;z++)
             {
-                Vector3 delta=new Vector3(x*.015f,y*.012f,z*.015f);
+                Vector3 delta=searchOrigin+new Vector3(x*.015f,y*.012f,z*.015f);
                 if(task.arm.Contact.Blocked(task.arm.Wrist.position+delta,task.arm.Wrist.rotation))continue;
                 foreach(var a in thumbs)foreach(var b in fingers)
                 {
@@ -288,7 +456,7 @@ namespace UnderwaterBaseline.Editor
                 }
             }
             File.AppendAllText("Logs/HybridReview/grasp-plans.txt",target.name+" correction="+offset.ToString("F4")+" predicted max contact gap + translation cost="+best.ToString("F5")+"\n");
-            return offset;
+            return float.IsPositiveInfinity(best)?null:offset;
         }
         static void Drive(UnderwaterGraspTask task,float fraction)
         {foreach(var m in task.glove.JointMappings)if(m.Joint)m.CurrentTarget=m.CountsForClosure?(Mathf.Abs(m.LowerLimitDegrees)>Mathf.Abs(m.UpperLimitDegrees)?m.LowerLimitDegrees:m.UpperLimitDegrees)*fraction:0;}

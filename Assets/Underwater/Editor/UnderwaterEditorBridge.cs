@@ -22,6 +22,12 @@ namespace UnderwaterBaseline.Editor
             {
                 if(command=="stopplay"){EditorApplication.isPlaying=false;File.WriteAllText("Logs/UnderwaterCommandResult.txt","PASS stop Play "+DateTime.Now.ToString("O"));return;}
                 if(command=="handsnapshot"){UnderwaterHandSceneAudit.Snapshot();File.WriteAllText("Logs/UnderwaterCommandResult.txt","PASS hand snapshot "+DateTime.Now.ToString("O"));return;}
+                if (command == "seabeddetails")
+                {
+                    ApplySeabedDetails();
+                    File.WriteAllText("Logs/UnderwaterCommandResult.txt", "PASS seabed details " + DateTime.Now.ToString("O"));
+                    return;
+                }
                 if(command=="rigaudit")
                 {
                     UnderwaterRigUpgrade.Audit();
@@ -61,6 +67,10 @@ namespace UnderwaterBaseline.Editor
                 else if (command == "flowupgrade") UnderwaterFlowInteractionUpgrade.Apply();
                 else if (command == "seabedvisibility") UnderwaterSeabedVisibilityUpgrade.Apply();
                 else if (command == "seabedsediment") UnderwaterSeabedSedimentUpgrade.Apply();
+                else if (command == "seabedrelief") UnderwaterSeabedSedimentUpgrade.RefreshRelief();
+                else if (command == "seabedreefcapture") UnderwaterBedrockReefUpgrade.Capture();
+                else if (command == "seabedrovsmoke") UnderwaterRovSedimentUpgrade.Run();
+                else if (command == "seabedgrasps") UnderwaterHybridChecks.RunSeabedGrasps();
                 else if (command == "seabedreach") UnderwaterSeabedReachCheck.Run();
                 else if (command == "headposeupgrade") UnderwaterHeadPoseUpgrade.Apply();
                 else if (command == "physicsupgrade") UnderwaterPhysicsUpgrade.Apply();
@@ -104,6 +114,36 @@ namespace UnderwaterBaseline.Editor
                 File.WriteAllText("Logs/UnderwaterCommandResult.txt", exception.ToString());
             }
             finally { busy = false; }
+        }
+
+        static void ApplySeabedDetails()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.path != UnderwaterRadarSurveyTools.ScenePath)
+                throw new InvalidOperationException("Open the editable survey scene in Edit Mode.");
+
+            var starfish = GameObject.Find("Sea Starfish 1");
+            var squid = GameObject.Find("Sea Squid 2");
+            var arm = GameObject.Find("ROVp - Seabed")?.GetComponent<PicoArmPoseDriver>();
+            if (!starfish || !squid || !arm || !arm.MasterSlave)
+                throw new InvalidOperationException("The Seabed arm and both grasp targets are required.");
+            Undo.RecordObjects(new UnityEngine.Object[] { starfish.transform, squid.transform }, "Improve the Seabed grasp layout");
+            starfish.transform.localPosition = new Vector3(62.51f, .32234222f, -4.53592f);
+            squid.transform.localPosition = new Vector3(63.16f, .334f, -4.65f);
+            squid.transform.localRotation = Quaternion.Euler(0, 10, 0);
+            Undo.RecordObject(arm.MasterSlave, "Keep the grounded ROV arm within the sand work range");
+            var gripRange = arm.MasterSlave.slavePositionRange;
+            gripRange.y = .06f;
+            arm.MasterSlave.slavePositionRange = gripRange;
+
+            UnderwaterSeabedSedimentUpgrade.RefreshRelief();
+            UnderwaterBedrockReefUpgrade.Apply();
+            UnderwaterSubseaValveUpgrade.Apply();
+            UnderwaterSubseaValveUpgrade.Validate();
+            UnderwaterRovSedimentUpgrade.Apply();
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new IOException("Unity could not save the updated Seabed scene.");
         }
     }
 }

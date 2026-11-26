@@ -76,7 +76,17 @@ public sealed class Wa100SurfaceContact : MonoBehaviour
         if (!other || !other.enabled || other.isTrigger) return false;
         if (Arm && other.transform.IsChildOf(Arm.transform)) return false;
         if (Arm && Arm.Motor && other.transform.IsChildOf(Arm.Motor.transform)) return false;
+        if (MovesGraspTargetNatively(other)) return false;
         return true;
+    }
+
+    internal bool MovesGraspTargetNatively(Collider other)
+    {
+        // The articulated hand colliders can touch and nudge loose Seabed
+        // animals. The protective visual boxes must not turn them into walls.
+        return Arm && Arm.SeabedArea && Hand && !Hand.DisableColliders && Hand.EnableConvexContactColliders &&
+            other.TryGetComponent<UnderwaterBaseline.UnderwaterGraspTarget>(out var target) &&
+            target.seabed && target.Body && !target.Body.isKinematic && !target.Held;
     }
 
     public bool Blocked(Vector3 position, Quaternion rotation)

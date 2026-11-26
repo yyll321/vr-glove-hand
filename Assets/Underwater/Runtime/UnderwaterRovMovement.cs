@@ -21,9 +21,11 @@ namespace UnderwaterBaseline
         public string ContactObstacle {get;private set;}="";
         public string Status {get;private set;}="Right stick / arrow keys move ROV";
         Vector2 input;
+        UnderwaterRovSedimentContact sedimentContact;
         readonly RaycastHit[] hits=new RaycastHit[64];
         void Awake()
         {
+            if(seabed)sedimentContact=GetComponent<UnderwaterRovSedimentContact>();
             if(!handContact)foreach(var arm in FindObjectsOfType<PicoArmPoseDriver>())
                 if(arm.SeabedArea==seabed && arm.Contact){handContact=arm.Contact;break;}
         }
@@ -48,6 +50,7 @@ namespace UnderwaterBaseline
         {
             Vector3 before=Velocity;MoveAccepted(command,dt);
             CueAcceleration=dt>0 && dt<=.2f?Vector3.Lerp(CueAcceleration,(Velocity-before)/Mathf.Max(.001f,dt),1-Mathf.Exp(-dt/.12f)):Vector3.zero;
+            if(isActiveAndEnabled && sedimentContact && sedimentContact.isActiveAndEnabled)sedimentContact.Step(dt,Velocity);
         }
         void MoveAccepted(Vector2 command,float dt)
         {
@@ -97,6 +100,16 @@ namespace UnderwaterBaseline
                 {ContactObstacle=handContact.SurfaceName+" already="+already+" sweep="+sweep+" end="+end+" normal="+normal;handContact.Pulse();return Vector3.zero;}
             }
             return accepted;
+        }
+
+        internal void SettleOnSediment(float deltaY)
+        {
+            if(Mathf.Abs(deltaY)<.0001f)return;
+            var body=GetComponent<Rigidbody>();
+            if(body && !body.isKinematic)return;
+            Vector3 move=Constrain(Vector3.up*deltaY,transform.rotation*bodyAxesCorrection);
+            if(body)body.position+=move;
+            else transform.position+=move;
         }
         void OnDisable(){input=Vector2.zero;Velocity=Vector3.zero;}
         void OnDrawGizmosSelected()

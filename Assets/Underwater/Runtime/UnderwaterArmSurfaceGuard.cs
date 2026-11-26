@@ -16,7 +16,7 @@ namespace UnderwaterBaseline
         public string LastSurface {get;private set;}="";
         public Vector3 LastNormal {get;private set;}=Vector3.up;
         public bool QueryOverflow {get;private set;}
-        sealed class Shape{public Transform link;public Bounds bounds;public Vector3 previous;public Quaternion rotation;}
+        sealed class Shape{public Transform link;public Bounds bounds;public Vector3 previous;public Quaternion rotation;public bool hand;}
         readonly List<Shape> shapes=new List<Shape>();
         readonly Collider[] nearby=new Collider[64];readonly RaycastHit[] hits=new RaycastHit[64];
         readonly Dictionary<long,float> previousDepths=new Dictionary<long,float>(),depths=new Dictionary<long,float>();
@@ -26,8 +26,10 @@ namespace UnderwaterBaseline
             shapes.Clear();if(!arm)arm=GetComponent<PicoArmPoseDriver>();
             if(!protectedRoot && arm && arm.Joints.Length>0)protectedRoot=arm.Joints[0];
             if(!protectedRoot)return;
+            var hand=arm && arm.Contact ? arm.Contact.Hand : null;
             foreach(var filter in protectedRoot.GetComponentsInChildren<MeshFilter>(true))
-                if(filter.sharedMesh && filter.gameObject.activeInHierarchy)shapes.Add(new Shape{link=filter.transform,bounds=filter.sharedMesh.bounds});
+                if(filter.sharedMesh && filter.gameObject.activeInHierarchy)
+                    shapes.Add(new Shape{link=filter.transform,bounds=filter.sharedMesh.bounds,hand=hand && filter.transform.IsChildOf(hand.transform)});
         }
         void EnsureBox()
         {
@@ -40,8 +42,9 @@ namespace UnderwaterBaseline
             centre=s.link.TransformPoint(s.bounds.center);rotation=s.link.rotation;var scale=s.link.lossyScale;
             half=Vector3.Scale(s.bounds.extents,new Vector3(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z)))+Vector3.one*skin;
         }
-        bool Surface(Collider c)=>c && c.enabled && !c.isTrigger && !c.transform.IsChildOf(arm.transform) &&
-            (!arm.Motor || !c.transform.IsChildOf(arm.Motor.transform));
+        bool Surface(Shape shape,Collider c)=>c && c.enabled && !c.isTrigger && !c.transform.IsChildOf(arm.transform) &&
+            (!arm.Motor || !c.transform.IsChildOf(arm.Motor.transform)) &&
+            (!shape.hand || !arm.Contact || !arm.Contact.MovesGraspTargetNatively(c));
         public void BeginMotion()
         {
             if(shapes.Count==0)Rebuild();EnsureBox();if(arm.Contact && arm.Contact.Hand)arm.Contact.Hand.SyncMountedRoot();
@@ -61,7 +64,7 @@ namespace UnderwaterBaseline
                 Pose(s,out var centre,out var half,out var rotation);
                 int count=Physics.OverlapBoxNonAlloc(centre,half,nearby,rotation,surfaceMask,QueryTriggerInteraction.Ignore);
                 if(count==nearby.Length){QueryOverflow=true;return true;}
-                for(int i=0;i<count;i++)if(Surface(nearby[i]))
+                for(int i=0;i<count;i++)if(Surface(s,nearby[i]))
                 {
                     var c=nearby[i];queryBox.size=half*2;
                     if(Physics.ComputePenetration(queryBox,centre,rotation,c,c.transform.position,c.transform.rotation,out var normal,out float depth))
@@ -76,7 +79,7 @@ namespace UnderwaterBaseline
                 {
                     count=Physics.BoxCastNonAlloc(s.previous,half,delta.normalized,hits,s.rotation,delta.magnitude,surfaceMask,QueryTriggerInteraction.Ignore);
                     if(count==hits.Length){QueryOverflow=true;return true;}
-                    for(int i=0;i<count;i++)if(Surface(hits[i].collider) && hits[i].distance>1e-5f && !previousDepths.ContainsKey(((long)s.link.GetInstanceID()<<32)^(uint)hits[i].collider.GetInstanceID()))
+                    for(int i=0;i<count;i++)if(Surface(s,hits[i].collider) && hits[i].distance>1e-5f && !previousDepths.ContainsKey(((long)s.link.GetInstanceID()<<32)^(uint)hits[i].collider.GetInstanceID()))
                     {blocked=true;LastSurface=hits[i].collider.name;LastNormal=hits[i].normal;}
                 }
             }

@@ -84,7 +84,7 @@ namespace UnderwaterBaseline.Editor
             var renderers = hand.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
             var colliders = hand.GetComponentsInChildren<Collider>().Where(c => c.enabled && !c.isTrigger).ToArray();
             var routes = new List<Result>();
-            yield return new WaitForSecondsRealtime(1);
+            yield return new WaitForSecondsRealtime(4);
 
             for (int direction = -1; direction <= 1; direction++)
             {
