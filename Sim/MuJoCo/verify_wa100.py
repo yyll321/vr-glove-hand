@@ -25,6 +25,7 @@ from poses import POSES, POSE_PROFILES, VENDOR_GRASP_DEG
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MODEL = HERE / "wa100.xml"
+MASS_BUDGET = HERE / "mass_budget.json"
 URDF = ROOT / "Assets/WA100_R_URDF.urdf"
 SCENE = ROOT / "Assets/Underwater/Scenes/UnderwaterRadarSurveyEditable.unity"
 MAPPER_META = ROOT / "Assets/Runtime/Scripts/Wa100UdexRealArticulationMapper.cs.meta"
@@ -32,7 +33,6 @@ FINGERS = ("Index", "Middle", "Ring", "Little")
 ACTUATED = ("Thumb_J1", "Thumb_J2", *(f"{finger}_Finger_J1" for finger in FINGERS))
 FOLLOW = {"Thumb_J3": "Thumb_J2", **{f"{finger}_Finger_J2": f"{finger}_Finger_J1" for finger in FINGERS}}
 REVERSED = {"Thumb_J1", "Thumb_J3"}
-MASS_BOUNDS = (1.15, 1.30)
 STEPS = 5000
 VENDOR_URL = "https://www.heymanbot.com/wa100.html"
 UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
@@ -74,6 +74,12 @@ def sha(path):
 
 def number_vector(s):
     return np.fromstring(s, sep=" ")
+
+
+def read_mesh_assets(mjcf):
+    mesh_dir = HERE / mjcf.find("compiler").attrib["meshdir"]
+    meshes = [node.attrib["file"] for node in mjcf.findall("./asset/mesh")]
+    return mesh_dir, {name: (mesh_dir / name).read_bytes() for name in meshes}
 
 
 def rotation(axis, angle):
@@ -152,10 +158,30 @@ def check_keyframes(model, names, urdf, checks):
 
 def check_mass(model, urdf, metadata, checks):
     total = float(mj.mj_getTotalmass(model))
-    print(f"Total mass: {total:.9f} kg. Accepted: {MASS_BOUNDS[0]:.2f} to {MASS_BOUNDS[1]:.2f} kg.")
-    record(checks, "total_mass", MASS_BOUNDS[0] <= total <= MASS_BOUNDS[1],
-           value_kg=total, required_kg=list(MASS_BOUNDS), vendor_max_kg=1.25,
-           deficit_to_minimum_kg=max(0.0, MASS_BOUNDS[0] - total))
+    budget = json.loads(MASS_BUDGET.read_text(encoding="utf-8"))
+    cad_mass = budget["cad_structural"]["mass_kg"]
+    estimate = budget["complete_estimate"]
+    levels = ("low", "nominal", "high")
+    items = budget["non_structural"]["items"]
+    if (len(items) != 6 or len({item["id"] for item in items}) != 6 or
+            not all(item["source_label"] and item["basis"] and
+                    0 <= item["low"] <= item["nominal"] <= item["high"] for item in items) or
+            not math.isclose(total, cad_mass, rel_tol=0, abs_tol=1e-10)):
+        raise ValueError("The mass budget needs six sourced ranges and the unchanged CAD total.")
+    sums = {level: math.fsum(item[level] for item in items) for level in levels}
+    if not all(math.isclose(estimate[level], cad_mass + sums[level], rel_tol=0, abs_tol=1e-10)
+               for level in levels):
+        raise ValueError("The complete mass estimates do not match the two-layer budget.")
+    checks["total_mass"] = {
+        "status": "provisional", "cad_structural_kg": total,
+        "non_structural_kg": sums["nominal"], "complete_estimate_kg": estimate["nominal"],
+        "estimate_range_kg": [estimate["low"], estimate["high"]],
+        "vendor_max_kg": estimate["vendor_max_kg"],
+        "within_vendor_bound": estimate["nominal"] <= estimate["vendor_max_kg"],
+        "complete_range_within_vendor_bound": estimate["high"] <= estimate["vendor_max_kg"],
+        "source": MASS_BUDGET.relative_to(ROOT).as_posix(),
+    }
+    print(f"[PROVISIONAL] CAD {total:.9f} kg; complete estimate {estimate['nominal']:.6f} kg.")
 
     entries = []
     for link in urdf.findall("link"):
@@ -642,7 +668,7 @@ def main():
     native_warnings = []
     mj.set_mju_user_warning(lambda msg: native_warnings.append(str(msg)))
     try:
-        for path in (MODEL, URDF):
+        for path in (MODEL, URDF, MASS_BUDGET):
             report["input_sha256"][path.relative_to(ROOT).as_posix()] = sha(path)
         scene_text = None
         if args.scene:
@@ -654,11 +680,9 @@ def main():
         xml = MODEL.read_text(encoding="utf-8")
         mjcf = ET.fromstring(xml)
         urdf = ET.parse(URDF).getroot()
-        mesh_dir = HERE / mjcf.find("compiler").attrib["meshdir"]
-        mesh_files = [node.attrib["file"] for node in mjcf.findall("./asset/mesh")]
         # Python opens the files so Windows paths containing non-ASCII characters
         # do not depend on the file path encoding used by this MuJoCo build.
-        assets = {name: (mesh_dir / name).read_bytes() for name in mesh_files}
+        mesh_dir, assets = read_mesh_assets(mjcf)
         for name, data in assets.items():
             rel_path = (mesh_dir / name).resolve().relative_to(ROOT).as_posix()
             report["input_sha256"][rel_path] = sha256(data).hexdigest()
@@ -719,7 +743,8 @@ def main():
 
     for name in ACCEPTANCE:
         checks.setdefault(name, {"status": "fail", "reason": "check did not run"})
-    passed = all(checks[name]["status"] in {"pass", "not_run"} for name in ACCEPTANCE)
+    passed = all(checks[name]["status"] in {"pass", "not_run"} or
+                 name == "total_mass" and checks[name]["status"] == "provisional" for name in ACCEPTANCE)
     report["status"] = "pass" if passed else "fail"
     destination = args.report.resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)

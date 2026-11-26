@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "units": "kg",
+  "cad_structural": {
+    "mass_kg": 0.8726952258036101,
+    "display_kg": 0.8727,
+    "source_label": "CAD URDF",
+    "source": "Assets/WA100_R_URDF.urdf",
+    "basis": "Sum of the 12 inertial masses. Preserve the source geometry, masses and tensors."
+  },
+  "non_structural": {
+    "basis": "Conditional additions if absent from the CAD assembly. The WA100 BOM and any overlap with CAD are unverified. These are engineering scenarios, not a measured interval.",
+    "items": [
+      {
+        "id": "motor_gearbox",
+        "name": "电机与减速箱 ×6",
+        "low": 0.276,
+        "nominal": 0.306,
+        "high": 0.39,
+        "source_label": "comparable component datasheets",
+        "sources": [
+          "https://www.maxongroup.com/maxon/view/product/motor/dcmotor/DCX/DCX16/DCX16S01GBSL512?download=show",
+          "https://www.maxongroup.com/medias/sys_master/root/9406695473182/Cataloge-Page-EN-382.pdf",
+          "https://www.maxongroup.com/medias/sys_master/root/9406695604254/Cataloge-Page-EN-383.pdf"
+        ],
+        "basis": "Six comparable 26 g DCX16 motors and six 20/25/39 g GPX16 gearheads. Actual parts may differ."
+      },
+      {
+        "id": "drive_pcb",
+        "name": "驱动板",
+        "low": 0.008,
+        "nominal": 0.016,
+        "high": 0.035,
+        "source_label": "engineering estimate from assumed board dimensions and density",
+        "basis": "Assume 40×25 / 60×35 / 80×50 mm at 1.6 mm and 1.85 g/cm³ plus 5.0/9.8/23.2 g electronics and mounting allowance, rounded to grams."
+      },
+      {
+        "id": "encoder_pcb",
+        "name": "编码板",
+        "low": 0.003,
+        "nominal": 0.006,
+        "high": 0.012,
+        "source_label": "engineering estimate from assumed small populated boards",
+        "basis": "Assume one encoder assembly per actuator, 0.5/1/2 g per location including PCB, sensor and mount."
+      },
+      {
+        "id": "seals_and_wet_connector",
+        "name": "密封件与水密接头",
+        "low": 0.009,
+        "nominal": 0.022,
+        "high": 0.045,
+        "source_label": "comparable dimensional envelope plus material estimate",
+        "sources": [
+          "https://www.heymanbot.com/wa100.html",
+          "https://www.macartney.com/media/qbxnnaqq/micro_circular_5_6_8_9-contacts_and-g2-2_3_4_contacts.pdf"
+        ],
+        "basis": "Model a hollow connector envelope with 1/3/6 cm³ effective metal volume at 4.5 g/cm³. Add 4.5/8.5/18 g for seals and polymer parts."
+      },
+      {
+        "id": "lubricant",
+        "name": "润滑油与脂",
+        "low": 0.002,
+        "nominal": 0.008,
+        "high": 0.02,
+        "source_label": "engineering estimate from assumed fill volume",
+        "basis": "Assume 2/9/22 mL outdoor gearbox lubricant at 0.90 g/mL, rounded to grams. Include only fill not counted in a drivetrain parts mass."
+      },
+      {
+        "id": "internal_harness",
+        "name": "内部线缆与连接器",
+        "low": 0.005,
+        "nominal": 0.012,
+        "high": 0.025,
+        "source_label": "engineering estimate from assumed copper length",
+        "basis": "Assume 2/4/8 m total conductor length, nominal 24 AWG 0.205 mm² copper at 8.96 g/cm³, plus 1.3/4.7/10.3 g insulation and internal connectors. Excludes the wet connector."
+      }
+    ]
+  },
+  "complete_estimate": {
+    "method": "CAD plus the three scenario sums of incremental weights",
+    "low": 1.1756952258036102,
+    "nominal": 1.2426952258036101,
+    "high": 1.3996952258036102,
+    "vendor_max_kg": 1.25,
+    "vendor_source": "https://www.heymanbot.com/wa100.html"
+  }
+}
