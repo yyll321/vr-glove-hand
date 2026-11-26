@@ -19,6 +19,8 @@ import mujoco as mj
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from poses import POSES, POSE_PROFILES, VENDOR_GRASP_DEG
+
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -33,17 +35,10 @@ REVERSED = {"Thumb_J1", "Thumb_J3"}
 MASS_BOUNDS = (1.15, 1.30)
 STEPS = 5000
 VENDOR_URL = "https://www.heymanbot.com/wa100.html"
-VENDOR_FULL_DEG = (75, 50, 60, 90, 90, 90)
 UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
 UNITY_FULL_TOLERANCE_DEG = 0.05
 ORIENTATION_TOLERANCE_DEG = 0.20
 PALM_FRAME = np.array(((0, -1, 0), (0, 0, 1), (1, 0, 0)))  # ROS FLU to Unity RUF.
-POSES = {
-    "open": (0, 0, 0, 0, 0, 0),
-    "half": (45, 45, 45, 45, 45, 45),
-    "full": VENDOR_FULL_DEG,
-    "grasp": (45, 50, 60, 60, 60, 60),
-}
 # Unit directions from the website's embedded URDF at its Grasp preset.
 # Reflect the vendor palm's X coordinate and use each model's own phalanx
 # centerline. The demo's 1.57-rad flexion limit rounds down from 90 degrees.
@@ -149,7 +144,7 @@ def check_keyframes(model, names, urdf, checks):
     record(checks, "manufacturer_full_pose",
            rows["full"]["status"] == "pass" and max_error <= ORIENTATION_TOLERANCE_DEG,
            source=VENDOR_URL, vendor_preset="Grasp", control_order=list(ACTUATED),
-           vendor_control_deg=list(VENDOR_FULL_DEG), mujoco_control_deg=rows["full"]["control_deg"],
+           vendor_control_deg=list(VENDOR_GRASP_DEG), mujoco_control_deg=rows["full"]["control_deg"],
            centerline_error_deg=errors, max_centerline_error_deg=max_error,
            angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
            method="Compare link centerlines to the website URDF at Grasp in a common palm frame.")
@@ -566,13 +561,16 @@ def render_poses(model, names, checks):
             canvas.paste(Image.fromarray(renderer.render()), (632, 102))
             draw = ImageDraw.Draw(canvas)
             draw.text((22, 18), "WA100  /  " + label.upper(), font=title, fill=text_color)
-            if label == "full":
-                draw.text((1224, 35), "Manufacturer Grasp preset", anchor="ra", font=regular, fill=quiet)
+            profile, percent = POSE_PROFILES[label]
+            profile_text = f"{profile} @ {percent}%" if profile == "vendor_grasp" else "uniform(60 deg)"
+            draw.text((1224, 35), profile_text, anchor="ra", font=regular, fill=quiet)
             draw.text((23, 64), "Palm and fingers", font=regular, fill=text_color)
             draw.text((638, 64), "Thumb opposition axis", font=regular, fill=text_color)
             draw.text((1217, 71), "Other fingers hidden in this view", anchor="ra", font=small, fill=quiet)
             opposition = float(np.rad2deg(data.qpos[model.joint("Thumb_J1").qposadr[0]]))
             draw_opposition(draw, (972, 620), opposition, small, regular)
+            if label == "half":
+                draw.text((23, 679), "q_half = q_open + 0.5 * (q_full - q_open)", font=small, fill=quiet)
             draw.text((1224, 679), inline_order, anchor="ra", font=small, fill=quiet)
             values = "  ".join(f"{angle:.2f}" for angle in observed)
             draw.text((1224, 714), f"{label}   qpos [deg] = [{values}]", anchor="ra", font=regular, fill=text_color)
@@ -584,7 +582,8 @@ def render_poses(model, names, checks):
             bound_error = float(np.max(np.maximum(model.jnt_range[:, 0] - data.qpos,
                                                   data.qpos - model.jnt_range[:, 1])))
             ok = size == canvas.size and bound_error < 1e-9
-            all_poses.append({"pose": label, "path": path.relative_to(ROOT).as_posix(),
+            all_poses.append({"pose": label, "profile": profile, "closure_percent": percent,
+                              "control_deg": list(POSES[label]), "path": path.relative_to(ROOT).as_posix(),
                               "nq_order": list(names), "qpos_rad": data.qpos.tolist(), "qpos_deg": observed,
                               "size_px": list(size), "sha256": sha(path), "status": "pass" if ok else "fail"})
     record(checks, "pose_pngs", len(all_poses) == 4 and all(item["status"] == "pass" for item in all_poses),
