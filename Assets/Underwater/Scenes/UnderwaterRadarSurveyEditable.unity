@@ -105060,8 +105060,8 @@ ArticulationBody:
   m_SwingZ: 0
   m_Twist: 1
   m_XDrive:
-    lowerLimit: -45
-    upperLimit: 45
+    lowerLimit: -89.95438
+    upperLimit: 0
     stiffness: 30000
     damping: 220
     forceLimit: 180
@@ -105126,8 +105126,8 @@ ArticulationBody:
   m_SwingZ: 0
   m_Twist: 1
   m_XDrive:
-    lowerLimit: -45
-    upperLimit: 45
+    lowerLimit: -89.95438
+    upperLimit: 0
     stiffness: 30000
     damping: 220
     forceLimit: 180
@@ -105230,8 +105230,8 @@ MonoBehaviour:
     PrimaryScale: -1
     SecondaryScale: 0
     OffsetDegrees: 0
-    LowerLimitDegrees: -45
-    UpperLimitDegrees: 45
+    LowerLimitDegrees: -89.95438
+    UpperLimitDegrees: 0
     Enabled: 1
     UseAbsoluteDelta: 0
     DeadZoneDegrees: 0.5
@@ -105470,8 +105470,8 @@ MonoBehaviour:
     PrimaryScale: -1
     SecondaryScale: 0
     OffsetDegrees: 0
-    LowerLimitDegrees: -45
-    UpperLimitDegrees: 45
+    LowerLimitDegrees: -89.95438
+    UpperLimitDegrees: 0
     Enabled: 1
     UseAbsoluteDelta: 0
     DeadZoneDegrees: 0.5

@@ -1,0 +1,149 @@
+{
+  "status": "pass",
+  "scene_source": "official",
+  "backup_sha256": "8aee0862f680007493386d641433f5f351951893de066e6fba3fadc7e766a3e8",
+  "before": {
+    "scene_source": "official",
+    "scene_absolute_path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
+    "scene_sha256": "8aee0862f680007493386d641433f5f351951893de066e6fba3fadc7e766a3e8",
+    "full": {
+      "status": "fail",
+      "max_orientation_error_deg": 30.00000544710333,
+      "tolerance_deg": 0.05
+    },
+    "unity_pose_alignment_status": "fail",
+    "hands": [
+      {
+        "mapper_file_id": "9045591431065197066",
+        "full": {
+          "status": "fail",
+          "within_drives_and_mapper_limits": false,
+          "max_orientation_error_deg": 30.00000544710333,
+          "angle_tolerance_deg": 0.05,
+          "per_joint_deg": {
+            "Thumb_J1": 30.000000214862656,
+            "Thumb_J2": 30.00000021486263,
+            "Thumb_J3": 30.00000544710333,
+            "Index_Finger_J1": 5.663293681020318E-06,
+            "Index_Finger_J2": 5.663293681020318E-06,
+            "Middle_Finger_J1": 3.1945284701301985E-06,
+            "Middle_Finger_J2": 2.9575586669421963E-06,
+            "Ring_Finger_J1": 4.00455336570039E-06,
+            "Ring_Finger_J2": 3.818191820832846E-06,
+            "Little_Finger_J1": 0.0,
+            "Little_Finger_J2": 0.0
+          },
+          "shared_range_max_orientation_error_deg": 8.537736462515945E-06,
+          "clamped_unity_joints": [
+            {
+              "joint": "Thumb_J1",
+              "requested_unity_deg": -75.0,
+              "applied_unity_deg": -45.0,
+              "difference_deg": 30.0,
+              "unity_range_deg": [
+                -45.0,
+                45.0
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "mapper_file_id": "9045591431793475503",
+        "full": {
+          "status": "fail",
+          "within_drives_and_mapper_limits": false,
+          "max_orientation_error_deg": 30.00000544710333,
+          "angle_tolerance_deg": 0.05,
+          "per_joint_deg": {
+            "Thumb_J1": 30.000000214862656,
+            "Thumb_J2": 30.00000021486263,
+            "Thumb_J3": 30.00000544710333,
+            "Index_Finger_J1": 5.663293681020318E-06,
+            "Index_Finger_J2": 5.663293681020318E-06,
+            "Middle_Finger_J1": 3.1945284701301985E-06,
+            "Middle_Finger_J2": 2.9575586669421963E-06,
+            "Ring_Finger_J1": 4.00455336570039E-06,
+            "Ring_Finger_J2": 3.818191820832846E-06,
+            "Little_Finger_J1": 0.0,
+            "Little_Finger_J2": 0.0
+          },
+          "shared_range_max_orientation_error_deg": 8.537736462515945E-06,
+          "clamped_unity_joints": [
+            {
+              "joint": "Thumb_J1",
+              "requested_unity_deg": -75.0,
+              "applied_unity_deg": -45.0,
+              "difference_deg": 30.0,
+              "unity_range_deg": [
+                -45.0,
+                45.0
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "after": {
+    "scene_source": "official",
+    "scene_absolute_path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
+    "scene_sha256": "7c35c5365ba89a2f51fbc45ab3d4e568ce8d98dc70668c78ce47f51ab5445580",
+    "full": {
+      "status": "pass",
+      "max_orientation_error_deg": 8.45192788808014E-06,
+      "tolerance_deg": 0.05
+    },
+    "unity_pose_alignment_status": "pass",
+    "hands": [
+      {
+        "mapper_file_id": "9045591431065197066",
+        "full": {
+          "status": "pass",
+          "within_drives_and_mapper_limits": true,
+          "max_orientation_error_deg": 8.45192788808014E-06,
+          "angle_tolerance_deg": 0.05,
+          "per_joint_deg": {
+            "Thumb_J1": 0.0,
+            "Thumb_J2": 0.0,
+            "Thumb_J3": 8.45192788808014E-06,
+            "Index_Finger_J1": 5.663293681020318E-06,
+            "Index_Finger_J2": 5.663293681020318E-06,
+            "Middle_Finger_J1": 3.1945284701301985E-06,
+            "Middle_Finger_J2": 2.9575586669421963E-06,
+            "Ring_Finger_J1": 4.00455336570039E-06,
+            "Ring_Finger_J2": 3.818191820832846E-06,
+            "Little_Finger_J1": 0.0,
+            "Little_Finger_J2": 0.0
+          },
+          "shared_range_max_orientation_error_deg": 8.45192788808014E-06,
+          "clamped_unity_joints": []
+        }
+      },
+      {
+        "mapper_file_id": "9045591431793475503",
+        "full": {
+          "status": "pass",
+          "within_drives_and_mapper_limits": true,
+          "max_orientation_error_deg": 8.45192788808014E-06,
+          "angle_tolerance_deg": 0.05,
+          "per_joint_deg": {
+            "Thumb_J1": 0.0,
+            "Thumb_J2": 0.0,
+            "Thumb_J3": 8.45192788808014E-06,
+            "Index_Finger_J1": 5.663293681020318E-06,
+            "Index_Finger_J2": 5.663293681020318E-06,
+            "Middle_Finger_J1": 3.1945284701301985E-06,
+            "Middle_Finger_J2": 2.9575586669421963E-06,
+            "Ring_Finger_J1": 4.00455336570039E-06,
+            "Ring_Finger_J2": 3.818191820832846E-06,
+            "Little_Finger_J1": 0.0,
+            "Little_Finger_J2": 0.0
+          },
+          "shared_range_max_orientation_error_deg": 8.45192788808014E-06,
+          "clamped_unity_joints": []
+        }
+      }
+    ]
+  }
+}

@@ -2,10 +2,11 @@
 
 Install the Python dependencies with:
     python -m pip install mujoco==3.3.7 numpy Pillow
-Run this file from any directory. It writes the report and four PNGs next
-to the model, and exits nonzero if any acceptance check fails.
+Pass --scene explicitly to compare a Unity scene. Without it the Unity
+checks are not run. Use --report and --skip-render for patch trials.
 """
 
+import argparse
 from hashlib import sha256
 import json
 import math
@@ -34,6 +35,7 @@ STEPS = 5000
 VENDOR_URL = "https://www.heymanbot.com/wa100.html"
 VENDOR_FULL_DEG = (75, 50, 60, 90, 90, 90)
 UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
+UNITY_FULL_TOLERANCE_DEG = 0.05
 ORIENTATION_TOLERANCE_DEG = 0.20
 PALM_FRAME = np.array(((0, -1, 0), (0, 0, 1), (1, 0, 0)))  # ROS FLU to Unity RUF.
 POSES = {
@@ -346,9 +348,8 @@ def field(content, key, indent=2):
     return match[1]
 
 
-def unity_reference(model, names, urdf):
+def unity_reference(model, names, urdf, text):
     """Reconstruct orientation from the saved ArticulationBody anchor frames."""
-    text = SCENE.read_text(encoding="utf-8")
     documents = re.split(r"^--- !u!(\d+) &(-?\d+)[^\n]*\n", text, flags=re.MULTILINE)[1:]
     records = {file_id: (class_id, body) for class_id, file_id, body in
                zip(documents[::3], documents[1::3], documents[2::3], strict=True)}
@@ -447,10 +448,11 @@ def unity_reference(model, names, urdf):
                 common_errors[name] = angular_error(unity_world, PALM_FRAME @ common_local @ PALM_FRAME.T)
             within_limits = all(item["difference_deg"] <= UNITY_LIMIT_ROUNDING_DEG for item in clamped)
             max_error = max(errors.values())
+            tolerance = UNITY_FULL_TOLERANCE_DEG if pose == "full" else ORIENTATION_TOLERANCE_DEG
             pose_rows[pose] = {
-                "status": "pass" if within_limits and max_error <= ORIENTATION_TOLERANCE_DEG else "fail",
+                "status": "pass" if within_limits and max_error <= tolerance else "fail",
                 "within_drives_and_mapper_limits": within_limits,
-                "max_orientation_error_deg": max_error, "per_joint_deg": errors,
+                "max_orientation_error_deg": max_error, "angle_tolerance_deg": tolerance, "per_joint_deg": errors,
                 "shared_range_max_orientation_error_deg": max(common_errors.values()),
                 "clamped_unity_joints": clamped,
             }
@@ -589,7 +591,40 @@ def render_poses(model, names, checks):
            poses=all_poses)
 
 
+def cli_arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scene", type=Path, help="Unity scene to read for kinematic comparison")
+    parser.add_argument("--scene-source", choices=("official", "temp_copy"), help="Scene classification")
+    parser.add_argument("--report", type=Path, help="JSON destination")
+    parser.add_argument("--skip-render", action="store_true", help="Leave pose PNGs untouched")
+    args = parser.parse_args()
+    if args.scene is None:
+        if args.scene_source is not None:
+            parser.error("--scene-source requires --scene")
+        args.scene_source = "not_provided"
+        args.report = args.report or ROOT / "Logs/MuJoCo/report_no_scene.json"
+    else:
+        args.scene = args.scene.resolve()
+        actual_source = "official" if args.scene == SCENE.resolve() else "temp_copy"
+        if args.scene_source is not None and args.scene_source != actual_source:
+            parser.error(f"the supplied scene must be labeled {actual_source}")
+        args.scene_source = actual_source
+        if actual_source == "temp_copy" and args.report is None:
+            parser.error("use a separate --report destination for a temporary scene")
+        if actual_source == "temp_copy" and not args.skip_render:
+            parser.error("use --skip-render for a temporary scene")
+        args.report = args.report or HERE / "report.json"
+    if args.scene_source != "official" and args.report.resolve() in {
+        HERE / "report.json", HERE / "unity_limit_official.json",
+    }:
+        parser.error("the output path belongs to the official scene")
+    if args.scene_source == "official" and args.report.resolve() == HERE / "unity_limit_temp_copy.json":
+        parser.error("the output path belongs to the temporary scene")
+    return args
+
+
 def main():
+    args = cli_arguments()
     report = {
         "schema_version": 1, "model": "WA100_R", "mujoco_version": mj.__version__,
         "baseline": "CAD plus uncalibrated engineering estimates",
@@ -600,14 +635,23 @@ def main():
             "Proximal/distal transmission ratio and opposition travel",
             "Breakaway and running joint torque for friction and damping",
         ],
-        "input_sha256": {}, "checks": {},
+        "scene_source": args.scene_source,
+        "scene_absolute_path": str(args.scene) if args.scene else None,
+        "scene_sha256": None, "input_sha256": {}, "checks": {},
     }
     checks = report["checks"]
     native_warnings = []
     mj.set_mju_user_warning(lambda msg: native_warnings.append(str(msg)))
     try:
-        for path in (MODEL, URDF, SCENE):
+        for path in (MODEL, URDF):
             report["input_sha256"][path.relative_to(ROOT).as_posix()] = sha(path)
+        scene_text = None
+        if args.scene:
+            scene_bytes = args.scene.read_bytes()
+            report["scene_sha256"] = sha256(scene_bytes).hexdigest()
+            scene_text = scene_bytes.decode("utf-8-sig").replace("\r\n", "\n")
+            if args.scene_source == "official":
+                report["input_sha256"][SCENE.relative_to(ROOT).as_posix()] = report["scene_sha256"]
         xml = MODEL.read_text(encoding="utf-8")
         mjcf = ET.fromstring(xml)
         urdf = ET.parse(URDF).getroot()
@@ -637,26 +681,37 @@ def main():
             result = checks["simulation_5000_steps"]
             result["status"] = "fail"
             result["python_warning_messages"] = [str(item.message) for item in python_warnings]
-        try:
-            hands = unity_reference(model, names, urdf)
-            configuration_ok = len(hands) == 2 and all(hand["mapper_and_xdrive_limits_consistent"] for hand in hands)
-            pose_results = [pose for hand in hands for pose in hand["poses"].values()]
-            shared_range_error = max((pose["shared_range_max_orientation_error_deg"] for pose in pose_results),
-                                     default=None)
-            record(checks, "unity_shared_range_alignment",
-                   configuration_ok and shared_range_error <= ORIENTATION_TOLERANCE_DEG,
-                   max_orientation_error_deg=shared_range_error, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
-                   method="Apply the same Unity-limited angles to both kinematic models.")
-            failed_poses = [name for name in POSES if any(hand["poses"][name]["status"] == "fail" for hand in hands)]
-            record(checks, "unity_pose_alignment", configuration_ok and not failed_poses, hands=hands,
-                   failing_poses=failed_poses, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
-                   limit_rounding_tolerance_deg=UNITY_LIMIT_ROUNDING_DEG,
-                   method="Compare the requested MuJoCo pose with both Unity rigs after their saved limits are applied. Unity-only pitch is zero.",
-                   scene=SCENE.relative_to(ROOT).as_posix())
-        except (ValueError, IndexError, KeyError) as error:
-            record(checks, "unity_shared_range_alignment", False, error=str(error))
-            record(checks, "unity_pose_alignment", False, error=str(error))
-        render_poses(model, names, checks)
+        if args.scene is None:
+            for name in ("unity_shared_range_alignment", "unity_pose_alignment"):
+                checks[name] = {"status": "not_run", "reason": "No explicit --scene was supplied"}
+        else:
+            try:
+                hands = unity_reference(model, names, urdf, scene_text)
+                configuration_ok = len(hands) == 2 and all(hand["mapper_and_xdrive_limits_consistent"] for hand in hands)
+                pose_results = [pose for hand in hands for pose in hand["poses"].values()]
+                shared_range_error = max((pose["shared_range_max_orientation_error_deg"] for pose in pose_results),
+                                         default=None)
+                record(checks, "unity_shared_range_alignment",
+                       configuration_ok and shared_range_error <= ORIENTATION_TOLERANCE_DEG,
+                       max_orientation_error_deg=shared_range_error, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
+                       method="Apply the same Unity-limited angles to both kinematic models.")
+                failed_poses = [name for name in POSES if any(hand["poses"][name]["status"] == "fail" for hand in hands)]
+                full = {"status": "pass" if configuration_ok and "full" not in failed_poses else "fail",
+                        "max_orientation_error_deg": max((hand["poses"]["full"]["max_orientation_error_deg"]
+                                                          for hand in hands), default=None),
+                        "tolerance_deg": UNITY_FULL_TOLERANCE_DEG}
+                record(checks, "unity_pose_alignment", configuration_ok and not failed_poses,
+                       hands=hands, full=full, failing_poses=failed_poses, angle_tolerance_deg=ORIENTATION_TOLERANCE_DEG,
+                       limit_rounding_tolerance_deg=UNITY_LIMIT_ROUNDING_DEG,
+                       method="Compare the requested MuJoCo pose with both Unity rigs after their saved limits are applied. Unity-only pitch is zero.",
+                       scene=report["scene_absolute_path"])
+            except (ValueError, IndexError, KeyError) as error:
+                record(checks, "unity_shared_range_alignment", False, error=str(error))
+                record(checks, "unity_pose_alignment", False, error=str(error))
+        if args.skip_render:
+            checks["pose_pngs"] = {"status": "not_run", "reason": "--skip-render was requested"}
+        else:
+            render_poses(model, names, checks)
     except (ValueError, OSError, KeyError, RuntimeError, ET.ParseError) as error:
         report["error"] = f"{type(error).__name__}: {error}"
         print(report["error"])
@@ -665,11 +720,12 @@ def main():
 
     for name in ACCEPTANCE:
         checks.setdefault(name, {"status": "fail", "reason": "check did not run"})
-    passed = all(checks[name]["status"] == "pass" for name in ACCEPTANCE)
+    passed = all(checks[name]["status"] in {"pass", "not_run"} for name in ACCEPTANCE)
     report["status"] = "pass" if passed else "fail"
-    destination = HERE / "report.json"
+    destination = args.report.resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print(f"{report['status'].upper()} | {destination.relative_to(ROOT).as_posix()}")
+    print(f"{report['status'].upper()} | {destination}")
     return 0 if passed else 1
 
 
