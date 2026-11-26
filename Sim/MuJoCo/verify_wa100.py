@@ -31,7 +31,6 @@ FOLLOW = {"Thumb_J3": "Thumb_J2", **{f"{finger}_Finger_J2": f"{finger}_Finger_J1
 REVERSED = {"Thumb_J1", "Thumb_J3"}
 MASS_BOUNDS = (1.15, 1.30)
 STEPS = 5000
-MAX_HINGE_ANGLE = math.pi / 2
 VENDOR_URL = "https://www.heymanbot.com/wa100.html"
 VENDOR_FULL_DEG = (75, 50, 60, 90, 90, 90)
 UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
@@ -111,8 +110,8 @@ def pose_angles(model, names, degrees):
     by_name = dict(zip(ACTUATED, np.deg2rad(degrees), strict=True))
     by_name.update({dependent: by_name[driver] for dependent, driver in FOLLOW.items()})
     angles = np.zeros(model.nq)
-    for name, address in zip(names, model.jnt_qposadr, strict=True):
-        angles[address] = by_name[name]
+    for name, address, (low, high) in zip(names, model.jnt_qposadr, model.jnt_range, strict=True):
+        angles[address] = np.clip(by_name[name], low, high)
     return angles
 
 
@@ -198,35 +197,48 @@ def check_mass(model, urdf, metadata, checks):
            complete and all(row["status"] == "pass" for row in entries), bodies=entries)
 
 
-def check_joints(model, names, urdf, metadata, checks):
+def check_joints(model, names, urdf, mjcf, metadata, checks):
     print(f"nq / nv / nu: {model.nq} / {model.nv} / {model.nu}, "
           f"actuators: {model.nu}, joints: {model.njnt}, equality constraints: {model.neq}")
     actuator_joints = [names[j] if kind == mj.mjtTrn.mjTRN_JOINT else None
                        for kind, (j, _) in zip(model.actuator_trntype, model.actuator_trnid, strict=True)]
     number_check = (model.nq, model.nv, model.nu, model.njnt, model.neq) == (11, 11, 6, 11, 5)
-    source_names = {j.attrib["name"] for j in urdf.findall("joint")}
+    source_joints = {j.attrib["name"]: j for j in urdf.findall("joint")}
     record(checks, "actuator_and_joint_counts",
-           number_check and set(names) == source_names and actuator_joints == list(ACTUATED),
+           number_check and set(names) == set(source_joints) and actuator_joints == list(ACTUATED),
            nq=model.nq, nv=model.nv, nu=model.nu, joints=model.njnt, equality_count=model.neq,
            actuator_joints=actuator_joints)
 
     ranges, loss_values = [], []
+    declared = {joint.attrib["name"]: joint for joint in mjcf.findall("./worldbody//joint")}
+    defaults_have_range = bool(mjcf.findall(".//default/joint[@range]"))
     for i, name in enumerate(names):
         low, high = map(float, model.jnt_range[i])
         hinge = model.jnt_type[i] == mj.mjtJoint.mjJNT_HINGE
-        valid = (hinge and bool(model.jnt_limited[i]) and 0 <= low < high <= MAX_HINGE_ANGLE and
-                 abs(low) < 1e-12 and abs(high - MAX_HINGE_ANGLE) < 1e-12)
+        source = source_joints[name]
+        source_limits = source.find("limit").attrib
+        urdf_range = [float(source_limits[bound]) for bound in ("lower", "upper")]
+        sign = -1 if name in REVERSED else 1
+        expected = sorted(sign * value for value in urdf_range)
+        source_axis = number_vector(source.find("axis").attrib["xyz"])
+        explicit = declared[name].get("range", "").split()
+        valid = (hinge and bool(model.jnt_limited[i]) and explicit == ["0", "1.57"] and
+                 [low, high] == expected and np.array_equal(model.jnt_axis[i], sign * source_axis))
         damping = float(model.dof_damping[model.jnt_dofadr[i]])
         friction = float(model.dof_frictionloss[model.jnt_dofadr[i]])
         loss_ok = math.isfinite(damping) and math.isfinite(friction) and damping > 0 and friction > 0
-        ranges.append({"joint": name, "range_rad": [low, high], "range_deg": [math.degrees(low), math.degrees(high)],
+        ranges.append({"joint": name, "urdf_range_rad": urdf_range, "urdf_axis": source_axis.tolist(),
+                       "urdf_to_mjcf_sign": sign, "mjcf_axis": model.jnt_axis[i].tolist(),
+                       "explicit_range": " ".join(explicit), "range_rad": [low, high],
+                       "range_deg": [math.degrees(low), math.degrees(high)],
                        "status": "pass" if valid else "fail"})
         loss_values.append({"joint": name, "damping_Nm_s_per_rad": damping, "frictionloss_Nm": friction,
                             "status": "pass" if loss_ok else "fail"})
         print(f"{name:18} [{low:.8f}, {high:.8f}] rad  damping={damping:.6g}  frictionloss={friction:.6g}")
 
-    record(checks, "hinge_ranges", len(ranges) == 11 and all(row["status"] == "pass" for row in ranges),
-           source=metadata.get("joint_limit_source"), joints=ranges)
+    record(checks, "hinge_ranges", not defaults_have_range and len(ranges) == 11 and
+           all(row["status"] == "pass" for row in ranges),
+           source=metadata.get("joint_limit_source"), default_joint_has_range=defaults_have_range, joints=ranges)
     record(checks, "damping_and_frictionloss",
            bool(metadata.get("joint_loss_source")) and len(loss_values) == 11 and
            all(row["status"] == "pass" for row in loss_values),
@@ -458,7 +470,9 @@ def simulation(model, names, checks, native_warnings):
     driven_names = [names[i] for i, _ in model.actuator_trnid]
     driven_addresses = [addresses[name] for name in driven_names]
     order = [ACTUATED.index(name) for name in driven_names]
-    targets = [np.deg2rad(POSES[key])[order] for key in ("open", "half", "full", "grasp", "open")]
+    low, high = model.actuator_ctrlrange.T
+    targets = [np.clip(np.deg2rad(POSES[key])[order], low, high)
+               for key in ("open", "half", "full", "grasp", "open")]
     phase_length = STEPS // len(targets)
     coupling_error = limit_error = max_speed = 0.0
     warning_max = np.zeros_like(data.warning.number)
@@ -612,7 +626,7 @@ def main():
         record(checks, "model_load", not messages, mesh_count=model.nmesh, warning_messages=messages)
         names = [model.joint(i).name for i in range(model.njnt)]
         metadata = {node.attrib["name"]: node.attrib["data"] for node in mjcf.findall("./custom/text")}
-        check_joints(model, names, urdf, metadata, checks)
+        check_joints(model, names, urdf, mjcf, metadata, checks)
         check_mass(model, urdf, metadata, checks)
         check_closure(model, names, urdf, checks)
         check_keyframes(model, names, urdf, checks)

@@ -6,9 +6,9 @@
   <default>
     <!-- STL geoms use convex hulls for external contact. The hand's own geoms do not collide with each other. -->
     <geom type="mesh" contype="1" conaffinity="2" />
-    <joint range="0 1.5707963267948966" solreflimit="0.004 1" solimplimit="0.98 0.995 0.005" />
+    <joint solreflimit="0.004 1" solimplimit="0.98 0.995 0.005" />
     <!-- Numerical position-servo gains and force caps for A1, pending hardware identification. -->
-    <position kp="1.25" kv="0.028" forcerange="-0.5 0.5" ctrlrange="0 1.5707963267948966" />
+    <position kp="1.25" kv="0.028" forcerange="-0.5 0.5" ctrlrange="0 1.57" />
   </default>
   <visual>
     <global offwidth="760" offheight="780" />
@@ -48,7 +48,7 @@
     <text name="mass_source_Little_Finger_L2" data="CAD|Assets/WA100_R_URDF.urdf#Little_Finger_L2" />
     <text name="joint_loss_source" data="Engineering estimate from child-body CAD: damping = hinge inertia / 0.10 s; frictionloss = 1% of characteristic gravity torque. Hardware values pending." />
     <text name="coupling_source" data="https://www.heymanbot.com/wa100.html | six-control web demo sends equal angles to both flexion joints of each finger. Hardware linkage ratios pending." />
-    <text name="joint_limit_source" data="https://www.heymanbot.com/wa100.html | manufacturer single-direction 0 to 90 degree range." />
+    <text name="joint_limit_source" data="Assets/WA100_R_URDF.urdf | literal joint limits and signed conversion documented in limit_source.md." />
   </custom>
   <worldbody>
     <camera name="oblique" pos="0.23 -0.3 0.32" xyaxes="0.783497679089534 0.621394711002044 0 -0.34298329536973 0.432457198509659 0.833872430623832" fovy="37" />
@@ -58,58 +58,58 @@
       <geom name="base_link_mesh" mesh="base_link" material="palm" />
       <body name="Thumb_L1" pos="0.031 -0.0134 0.05325" quat="0.7071054825112363 0 0 0.7071080798594735">
         <inertial pos="8.09417308633726E-05 -0.00426603670997565 0.00563801941830797" mass="0.0191042422837553" fullinertia="1.70524571128316E-06 1.61783660609275E-06 6.1652308218827E-07 -5.62224248175123E-09 1.54818204246149E-08 -2.31896055447415E-09" />
-        <!-- Thumb_J1: q_URDF = -qpos. Same pivot, zero pose and physical axis line. -->
-        <joint name="Thumb_J1" type="hinge" axis="0 0 -1" damping="9.643276724e-06" frictionloss="7.996529997e-06" />
+        <!-- Thumb_J1 URDF: axis +Z, range [-1.57, 0]. Reversing the axis and q gives the equivalent [0, 1.57]. -->
+        <joint name="Thumb_J1" type="hinge" axis="0 0 -1" range="0 1.57" damping="9.643276724e-06" frictionloss="7.996529997e-06" />
         <geom name="Thumb_L1_mesh" mesh="Thumb_L1" material="thumb" />
         <body name="Thumb_L2" pos="-0.00665 -0.015 0.007" quat="0.7071054825112363 0 -0.7071080798594735 0">
           <inertial pos="0.000517096369608519 -0.0192624513937582 -0.00665717830884877" mass="0.0115935506375476" fullinertia="1.59612476757783E-06 7.1769464057777E-07 1.6786457765457E-06 1.69541930225473E-07 -1.84952010330859E-10 7.26782423928891E-10" />
-          <joint name="Thumb_J2" type="hinge" axis="0 0 1" damping="5.983440367e-05" frictionloss="2.191560457e-05" />
+          <joint name="Thumb_J2" type="hinge" axis="0 0 1" range="0 1.57" damping="5.983440367e-05" frictionloss="2.191560457e-05" />
           <geom name="Thumb_L2_mesh" mesh="Thumb_L2" material="thumb" />
           <body name="Thumb_L3" pos="0 -0.03 0" quat="1 0 0 0">
             <inertial pos="-0.000542244287510325 -0.0193722744372028 -0.00665842919040342" mass="0.0111103513362537" fullinertia="1.32285983046665E-06 4.8108243556725E-07 1.27396044738491E-06 1.1773825464965E-08 -6.54011632075309E-11 7.34392528747794E-10" />
-            <!-- Thumb_J3: q_URDF = -qpos. Same pivot, zero pose and physical axis line. -->
-            <joint name="Thumb_J3" type="hinge" axis="0 0 1" damping="5.4467756e-05" frictionloss="2.112260497e-05" />
+            <!-- Thumb_J3 URDF: axis -Z, range [-1.57, 0]. Reversing the axis and q gives the equivalent [0, 1.57]. -->
+            <joint name="Thumb_J3" type="hinge" axis="0 0 1" range="0 1.57" damping="5.4467756e-05" frictionloss="2.112260497e-05" />
             <geom name="Thumb_L3_mesh" mesh="Thumb_L3" material="thumb" />
           </body>
         </body>
       </body>
       <body name="Index_Finger_L1" pos="0.040269 0.0013 0.12364" quat="0.5129250651682272 0.4867299466024442 -0.4867317344646516 -0.5129269492506545">
         <inertial pos="0.000517097516793092 0.0192624493682456 0.00665717697108986" mass="0.0115935489527692" fullinertia="1.59612444126235E-06 7.17694560393899E-07 1.67864549346862E-06 -1.69542053996159E-07 1.8489125268323E-10 7.26820700466964E-10" />
-        <joint name="Index_Finger_J1" type="hinge" axis="0 0 -1" damping="5.983438567e-05" frictionloss="2.191559911e-05" />
+        <joint name="Index_Finger_J1" type="hinge" axis="0 0 -1" range="0 1.57" damping="5.983438567e-05" frictionloss="2.191559911e-05" />
         <geom name="Index_Finger_L1_mesh" mesh="Index_Finger_L1" material="fingers" group="2" />
         <body name="Index_Finger_L2" pos="0 0.0300000000000001 0" quat="1 0 0 0">
           <inertial pos="0.0009644974481041 0.0266482283542968 0.00665642014792638" mass="0.0167948821490491" fullinertia="1.48922317181085E-06 8.21095291411919E-07 1.51340979787328E-06 -1.30637250163324E-07 2.47920966079985E-11 4.81328506752862E-11" />
-          <joint name="Index_Finger_J2" type="hinge" axis="0 0 -1" damping="0.0001345555065" frictionloss="4.393378115e-05" />
+          <joint name="Index_Finger_J2" type="hinge" axis="0 0 -1" range="0 1.57" damping="0.0001345555065" frictionloss="4.393378115e-05" />
           <geom name="Index_Finger_L2_mesh" mesh="Index_Finger_L2" material="fingers" group="2" />
         </body>
       </body>
       <body name="Middle_Finger_L1" pos="0.01765 0 0.129" quat="0.4999981633974483 0.4999999999966269 -0.5000018366025516 -0.4999999999966269">
         <inertial pos="0.000517097085666789 0.0192624510985676 0.00665717791882567" mass="0.0115935518048379" fullinertia="1.59612480244838E-06 7.17694720949856E-07 1.67864585488896E-06 -1.69541907722104E-07 1.84985773255188E-10 7.26768725748206E-10" />
-        <joint name="Middle_Finger_J1" type="hinge" axis="0 0 -1" damping="5.983440755e-05" frictionloss="2.191560646e-05" />
+        <joint name="Middle_Finger_J1" type="hinge" axis="0 0 -1" range="0 1.57" damping="5.983440755e-05" frictionloss="2.191560646e-05" />
         <geom name="Middle_Finger_L1_mesh" mesh="Middle_Finger_L1" material="fingers" group="2" />
         <body name="Middle_Finger_L2" pos="0 0.03 0" quat="1 0 0 0">
           <inertial pos="0.000964546583147548 0.0266484021070519 0.00665646340130591" mass="0.0167951410539712" fullinertia="1.48923543417843E-06 8.21099046910428E-07 1.5134224603646E-06 -1.30641828547921E-07 2.36115696417267E-11 4.69606862001018E-11" />
-          <joint name="Middle_Finger_J2" type="hinge" axis="0 0 -1" damping="0.0001345590453" frictionloss="4.393474743e-05" />
+          <joint name="Middle_Finger_J2" type="hinge" axis="0 0 -1" range="0 1.57" damping="0.0001345590453" frictionloss="4.393474743e-05" />
           <geom name="Middle_Finger_L2_mesh" mesh="Middle_Finger_L2" material="fingers" group="2" />
         </body>
       </body>
       <body name="Ring_Finger_L1" pos="-0.0049871 0 0.12433" quat="0.4867280625201936 0.5129268530236907 -0.5129287371126852 -0.4867298503754804">
         <inertial pos="0.000517096948895168 0.0192624526159974 0.0066571786279168" mass="0.0115935550235304" fullinertia="1.5961252481253E-06 7.17694912575149E-07 1.67864632339103E-06 -1.69541693536682E-07 1.85081177648089E-10 7.26691978355923E-10" />
-        <joint name="Ring_Finger_J1" type="hinge" axis="0 0 -1" damping="5.983443095e-05" frictionloss="2.191561426e-05" />
+        <joint name="Ring_Finger_J1" type="hinge" axis="0 0 -1" range="0 1.57" damping="5.983443095e-05" frictionloss="2.191561426e-05" />
         <geom name="Ring_Finger_L1_mesh" mesh="Ring_Finger_L1" material="fingers" group="2" />
         <body name="Ring_Finger_L2" pos="0 0.03 0" quat="1 0 0 0">
           <inertial pos="0.000964593750226559 0.0266486222500418 0.00665649641863043" mass="0.016795411394528" fullinertia="1.48924715159156E-06 8.21102565283494E-07 1.51343502852151E-06 -1.30647565252465E-07 2.24186033412322E-11 4.68951897979589E-11" />
-          <joint name="Ring_Finger_J2" type="hinge" axis="0 0 -1" damping="0.0001345630792" frictionloss="4.393581991e-05" />
+          <joint name="Ring_Finger_J2" type="hinge" axis="0 0 -1" range="0 1.57" damping="0.0001345630792" frictionloss="4.393581991e-05" />
           <geom name="Ring_Finger_L2_mesh" mesh="Ring_Finger_L2" material="fingers" group="2" />
         </body>
       </body>
       <body name="Little_Finger_L1" pos="-0.0274211741706633 0 0.114533922066373" quat="0.4777144171082583 0.5213338044735977 -0.5213338044735994 -0.47771441710826">
         <inertial pos="0.000517091154256472 0.0192624597064403 0.00665718128547047" mass="0.0115935489456856" fullinertia="1.59612468239247E-06 7.17694458533823E-07 1.67864530413587E-06 -1.69542112558014E-07 1.84894330472034E-10 7.26891086913979E-10" />
-        <joint name="Little_Finger_J1" type="hinge" axis="0 0 -1" damping="5.983442916e-05" frictionloss="2.191561066e-05" />
+        <joint name="Little_Finger_J1" type="hinge" axis="0 0 -1" range="0 1.57" damping="5.983442916e-05" frictionloss="2.191561066e-05" />
         <geom name="Little_Finger_L1_mesh" mesh="Little_Finger_L1" material="fingers" group="2" />
         <body name="Little_Finger_L2" pos="0 0.03 0" quat="1 0 0 0">
           <inertial pos="0.000964644101322726 0.0266487970295876 0.0066564787504365" mass="0.0167956479157241" fullinertia="1.48925701870429E-06 8.21109283398688E-07 1.51344314009625E-06 -1.30652014737848E-07 2.37587106794787E-11 4.82180847282995E-11" />
-          <joint name="Little_Finger_J2" type="hinge" axis="0 0 -1" damping="0.000134566423" frictionloss="4.393672942e-05" />
+          <joint name="Little_Finger_J2" type="hinge" axis="0 0 -1" range="0 1.57" damping="0.000134566423" frictionloss="4.393672942e-05" />
           <geom name="Little_Finger_L2_mesh" mesh="Little_Finger_L2" material="fingers" group="2" />
         </body>
       </body>
@@ -134,7 +134,7 @@
     <!-- full is the website's Grasp preset. grasp remains the task's 60-degree preset. -->
     <key name="open" qpos="0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 0 0 0" />
     <key name="half" qpos="0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483" ctrl="0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483 0.7853981633974483" />
-    <key name="full" qpos="1.3089969389957472 0.8726646259971648 0.8726646259971648 1.0471975511965976 1.0471975511965976 1.5707963267948966 1.5707963267948966 1.5707963267948966 1.5707963267948966 1.5707963267948966 1.5707963267948966" ctrl="1.3089969389957472 0.8726646259971648 1.0471975511965976 1.5707963267948966 1.5707963267948966 1.5707963267948966" />
+    <key name="full" qpos="1.3089969389957472 0.8726646259971648 0.8726646259971648 1.0471975511965976 1.0471975511965976 1.57 1.57 1.57 1.57 1.57 1.57" ctrl="1.3089969389957472 0.8726646259971648 1.0471975511965976 1.5707963267948966 1.5707963267948966 1.5707963267948966" />
     <key name="grasp" qpos="0.7853981633974483 0.8726646259971648 0.8726646259971648 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976" ctrl="0.7853981633974483 0.8726646259971648 1.0471975511965976 1.0471975511965976 1.0471975511965976 1.0471975511965976" />
   </keyframe>
 </mujoco>
