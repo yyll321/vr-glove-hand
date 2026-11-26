@@ -1,0 +1,1314 @@
+{
+  "schema_version": 1,
+  "model": "WA100_R",
+  "mujoco_version": "3.3.7",
+  "baseline": "CAD plus uncalibrated engineering estimates",
+  "scope": "Fixed wrist, air, no load; STL convex hulls for external contacts, no hand self-contact.",
+  "pending_hardware_data": [
+    "Assembled right-hand net weight and hardware revision",
+    "Per-link mass properties for hardware missing from the CAD model",
+    "Proximal/distal transmission ratio and opposition travel",
+    "Breakaway and running joint torque for friction and damping"
+  ],
+  "input_sha256": {
+    "Sim/MuJoCo/wa100.xml": "e2d550028b5da97ea25040e9c9bb0895fa3cb7b5e3ca130bfae3df67d8a8a9b8",
+    "Assets/WA100_R_URDF.urdf": "7a85c1d75e58472623f402d6dfd4b0f229b3dacb1d62ba98abeb4fbb7e58d92d",
+    "Assets/Underwater/Scenes/UnderwaterRadarSurveyEditable.unity": "8aee0862f680007493386d641433f5f351951893de066e6fba3fadc7e766a3e8",
+    "Assets/meshes/base_link.STL": "2ded1ecd9f0cad8db62a6b64a2358a09e046c3c13d25a0579ec3b96c8df08b08",
+    "Assets/meshes/Thumb_L1.STL": "185ef8489cb73712be7c7d25187a29ef8e7a6c1c0b6cda4b984ad039c95112c3",
+    "Assets/meshes/Thumb_L2.STL": "d9be6646d4e4700007e6a98a1a5e6b20533e6f1a5fb653db07a4486e291b47b8",
+    "Assets/meshes/Thumb_L3.STL": "11f4a2010364943e1dfdcafffb3dd583f292de163dddace1632ea6f9ace82312",
+    "Assets/meshes/Index_Finger_L1.STL": "d1fe76af2c9e4043a3a574642f2358ddadbc49d4a54913d2c38545a2a795af75",
+    "Assets/meshes/Index_Finger_L2.STL": "268a7e2c6b001f62d70990f38fa75cfa6897c2b6463e9c8ac122a99af8631fa2",
+    "Assets/meshes/Middle_Finger_L1.STL": "369a50d871ab76a34d63ac5b097654d73c90d2a7da289a8201353cecbaff06d7",
+    "Assets/meshes/Middle_Finger_L2.STL": "17bf7814be9f1a312f5c677610b43e3d923bab7cec9ab0a598190c3909671338",
+    "Assets/meshes/Ring_Finger_L1.STL": "0fece3723ba3518234ed0b1239e106f199c5a5a07fd762941253f3dd7d6980fb",
+    "Assets/meshes/Ring_Finger_L2.STL": "dfeece8ba20efe581a04d8e543699d9e35bb9914e6755f93d407505c187a9f05",
+    "Assets/meshes/Little_Finger_L1.STL": "02c392f48586a036c1f451089a6e8a4afd02cdc71a8e33be8f5cff7399ab871b",
+    "Assets/meshes/Little_Finger_L2.STL": "851572a019dd659bc84713fc07c79bbdfd5352d82f65e12c4b75b7706a41873e"
+  },
+  "checks": {
+    "model_load": {
+      "status": "pass",
+      "mesh_count": 12,
+      "warning_messages": []
+    },
+    "actuator_and_joint_counts": {
+      "status": "pass",
+      "nq": 11,
+      "nv": 11,
+      "nu": 6,
+      "joints": 11,
+      "equality_count": 5,
+      "actuator_joints": [
+        "Thumb_J1",
+        "Thumb_J2",
+        "Index_Finger_J1",
+        "Middle_Finger_J1",
+        "Ring_Finger_J1",
+        "Little_Finger_J1"
+      ]
+    },
+    "hinge_ranges": {
+      "status": "pass",
+      "source": "Assets/Underwater/Scenes/UnderwaterRadarSurveyEditable.unity | keep the thumb opposition side of the Unity +/-45 degree yaw and the 1.57 rad flexion limits.",
+      "joints": [
+        {
+          "joint": "Thumb_J1",
+          "range_rad": [
+            0.0,
+            0.7853981633974483
+          ],
+          "range_deg": [
+            0.0,
+            45.0
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Thumb_J2",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Thumb_J3",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Index_Finger_J1",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Index_Finger_J2",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Middle_Finger_J1",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Middle_Finger_J2",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Ring_Finger_J1",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Ring_Finger_J2",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Little_Finger_J1",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        },
+        {
+          "joint": "Little_Finger_J2",
+          "range_rad": [
+            0.0,
+            1.57
+          ],
+          "range_deg": [
+            0.0,
+            89.95437383553924
+          ],
+          "status": "pass"
+        }
+      ]
+    },
+    "damping_and_frictionloss": {
+      "status": "pass",
+      "source": "Engineering estimate from child-body CAD: damping = hinge inertia / 0.10 s; frictionloss = 1% of characteristic gravity torque. Hardware values pending.",
+      "calibrated_on_hardware": false,
+      "joints": [
+        {
+          "joint": "Thumb_J1",
+          "damping_Nm_s_per_rad": 9.643276724e-06,
+          "frictionloss_Nm": 7.996529997e-06,
+          "status": "pass"
+        },
+        {
+          "joint": "Thumb_J2",
+          "damping_Nm_s_per_rad": 5.983440367e-05,
+          "frictionloss_Nm": 2.191560457e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Thumb_J3",
+          "damping_Nm_s_per_rad": 5.4467756e-05,
+          "frictionloss_Nm": 2.112260497e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Index_Finger_J1",
+          "damping_Nm_s_per_rad": 5.983438567e-05,
+          "frictionloss_Nm": 2.191559911e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Index_Finger_J2",
+          "damping_Nm_s_per_rad": 0.0001345555065,
+          "frictionloss_Nm": 4.393378115e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Middle_Finger_J1",
+          "damping_Nm_s_per_rad": 5.983440755e-05,
+          "frictionloss_Nm": 2.191560646e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Middle_Finger_J2",
+          "damping_Nm_s_per_rad": 0.0001345590453,
+          "frictionloss_Nm": 4.393474743e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Ring_Finger_J1",
+          "damping_Nm_s_per_rad": 5.983443095e-05,
+          "frictionloss_Nm": 2.191561426e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Ring_Finger_J2",
+          "damping_Nm_s_per_rad": 0.0001345630792,
+          "frictionloss_Nm": 4.393581991e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Little_Finger_J1",
+          "damping_Nm_s_per_rad": 5.983442916e-05,
+          "frictionloss_Nm": 2.191561066e-05,
+          "status": "pass"
+        },
+        {
+          "joint": "Little_Finger_J2",
+          "damping_Nm_s_per_rad": 0.000134566423,
+          "frictionloss_Nm": 4.393672942e-05,
+          "status": "pass"
+        }
+      ]
+    },
+    "coupling_equalities": {
+      "status": "pass",
+      "source": "https://www.heymanbot.com/wa100.html | six-control web demo sends equal angles to both flexion joints of each finger. Hardware linkage ratios pending.",
+      "couplings": [
+        {
+          "type": "mjEQ_JOINT",
+          "dependent": "Thumb_J3",
+          "driver": "Thumb_J2",
+          "polycoef": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active": true
+        },
+        {
+          "type": "mjEQ_JOINT",
+          "dependent": "Index_Finger_J2",
+          "driver": "Index_Finger_J1",
+          "polycoef": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active": true
+        },
+        {
+          "type": "mjEQ_JOINT",
+          "dependent": "Middle_Finger_J2",
+          "driver": "Middle_Finger_J1",
+          "polycoef": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active": true
+        },
+        {
+          "type": "mjEQ_JOINT",
+          "dependent": "Ring_Finger_J2",
+          "driver": "Ring_Finger_J1",
+          "polycoef": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active": true
+        },
+        {
+          "type": "mjEQ_JOINT",
+          "dependent": "Little_Finger_J2",
+          "driver": "Little_Finger_J1",
+          "polycoef": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active": true
+        }
+      ]
+    },
+    "total_mass": {
+      "status": "fail",
+      "value_kg": 0.8726952258036101,
+      "required_kg": [
+        1.15,
+        1.3
+      ],
+      "vendor_max_kg": 1.25,
+      "deficit_to_minimum_kg": 0.27730477419638977
+    },
+    "mass_and_inertia_provenance": {
+      "status": "pass",
+      "bodies": [
+        {
+          "body": "base_link",
+          "mass_kg": 0.717331794305958,
+          "cad_mass_kg": 0.717331794305958,
+          "com_m": [
+            0.000626010716053904,
+            -0.00140649631039491,
+            0.00539006379831401
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              0.0005498735182813208,
+              6.877785729281804e-07,
+              -4.667185262127808e-06
+            ],
+            [
+              6.877785729281814e-07,
+              0.0006507161346013426,
+              -5.6284294427224166e-08
+            ],
+            [
+              -4.667185262127808e-06,
+              -5.628429442722409e-08,
+              0.00042138912339833396
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            0.0006507208591367303,
+            0.0005500381100328055,
+            0.00042121980711145614
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#base_link",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Thumb_L1",
+          "mass_kg": 0.0191042422837553,
+          "cad_mass_kg": 0.0191042422837553,
+          "com_m": [
+            8.09417308633726e-05,
+            -0.00426603670997565,
+            0.00563801941830797
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.7052457523048757e-06,
+              -5.6219247533430106e-09,
+              1.5481820294638417e-08
+            ],
+            [
+              -5.621924753343012e-09,
+              1.617836565083022e-06,
+              -2.3189559913678653e-09
+            ],
+            [
+              1.5481820294638417e-08,
+              -2.3189559913678653e-09,
+              6.165230821762823e-07
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.7058292221756386e-06,
+            1.6174782094896598e-06,
+            6.162979678988816e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Thumb_L1",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Thumb_L2",
+          "mass_kg": 0.0115935506375476,
+          "cad_mass_kg": 0.0115935506375476,
+          "com_m": [
+            0.000517096369608519,
+            -0.0192624513937582,
+            -0.00665717830884877
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.5961247808035481e-06,
+              1.6954189596296885e-07,
+              -1.8495198311315705e-10
+            ],
+            [
+              1.695418959629688e-07,
+              7.176946273520631e-07,
+              7.267824290101954e-10
+            ],
+            [
+              -1.8495198311315725e-10,
+              7.267824290101954e-10,
+              1.6786457765457083e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.6786463873849042e-06,
+            1.6277114609229292e-06,
+            6.861073363934665e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Thumb_L2",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Thumb_L3",
+          "mass_kg": 0.0111103513362537,
+          "cad_mass_kg": 0.0111103513362537,
+          "com_m": [
+            -0.000542244287510325,
+            -0.0193722744372028,
+            -0.00665842919040342
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.3228598318957642e-06,
+              1.1773774377411824e-08,
+              -6.540111582395889e-11
+            ],
+            [
+              1.1773774377411824e-08,
+              4.810824341381427e-07,
+              7.343925294534194e-10
+            ],
+            [
+              -6.540111582395893e-11,
+              7.343925294534194e-10,
+              1.2739604473849146e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.3230245390891365e-06,
+            1.2739610670883573e-06,
+            4.809171072413176e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Thumb_L3",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Index_Finger_L1",
+          "mass_kg": 0.0115935489527692,
+          "cad_mass_kg": 0.0115935489527692,
+          "com_m": [
+            0.000517097516793092,
+            0.0192624493682456,
+            0.00665717697108986
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.5961244544703945e-06,
+              -1.6954201977947674e-07,
+              1.848912255039517e-10
+            ],
+            [
+              -1.6954201977947666e-07,
+              7.176945471858669e-07,
+              7.268207056002161e-10
+            ],
+            [
+              1.8489122550395182e-10,
+              7.268207056002161e-10,
+              1.6786454934686283e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.6786461042200897e-06,
+            1.62771118756338e-06,
+            6.86107203341399e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Index_Finger_L1",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Index_Finger_L2",
+          "mass_kg": 0.0167948821490491,
+          "cad_mass_kg": 0.0167948821490491,
+          "com_m": [
+            0.0009644974481041,
+            0.0266482283542968,
+            0.00665642014792638
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.489223172217955e-06,
+              -1.3063724912229415e-07,
+              2.4792096565899477e-11
+            ],
+            [
+              -1.3063724912229415e-07,
+              8.210952910048225e-07,
+              4.8132850888512045e-11
+            ],
+            [
+              2.47920965659024e-11,
+              4.813285088851221e-11,
+              1.5134097978732855e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.5138585326428958e-06,
+            1.5134092701410866e-06,
+            7.964604583120683e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Index_Finger_L2",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Middle_Finger_L1",
+          "mass_kg": 0.0115935518048379,
+          "cad_mass_kg": 0.0115935518048379,
+          "com_m": [
+            0.000517097085666789,
+            0.0192624510985676,
+            0.00665717791882567
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.5961248156836663e-06,
+              -1.695418734348136e-07,
+              1.849857460209665e-10
+            ],
+            [
+              -1.6954187343481355e-07,
+              7.176947077145828e-07,
+              7.267687308751686e-10
+            ],
+            [
+              1.8498574602096646e-10,
+              7.267687308751686e-10,
+              1.6786458548889691e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.678646465785467e-06,
+            1.6277114891478197e-06,
+            6.861074233539098e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Middle_Finger_L1",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Middle_Finger_L2",
+          "mass_kg": 0.0167951410539712,
+          "cad_mass_kg": 0.0167951410539712,
+          "com_m": [
+            0.000964546583147548,
+            0.0266484021070519,
+            0.00665646340130591
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.4892354345505797e-06,
+              -1.3064182759629528e-07,
+              2.3611569383743298e-11
+            ],
+            [
+              -1.3064182759629528e-07,
+              8.210990465382835e-07,
+              4.69606852205936e-11
+            ],
+            [
+              2.361156938374266e-11,
+              4.6960685220593986e-11,
+              1.513422460364604e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.5138721064592831e-06,
+            1.5134219963162179e-06,
+            7.964628386779566e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Middle_Finger_L2",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Ring_Finger_L1",
+          "mass_kg": 0.0115935550235304,
+          "cad_mass_kg": 0.0115935550235304,
+          "com_m": [
+            0.000517096948895168,
+            0.0192624526159974,
+            0.0066571786279168
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.5961252613888734e-06,
+              -1.6954165917605713e-07,
+              1.850811503445707e-10
+            ],
+            [
+              -1.6954165917605713e-07,
+              7.176948993115882e-07,
+              7.26691983385222e-10
+            ],
+            [
+              1.8508115034457067e-10,
+              7.266919833852221e-10,
+              1.6786463233910392e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.6786469344069128e-06,
+            1.6277118489645574e-06,
+            6.86107700720009e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Ring_Finger_L1",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Ring_Finger_L2",
+          "mass_kg": 0.016795411394528,
+          "cad_mass_kg": 0.016795411394528,
+          "com_m": [
+            0.000964593750226559,
+            0.0266486222500418,
+            0.00665649641863043
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.4892471519319964e-06,
+              -1.306475643819585e-07,
+              2.241860334957342e-11
+            ],
+            [
+              -1.306475643819585e-07,
+              8.211025649430613e-07,
+              4.6895190195546805e-11
+            ],
+            [
+              2.241860334956874e-11,
+              4.68951901955471e-11,
+              1.513435028521512e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.5138855590419773e-06,
+            1.5134346370593772e-06,
+            7.964645492952075e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Ring_Finger_L2",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Little_Finger_L1",
+          "mass_kg": 0.0115935489456856,
+          "cad_mass_kg": 0.0115935489456856,
+          "com_m": [
+            0.000517091154256472,
+            0.0192624597064403,
+            0.00665718128547047
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.5961246955990689e-06,
+              -1.6954207834507597e-07,
+              1.8489430327031973e-10
+            ],
+            [
+              -1.6954207834507597e-07,
+              7.176944453272368e-07,
+              7.268910918861594e-10
+            ],
+            [
+              1.8489430327031984e-10,
+              7.268910918861594e-10,
+              1.6786453041358793e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.678645914974158e-06,
+            1.6277114382949814e-06,
+            6.861070917930238e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Little_Finger_L1",
+          "matches_cad": true,
+          "status": "pass"
+        },
+        {
+          "body": "Little_Finger_L2",
+          "mass_kg": 0.0167956479157241,
+          "cad_mass_kg": 0.0167956479157241,
+          "com_m": [
+            0.000964644101322726,
+            0.0266487970295876,
+            0.0066564787504365
+          ],
+          "tensor_kg_m2_in_link_frame": [
+            [
+              1.4892570190834153e-06,
+              -1.306520137684429e-07,
+              2.3758710428800063e-11
+            ],
+            [
+              -1.3065201376844295e-07,
+              8.211092830195677e-07,
+              4.8218083804669035e-11
+            ],
+            [
+              2.3758710428799895e-11,
+              4.8218083804669203e-11,
+              1.5134431400962536e-06
+            ]
+          ],
+          "principal_moments_kg_m2": [
+            1.5138970012133482e-06,
+            1.513442686237109e-06,
+            7.964697547487706e-07
+          ],
+          "source_type": "CAD",
+          "source": "Assets/WA100_R_URDF.urdf#Little_Finger_L2",
+          "matches_cad": true,
+          "status": "pass"
+        }
+      ]
+    },
+    "positive_closure_direction": {
+      "status": "pass",
+      "input_axis_preserved_up_to_signed_coordinate": true,
+      "signed_coordinate_reversed": [
+        "Thumb_J1",
+        "Thumb_J3"
+      ],
+      "inward_projection_for_15_deg": {
+        "Thumb_J2": 0.2588190451007746,
+        "Thumb_J3": 0.2588190451007746,
+        "Index_Finger_J1": 0.25881903854577587,
+        "Index_Finger_J2": 0.25881903854577587,
+        "Middle_Finger_J1": 0.25881904510123455,
+        "Middle_Finger_J2": 0.25881904510123455,
+        "Ring_Finger_J1": 0.2588190516566917,
+        "Ring_Finger_J2": 0.2588190516566917,
+        "Little_Finger_J1": 0.25881904510252074,
+        "Little_Finger_J2": 0.25881904510252074
+      },
+      "thumb_to_index_pad_distance_m": {
+        "at_0_deg": 0.03804405170684328,
+        "at_45_deg": 0.017476999138930815
+      },
+      "reference_forward_kinematics": {
+        "open": {
+          "max_link_position_error_m": 2.781002852828415e-17,
+          "max_link_orientation_error_deg": 1.7075472925031877e-06
+        },
+        "half": {
+          "max_link_position_error_m": 2.797157557069881e-17,
+          "max_link_orientation_error_deg": 1.7075472925031877e-06
+        },
+        "full": {
+          "max_link_position_error_m": 1.7690777709386487e-17,
+          "max_link_orientation_error_deg": 1.7075472925031877e-06
+        },
+        "grasp": {
+          "max_link_position_error_m": 1.5515838457795457e-17,
+          "max_link_orientation_error_deg": 1.7075472925031877e-06
+        }
+      }
+    },
+    "simulation_5000_steps": {
+      "status": "pass",
+      "steps": 5000,
+      "dt_s": 0.001,
+      "final_simulated_time_s": 5.000000000000004,
+      "finite_and_time_advanced": true,
+      "warning_counters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "warning_messages": [],
+      "max_coupling_residual_deg": 0.14924419403935446,
+      "max_limit_overshoot_deg": 0.09471025375617122,
+      "max_speed_rad_s": 2.43356779838298,
+      "final_target_error_deg": [
+        0.017621245680648632,
+        0.6377160040320975,
+        0.014242590053048438,
+        0.6227095087241733,
+        0.017621248063303185
+      ],
+      "thresholds": {
+        "coupling_deg": 0.25,
+        "limit_overshoot_deg": 0.25,
+        "settled_tracking_deg": 1.0
+      },
+      "drive_sequence": [
+        "open",
+        "half",
+        "full",
+        "grasp",
+        "open"
+      ]
+    },
+    "unity_pose_alignment": {
+      "status": "pass",
+      "angle_tolerance_deg": 0.2,
+      "hands": [
+        {
+          "mapper_file_id": "9045591431065197066",
+          "within_drives_and_mapper_limits": true,
+          "xdrive_limits_deg": {
+            "Thumb_J1": [
+              -45.0,
+              45.0
+            ],
+            "Thumb_J1_Pitch": [
+              0.0,
+              65.0
+            ],
+            "Thumb_J2": [
+              0.0,
+              89.95438
+            ],
+            "Thumb_J3": [
+              -89.95438,
+              0.0
+            ],
+            "Index_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Index_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Middle_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Middle_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Ring_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Ring_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Little_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Little_Finger_J2": [
+              0.0,
+              89.95438
+            ]
+          },
+          "poses": {
+            "open": {
+              "max_orientation_error_deg": 8.365239156607497e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.365239156607497e-06,
+                "Index_Finger_J1": 5.7905745997743736e-06,
+                "Index_Finger_J2": 5.7905745997743736e-06,
+                "Middle_Finger_J1": 3.818191820832846e-06,
+                "Middle_Finger_J2": 3.818191820832846e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            },
+            "half": {
+              "max_orientation_error_deg": 8.537736462515945e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.537736462515945e-06,
+                "Index_Finger_J1": 5.915117333884395e-06,
+                "Index_Finger_J2": 5.663293681020318e-06,
+                "Middle_Finger_J1": 3.818191820832846e-06,
+                "Middle_Finger_J2": 3.818191820832846e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 1.2074182697257333e-06
+              }
+            },
+            "full": {
+              "max_orientation_error_deg": 8.18910913293408e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.18910913293408e-06,
+                "Index_Finger_J1": 5.533085616490783e-06,
+                "Index_Finger_J2": 5.533085616490783e-06,
+                "Middle_Finger_J1": 3.1945284701301985e-06,
+                "Middle_Finger_J2": 2.9575586669421963e-06,
+                "Ring_Finger_J1": 4.00455336570039e-06,
+                "Ring_Finger_J2": 3.818191820832846e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            },
+            "grasp": {
+              "max_orientation_error_deg": 8.537736462515945e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.537736462515945e-06,
+                "Index_Finger_J1": 5.663293681020318e-06,
+                "Index_Finger_J2": 5.663293681020318e-06,
+                "Middle_Finger_J1": 3.6222548091772e-06,
+                "Middle_Finger_J2": 3.4150945850063763e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            }
+          }
+        },
+        {
+          "mapper_file_id": "9045591431793475503",
+          "within_drives_and_mapper_limits": true,
+          "xdrive_limits_deg": {
+            "Thumb_J1": [
+              -45.0,
+              45.0
+            ],
+            "Thumb_J1_Pitch": [
+              0.0,
+              65.0
+            ],
+            "Thumb_J2": [
+              0.0,
+              89.95438
+            ],
+            "Thumb_J3": [
+              -89.95438,
+              0.0
+            ],
+            "Index_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Index_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Middle_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Middle_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Ring_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Ring_Finger_J2": [
+              0.0,
+              89.95438
+            ],
+            "Little_Finger_J1": [
+              0.0,
+              89.95438
+            ],
+            "Little_Finger_J2": [
+              0.0,
+              89.95438
+            ]
+          },
+          "poses": {
+            "open": {
+              "max_orientation_error_deg": 8.365239156607497e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.365239156607497e-06,
+                "Index_Finger_J1": 5.7905745997743736e-06,
+                "Index_Finger_J2": 5.7905745997743736e-06,
+                "Middle_Finger_J1": 3.818191820832846e-06,
+                "Middle_Finger_J2": 3.818191820832846e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            },
+            "half": {
+              "max_orientation_error_deg": 8.537736462515945e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.537736462515945e-06,
+                "Index_Finger_J1": 5.915117333884395e-06,
+                "Index_Finger_J2": 5.663293681020318e-06,
+                "Middle_Finger_J1": 3.818191820832846e-06,
+                "Middle_Finger_J2": 3.818191820832846e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 1.2074182697257333e-06
+              }
+            },
+            "full": {
+              "max_orientation_error_deg": 8.18910913293408e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.18910913293408e-06,
+                "Index_Finger_J1": 5.533085616490783e-06,
+                "Index_Finger_J2": 5.533085616490783e-06,
+                "Middle_Finger_J1": 3.1945284701301985e-06,
+                "Middle_Finger_J2": 2.9575586669421963e-06,
+                "Ring_Finger_J1": 4.00455336570039e-06,
+                "Ring_Finger_J2": 3.818191820832846e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            },
+            "grasp": {
+              "max_orientation_error_deg": 8.537736462515945e-06,
+              "per_joint_deg": {
+                "Thumb_J1": 0.0,
+                "Thumb_J2": 0.0,
+                "Thumb_J3": 8.537736462515945e-06,
+                "Index_Finger_J1": 5.663293681020318e-06,
+                "Index_Finger_J2": 5.663293681020318e-06,
+                "Middle_Finger_J1": 3.6222548091772e-06,
+                "Middle_Finger_J2": 3.4150945850063763e-06,
+                "Ring_Finger_J1": 4.182619578303747e-06,
+                "Ring_Finger_J2": 4.182619578303747e-06,
+                "Little_Finger_J1": 0.0,
+                "Little_Finger_J2": 0.0
+              }
+            }
+          }
+        }
+      ],
+      "method": "Forward kinematics from both serialized Unity ArticulationBody rigs in palm coordinates. Unity-only Thumb_J1_Pitch is zero.",
+      "scene": "Assets/Underwater/Scenes/UnderwaterRadarSurveyEditable.unity"
+    },
+    "pose_pngs": {
+      "status": "pass",
+      "poses": [
+        {
+          "pose": "open",
+          "path": "Sim/MuJoCo/poses/open.png",
+          "nq_order": [
+            "Thumb_J1",
+            "Thumb_J2",
+            "Thumb_J3",
+            "Index_Finger_J1",
+            "Index_Finger_J2",
+            "Middle_Finger_J1",
+            "Middle_Finger_J2",
+            "Ring_Finger_J1",
+            "Ring_Finger_J2",
+            "Little_Finger_J1",
+            "Little_Finger_J2"
+          ],
+          "qpos_rad": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "qpos_deg": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size_px": [
+            1248,
+            753
+          ],
+          "sha256": "a31b953be0cf52e2ac4e90aeeff98fcf8e90c6ed848daacb407f27345d17a65e",
+          "status": "pass"
+        },
+        {
+          "pose": "half",
+          "path": "Sim/MuJoCo/poses/half.png",
+          "nq_order": [
+            "Thumb_J1",
+            "Thumb_J2",
+            "Thumb_J3",
+            "Index_Finger_J1",
+            "Index_Finger_J2",
+            "Middle_Finger_J1",
+            "Middle_Finger_J2",
+            "Ring_Finger_J1",
+            "Ring_Finger_J2",
+            "Little_Finger_J1",
+            "Little_Finger_J2"
+          ],
+          "qpos_rad": [
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483,
+            0.7853981633974483
+          ],
+          "qpos_deg": [
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0,
+            45.0
+          ],
+          "size_px": [
+            1248,
+            753
+          ],
+          "sha256": "263b6777cb61e4175b95b93b64fbfa8137f05f6e2382bcee3a539f63730ad1af",
+          "status": "pass"
+        },
+        {
+          "pose": "full",
+          "path": "Sim/MuJoCo/poses/full.png",
+          "nq_order": [
+            "Thumb_J1",
+            "Thumb_J2",
+            "Thumb_J3",
+            "Index_Finger_J1",
+            "Index_Finger_J2",
+            "Middle_Finger_J1",
+            "Middle_Finger_J2",
+            "Ring_Finger_J1",
+            "Ring_Finger_J2",
+            "Little_Finger_J1",
+            "Little_Finger_J2"
+          ],
+          "qpos_rad": [
+            0.7853981633974483,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57,
+            1.57
+          ],
+          "qpos_deg": [
+            45.0,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924,
+            89.95437383553924
+          ],
+          "size_px": [
+            1248,
+            753
+          ],
+          "sha256": "de742edb71a6b0e6277c685a1c052c713d85f3d9f284ffa03dd34b856f314b97",
+          "status": "pass"
+        },
+        {
+          "pose": "grasp",
+          "path": "Sim/MuJoCo/poses/grasp.png",
+          "nq_order": [
+            "Thumb_J1",
+            "Thumb_J2",
+            "Thumb_J3",
+            "Index_Finger_J1",
+            "Index_Finger_J2",
+            "Middle_Finger_J1",
+            "Middle_Finger_J2",
+            "Ring_Finger_J1",
+            "Ring_Finger_J2",
+            "Little_Finger_J1",
+            "Little_Finger_J2"
+          ],
+          "qpos_rad": [
+            0.7853981633974483,
+            0.8726646259971648,
+            0.8726646259971648,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976,
+            1.0471975511965976
+          ],
+          "qpos_deg": [
+            45.0,
+            50.0,
+            50.0,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999,
+            59.99999999999999
+          ],
+          "size_px": [
+            1248,
+            753
+          ],
+          "sha256": "05178c45e4a6dfead3fa493de4476b3199e8f2b97eae73903f7b4a46883956fa",
+          "status": "pass"
+        }
+      ]
+    }
+  },
+  "status": "fail"
+}
