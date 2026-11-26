@@ -61,7 +61,7 @@ namespace UnderwaterBaseline.Editor
         IEnumerator Start()
         {
             Directory.CreateDirectory("Logs/HybridReview");Application.logMessageReceived+=Log;
-            if(SeabedOnly)seabedDeadline=Time.realtimeSinceStartupAsDouble+180;
+            if(SeabedOnly)seabedDeadline=Time.realtimeSinceStartupAsDouble+210;
             yield return new WaitForSeconds(2);
             if(!SeabedOnly)MappingMath();
             var motor=Object.FindObjectOfType<UnderwaterMotor>();
@@ -312,7 +312,12 @@ namespace UnderwaterBaseline.Editor
             if(task.Held==target)
             {
                 Vector3 goal=arm.Wrist.position+Vector3.up*.17f;
-                if(SeabedOnly)yield return SeabedClutches(task,()=>goal-arm.Wrist.position,Mathf.Max(.38f,attempt.closure),5);
+                if(SeabedOnly)
+                {
+                    var thumbYaw=SeabedThumbYaw(task);
+                    yield return SeabedClutches(task,()=>goal-arm.Wrist.position,Mathf.Max(.38f,attempt.closure),5,
+                        thumbYaw:thumbYaw,thumbYawTarget:thumbYaw?.CurrentTarget??0);
+                }
                 else for(int f=0;f<480;f++){move(goal-arm.Wrist.position);task.Process(.6f,Time.fixedDeltaTime,true,false);yield return new WaitForFixedUpdate();}
                 attempt.lift=target.transform.position.y-before;attempt.lifted=task.LiftVerified;
                 float releasedY=target.transform.position.y;float releaseStart=Time.unscaledTime;
@@ -342,6 +347,8 @@ namespace UnderwaterBaseline.Editor
         static IEnumerator ApproachSeabedTarget(UnderwaterGraspTask task,UnderwaterGraspTarget target)
         {
             var arm=task.arm;
+            var thumbYaw=SeabedThumbYaw(task);
+            int thumbRetries=0;
             yield return SeabedClutches(task,()=>Vector3.ProjectOnPlane(target.Shape.bounds.center-Pinch(task),Vector3.up),0,19);
             WriteState("aligned above target");
 
@@ -358,6 +365,12 @@ namespace UnderwaterBaseline.Editor
                     Vector3 goal=arm.Wrist.position+planned.Value;
                     yield return SeabedClutches(task,()=>goal-arm.Wrist.position,fraction,4,target);
                 }
+                if(!task.Held && thumbYaw!=null && thumbRetries<2 && task.Candidate==target &&
+                    task.ThumbGap<=.05f && task.FingerGap<=.03f)
+                {
+                    thumbRetries++;
+                    yield return RetryThumbOpposition(task,target,thumbYaw,fraction);
+                }
                 WriteState($"preshape {fraction:F2}");
             }
 
@@ -367,7 +380,38 @@ namespace UnderwaterBaseline.Editor
                     $"{target.name} {stage}: pinch={Pinch(task):F3}, target={target.Shape.bounds.center:F3}, status={task.Status}, hand={arm.Contact.SurfaceName}, arm={arm.WholeArmContact.LastSurface}\n");
             }
         }
-        static IEnumerator SeabedClutches(UnderwaterGraspTask task,Func<Vector3> direction,float closure,int maximum,UnderwaterGraspTarget gripTarget=null)
+        static Wa100UdexRealArticulationMapper.JointMapping SeabedThumbYaw(UnderwaterGraspTask task)=>
+            task.glove.JointMappings.FirstOrDefault(m=>m!=null && m.Enabled && m.Joint &&
+                m.JointName=="Thumb_J1_Yaw" && m.PrimaryKey=="r3" && !m.CountsForClosure);
+
+        static IEnumerator RetryThumbOpposition(UnderwaterGraspTask task,UnderwaterGraspTarget target,
+            Wa100UdexRealArticulationMapper.JointMapping yaw,float closure)
+        {
+            var arm=task.arm;
+            arm.ApplyControllerPose(Vector3.zero,Quaternion.identity,false,Time.fixedDeltaTime);
+            Vector3 initialCentre=target.Shape.bounds.center;
+            // r3 is independent of closing intent and has a measured signed mapping.
+            // Hold the arm still while testing realistic opposite thumb angles.
+            foreach(float raw in new[]{-15f,-25f,15f,25f})
+            {
+                float converted=raw*yaw.PrimaryScale*task.glove.ResponseScale;
+                if(Mathf.Abs(converted)<yaw.DeadZoneDegrees)converted=0;
+                float mapped=Mathf.Clamp(converted+yaw.OffsetDegrees,yaw.LowerLimitDegrees,yaw.UpperLimitDegrees);
+                int ticks=Mathf.CeilToInt(1.05f/Time.fixedDeltaTime);
+                for(int i=0;i<ticks && !task.Held && (target.Shape.bounds.center-initialCentre).sqrMagnitude<=.0009f;i++)
+                {
+                    Drive(task,closure,yaw,mapped);
+                    task.Process(task.ReadClosure(),Time.fixedDeltaTime,true,false);
+                    yield return new WaitForFixedUpdate();
+                }
+                File.AppendAllText("Logs/HybridReview/grasp-progress.txt",
+                    $"{target.name} stationary r3 {raw:F0}: commanded={mapped:F1}, actual={Wa100JointPoseHold.ReadAngle(yaw):F1}, envelope={task.Candidate==target && task.EnvelopeReady}, attached={task.Held==target}\n");
+                if(task.Held || (target.Shape.bounds.center-initialCentre).sqrMagnitude>.0009f)yield break;
+            }
+        }
+
+        static IEnumerator SeabedClutches(UnderwaterGraspTask task,Func<Vector3> direction,float closure,int maximum,
+            UnderwaterGraspTarget gripTarget=null,Wa100UdexRealArticulationMapper.JointMapping thumbYaw=null,float thumbYawTarget=0)
         {
             var arm=task.arm;
             var mapper=arm.MasterSlave;
@@ -393,7 +437,7 @@ namespace UnderwaterBaseline.Editor
                 int frames=settled?30:105;
                 for(int frame=1;frame<=frames;frame++)
                 {
-                    Drive(task,closure);
+                    Drive(task,closure,thumbYaw,thumbYawTarget);
                     arm.ApplyControllerPose(origin+handOffset*Mathf.Min(1,frame/35f),Quaternion.identity,true,step);
                     task.Process(task.ReadClosure(),step,true,false);
                     if(gripTarget && task.Held)yield break;
@@ -403,7 +447,7 @@ namespace UnderwaterBaseline.Editor
                         arm.ApplyControllerPose(origin,Quaternion.identity,false,step);
                         for(int hold=0;hold<=Mathf.CeilToInt(task.stableSeconds/step) && task.Candidate==gripTarget && task.EnvelopeReady;hold++)
                         {
-                            Drive(task,closure);
+                            Drive(task,closure,thumbYaw,thumbYawTarget);
                             task.Process(task.ReadClosure(),step,true,false);
                             if(task.Held)yield break;
                             yield return new WaitForFixedUpdate();
@@ -458,8 +502,18 @@ namespace UnderwaterBaseline.Editor
             File.AppendAllText("Logs/HybridReview/grasp-plans.txt",target.name+" correction="+offset.ToString("F4")+" predicted max contact gap + translation cost="+best.ToString("F5")+"\n");
             return float.IsPositiveInfinity(best)?null:offset;
         }
-        static void Drive(UnderwaterGraspTask task,float fraction)
-        {foreach(var m in task.glove.JointMappings)if(m.Joint)m.CurrentTarget=m.CountsForClosure?(Mathf.Abs(m.LowerLimitDegrees)>Mathf.Abs(m.UpperLimitDegrees)?m.LowerLimitDegrees:m.UpperLimitDegrees)*fraction:0;}
+        static void Drive(UnderwaterGraspTask task,float fraction,
+            Wa100UdexRealArticulationMapper.JointMapping thumbYaw=null,float thumbYawTarget=0)
+        {
+            foreach(var mapping in task.glove.JointMappings)
+            {
+                if(mapping==null || !mapping.Joint)continue;
+                if(mapping==thumbYaw){mapping.CurrentTarget=thumbYawTarget;continue;}
+                float limit=Mathf.Abs(mapping.LowerLimitDegrees)>Mathf.Abs(mapping.UpperLimitDegrees)
+                    ?mapping.LowerLimitDegrees:mapping.UpperLimitDegrees;
+                mapping.CurrentTarget=mapping.CountsForClosure?limit*fraction:0;
+            }
+        }
         static void Restore(PicoArmPoseDriver arm,Quaternion[] saved)
         {for(int i=0;i<4;i++)arm.Joints[i].localRotation=saved[i];arm.Contact.Hand.SyncMountedRoot();Physics.SyncTransforms();arm.ApplyControllerPose(Vector3.zero,Quaternion.identity,false,1f/90);}
         static void Save(RenderTexture rt,string path)
