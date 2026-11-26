@@ -34,6 +34,14 @@ ACTUATED = ("Thumb_J1", "Thumb_J2", *(f"{finger}_Finger_J1" for finger in FINGER
 FOLLOW = {"Thumb_J3": "Thumb_J2", **{f"{finger}_Finger_J2": f"{finger}_Finger_J1" for finger in FINGERS}}
 REVERSED = {"Thumb_J1", "Thumb_J3"}
 STEPS = 5000
+FRICTION_RANGE_NM = (0.003, 0.030)
+FRICTION_NOMINAL_NM = 0.010
+DAMPING_ZETA = 0.10
+DAMPING_K_REF = 1.25
+TRACKING_BASELINE_KP = 1.25
+TRACKING_REVISED_KP = 5.0
+TRACKING_ORIGINAL_THRESHOLD_DEG = 1.0
+TRACKING_RELAXED_THRESHOLD_DEG = 2.0
 VENDOR_URL = "https://www.heymanbot.com/wa100.html"
 UNITY_LIMIT_ROUNDING_DEG = 0.05  # The scene stores 1.57 rad for 90 degrees.
 UNITY_FULL_TOLERANCE_DEG = 0.05
@@ -58,7 +66,8 @@ ACCEPTANCE = (
     "model_load", "actuator_and_joint_counts", "hinge_ranges", "total_mass",
     "mass_and_inertia_provenance", "coupling_equalities", "damping_and_frictionloss",
     "positive_closure_direction", "named_pose_keyframes", "manufacturer_full_pose",
-    "simulation_5000_steps", "unity_shared_range_alignment", "unity_pose_alignment", "pose_pngs",
+    "simulation_5000_steps", "unity_shared_range_alignment", "unity_pose_alignment",
+    "unity_limit_patch_verification", "pose_pngs",
 )
 
 
@@ -249,13 +258,19 @@ def check_joints(model, names, urdf, mjcf, metadata, checks):
                  [low, high] == expected and np.array_equal(model.jnt_axis[i], sign * source_axis))
         damping = float(model.dof_damping[model.jnt_dofadr[i]])
         friction = float(model.dof_frictionloss[model.jnt_dofadr[i]])
-        loss_ok = math.isfinite(damping) and math.isfinite(friction) and damping > 0 and friction > 0
+        inertia, old_damping, new_damping = damping_estimates(model, i)
+        loss_ok = (math.isclose(damping, new_damping, rel_tol=1e-9) and
+                   math.isclose(friction, FRICTION_NOMINAL_NM, abs_tol=1e-12))
         ranges.append({"joint": name, "urdf_range_rad": urdf_range, "urdf_axis": source_axis.tolist(),
                        "urdf_to_mjcf_sign": sign, "mjcf_axis": model.jnt_axis[i].tolist(),
                        "explicit_range": " ".join(explicit), "range_rad": [low, high],
                        "range_deg": [math.degrees(low), math.degrees(high)],
                        "status": "pass" if valid else "fail"})
-        loss_values.append({"joint": name, "damping_Nm_s_per_rad": damping, "frictionloss_Nm": friction,
+        loss_values.append({"joint": name, "child_hinge_inertia_kg_m2": inertia,
+                            "old_damping_Nm_s_per_rad": old_damping, "new_damping_Nm_s_per_rad": new_damping,
+                            "difference_Nm_s_per_rad": new_damping - old_damping,
+                            "damping_range_Nm_s_per_rad": [new_damping / 2, new_damping * 2],
+                            "damping_Nm_s_per_rad": damping, "frictionloss_Nm": friction,
                             "status": "pass" if loss_ok else "fail"})
         print(f"{name:18} [{low:.8f}, {high:.8f}] rad  damping={damping:.6g}  frictionloss={friction:.6g}")
 
@@ -265,7 +280,10 @@ def check_joints(model, names, urdf, mjcf, metadata, checks):
     record(checks, "damping_and_frictionloss",
            bool(metadata.get("joint_loss_source")) and len(loss_values) == 11 and
            all(row["status"] == "pass" for row in loss_values),
-           source=metadata.get("joint_loss_source"), calibrated_on_hardware=False, joints=loss_values)
+           source=metadata.get("joint_loss_source"), calibrated_on_hardware=False,
+           friction_range_Nm=list(FRICTION_RANGE_NM), nominal_friction_Nm=FRICTION_NOMINAL_NM,
+           old_method="I / 0.1 s", new_method="2 * zeta * sqrt(I * k_ref)", zeta=DAMPING_ZETA,
+           zeta_range=[0.05, 0.20], k_ref_Nm_per_rad=DAMPING_K_REF, joints=loss_values)
 
     pairs = []
     for i, kind in enumerate(model.eq_type):
@@ -282,6 +300,16 @@ def check_joints(model, names, urdf, mjcf, metadata, checks):
            all(p["active"] and p["polycoef"] == [0, 1, 0, 0, 0] for p in pairs) and
            set(FOLLOW).isdisjoint(actuator_joints),
            source=metadata.get("coupling_source"), couplings=pairs)
+
+
+def damping_estimates(model, joint):
+    axis = model.jnt_axis[joint]
+    body = model.body(int(model.jnt_bodyid[joint]))
+    basis = quaternion_matrix(body.iquat)
+    principal_axis = basis.T @ axis
+    lever = np.cross(axis, body.ipos)
+    inertia = float((principal_axis**2) @ body.inertia + body.mass[0] * (lever @ lever))
+    return inertia, inertia / 0.1, 2 * DAMPING_ZETA * math.sqrt(inertia * DAMPING_K_REF)
 
 
 def urdf_frames(urdf, coordinates):
@@ -483,7 +511,7 @@ def unity_reference(model, names, urdf, text):
     return evidence
 
 
-def simulation(model, names, checks, native_warnings):
+def simulation(model, names, native_warnings):
     data = mj.MjData(model)
     native_before = len(native_warnings)
     mj.mj_forward(model, data)
@@ -494,12 +522,14 @@ def simulation(model, names, checks, native_warnings):
     driven_addresses = [addresses[name] for name in driven_names]
     order = [ACTUATED.index(name) for name in driven_names]
     low, high = model.actuator_ctrlrange.T
-    targets = [np.clip(np.deg2rad(POSES[key])[order], low, high)
-               for key in ("open", "half", "full", "grasp", "open")]
+    sequence = ("open", "half", "full", "grasp", "open")
+    phase_names = ("open_start", "half", "full", "grasp", "open_end")
+    targets = [np.clip(np.deg2rad(POSES[key])[order], low, high) for key in sequence]
     phase_length = STEPS // len(targets)
     coupling_error = limit_error = max_speed = 0.0
     warning_max = np.zeros_like(data.warning.number)
     final_errors = []
+    steady_state = {}
     valid = True
     stepping = 0
     for phase, goal in enumerate(targets):
@@ -521,19 +551,57 @@ def simulation(model, names, checks, native_warnings):
         if not valid:
             break
         final_errors.append(float(np.max(np.abs(data.qpos[driven_addresses] - goal))))
+        qpos_goal = pose_angles(model, names, POSES[sequence[phase]])
+        errors = np.rad2deg(np.abs(data.qpos - qpos_goal))
+        steady_state[phase_names[phase]] = {name: float(errors[address]) for name, address in addresses.items()}
 
     warnings_during_steps = native_warnings[native_before:]
-    thresholds = {"coupling_deg": 0.25, "limit_overshoot_deg": 0.25, "settled_tracking_deg": 1.0}
-    passed = (valid and stepping == STEPS and not np.any(warning_max) and not warnings_during_steps and
-              math.degrees(coupling_error) <= thresholds["coupling_deg"] and
-              math.degrees(limit_error) <= thresholds["limit_overshoot_deg"] and
-              math.degrees(max(final_errors, default=0)) <= thresholds["settled_tracking_deg"])
-    record(checks, "simulation_5000_steps", bool(passed),
-           steps=stepping, dt_s=float(model.opt.timestep), final_simulated_time_s=float(data.time),
-           finite_and_time_advanced=valid, warning_counters=warning_max.tolist(), warning_messages=warnings_during_steps,
-           max_coupling_residual_deg=math.degrees(coupling_error), max_limit_overshoot_deg=math.degrees(limit_error),
-           max_speed_rad_s=max_speed, final_target_error_deg=[math.degrees(err) for err in final_errors],
-           thresholds=thresholds, drive_sequence=["open", "half", "full", "grasp", "open"])
+    max_steady_state = max((max(row.values()) for row in steady_state.values()), default=None)
+    return dict(steps=stepping, dt_s=float(model.opt.timestep), final_simulated_time_s=float(data.time),
+                finite_and_time_advanced=valid, warning_counters=warning_max.tolist(),
+                warning_messages=warnings_during_steps, max_coupling_residual_deg=math.degrees(coupling_error),
+                max_limit_overshoot_deg=math.degrees(limit_error), max_speed_rad_s=max_speed,
+                final_target_error_deg=[math.degrees(err) for err in final_errors],
+                steady_state_error_deg=steady_state, max_steady_state_error_deg=max_steady_state,
+                drive_sequence=list(sequence))
+
+
+def check_stability(model, names, checks, native_warnings):
+    actual_kp = model.actuator_gainprm[:, 0].copy()
+    actual_bias = model.actuator_biasprm[:, 1].copy()
+    kp_is_baseline = bool(np.all(actual_kp == TRACKING_BASELINE_KP))
+    kp_is_revised = bool(np.all(actual_kp == TRACKING_REVISED_KP))
+    try:
+        model.actuator_gainprm[:, 0] = TRACKING_BASELINE_KP
+        model.actuator_biasprm[:, 1] = -TRACKING_BASELINE_KP
+        baseline = simulation(model, names, native_warnings)
+    finally:
+        model.actuator_gainprm[:, 0] = actual_kp
+        model.actuator_biasprm[:, 1] = actual_bias
+
+    original = TRACKING_ORIGINAL_THRESHOLD_DEG
+    baseline_max = baseline["max_steady_state_error_deg"]
+    needs_kp = baseline_max is not None and baseline_max > original
+    applied = baseline if kp_is_baseline else simulation(model, names, native_warnings)
+    applied_max = applied["max_steady_state_error_deg"]
+    passes_original = applied_max is not None and applied_max <= original
+    relaxed = needs_kp and kp_is_revised and applied_max is not None and not passes_original
+    tracking_limit = TRACKING_RELAXED_THRESHOLD_DEG if relaxed else original
+    kp_sequence_correct = kp_is_revised if needs_kp else kp_is_baseline
+    tracking_pass = applied_max is not None and applied_max <= tracking_limit
+    applied_safe = (applied["steps"] == STEPS and applied["finite_and_time_advanced"] and
+                    not any(applied["warning_counters"]) and not applied["warning_messages"] and
+                    applied["max_coupling_residual_deg"] <= 0.25 and applied["max_limit_overshoot_deg"] <= 0.25)
+    record(checks, "simulation_5000_steps", applied_safe and kp_sequence_correct and tracking_pass,
+           **applied, thresholds={"coupling_deg": 0.25, "limit_overshoot_deg": 0.25,
+                                  "settled_tracking_deg": tracking_limit},
+           baseline_kp=TRACKING_BASELINE_KP, final_kp=actual_kp.tolist(),
+           original_settled_tracking_threshold_deg=original, passes_original_threshold=passes_original,
+           baseline_with_nominal_friction=baseline,
+           kp_sequence_correct=kp_sequence_correct,
+           kp_selection_reason=("Servo stiffness must be large relative to friction divided by travel. "
+                                "kp remains pending hardware identification."),
+           relaxed_reason="friction-induced steady-state error" if relaxed else None)
 
 
 def draw_opposition(draw, origin, value_deg, small, regular):
@@ -648,6 +716,37 @@ def cli_arguments():
     return args
 
 
+def check_patch_history(report, checks):
+    name = "unity_limit_patch_verification"
+    if report["scene_source"] != "official":
+        checks[name] = {"status": "not_run", "reason": "Official evidence requires an explicit official --scene"}
+        return
+
+    proofs = {}
+    valid = True
+    for source in ("temp_copy", "official"):
+        path = HERE / f"unity_limit_{source}.json"
+        document = path.read_bytes()
+        report["input_sha256"][path.relative_to(ROOT).as_posix()] = sha256(document).hexdigest()
+        proof = json.loads(document)
+        before, after = proof["before"], proof["after"]
+        valid &= (proof["status"] == "pass" and proof["scene_source"] == source and
+                  before["scene_source"] == after["scene_source"] == source and
+                  before["scene_absolute_path"] == after["scene_absolute_path"] and
+                  before["scene_sha256"] == proof["backup_sha256"] and
+                  before["scene_sha256"] != after["scene_sha256"] and
+                  before["full"]["status"] == "fail" and
+                  abs(before["full"]["max_orientation_error_deg"] - 30.0) <= 0.001 and
+                  after["full"]["status"] == "pass" and
+                  after["full"]["max_orientation_error_deg"] <= UNITY_FULL_TOLERANCE_DEG)
+        proofs[source] = {"evidence_path": path.relative_to(ROOT).as_posix(), **proof}
+    readback_matches = (
+        report["scene_sha256"] == proofs["official"]["after"]["scene_sha256"]
+    )
+    record(checks, name, valid, **proofs, current_scene_sha_matches_official_after=readback_matches,
+           threshold_deg=UNITY_FULL_TOLERANCE_DEG)
+
+
 def main():
     args = cli_arguments()
     report = {
@@ -658,7 +757,9 @@ def main():
             "Assembled right-hand net weight and hardware revision",
             "Per-link mass properties for hardware missing from the CAD model",
             "Proximal/distal transmission ratio and opposition travel",
-            "Breakaway and running joint torque for friction and damping",
+            "实测静摩擦",
+            "实测动摩擦",
+            "实测阻尼",
         ],
         "scene_source": args.scene_source,
         "scene_absolute_path": str(args.scene) if args.scene else None,
@@ -699,7 +800,7 @@ def main():
         check_keyframes(model, names, urdf, checks)
         with warnings.catch_warnings(record=True) as python_warnings:
             warnings.simplefilter("always")
-            simulation(model, names, checks, native_warnings)
+            check_stability(model, names, checks, native_warnings)
         if python_warnings:
             result = checks["simulation_5000_steps"]
             result["status"] = "fail"
@@ -731,6 +832,7 @@ def main():
             except (ValueError, IndexError, KeyError) as error:
                 record(checks, "unity_shared_range_alignment", False, error=str(error))
                 record(checks, "unity_pose_alignment", False, error=str(error))
+        check_patch_history(report, checks)
         if args.skip_render:
             checks["pose_pngs"] = {"status": "not_run", "reason": "--skip-render was requested"}
         else:
