@@ -4,6 +4,7 @@ Install the Python dependencies with:
     python -m pip install mujoco==3.3.7 numpy Pillow
 Pass --scene explicitly to compare a Unity scene. Without it the Unity
 checks are not run. Use --report and --skip-render for patch trials.
+Pass --current-log-dir to export the A2 per-step motor traces.
 """
 
 import argparse
@@ -20,6 +21,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from poses import POSES, POSE_PROFILES, VENDOR_GRASP_DEG
+from sim_current import DEFAULT_KT_N, evaluate_current
 
 
 HERE = Path(__file__).resolve().parent
@@ -66,7 +68,7 @@ ACCEPTANCE = (
     "model_load", "actuator_and_joint_counts", "hinge_ranges", "total_mass",
     "mass_and_inertia_provenance", "coupling_equalities", "damping_and_frictionloss",
     "positive_closure_direction", "named_pose_keyframes", "manufacturer_full_pose",
-    "simulation_5000_steps", "unity_shared_range_alignment", "unity_pose_alignment",
+    "simulation_5000_steps", "motor_current", "unity_shared_range_alignment", "unity_pose_alignment",
     "unity_limit_patch_verification", "pose_pngs",
 )
 
@@ -690,6 +692,8 @@ def cli_arguments():
     parser.add_argument("--scene-source", choices=("official", "temp_copy"), help="Scene classification")
     parser.add_argument("--report", type=Path, help="JSON destination")
     parser.add_argument("--skip-render", action="store_true", help="Leave pose PNGs untouched")
+    parser.add_argument("--current-log-dir", type=Path, help="Destination for the five A2 current CSV traces")
+    parser.add_argument("--kt-n", type=float, default=DEFAULT_KT_N, help="Output-side torque constant in N·m/A")
     args = parser.parse_args()
     if args.scene is None:
         if args.scene_source is not None:
@@ -752,7 +756,7 @@ def main():
     report = {
         "schema_version": 1, "model": "WA100_R", "mujoco_version": mj.__version__,
         "baseline": "CAD plus uncalibrated engineering estimates",
-        "scope": "Fixed wrist, air, no load; STL convex hulls for external contacts, no hand self-contact.",
+        "scope": "Fixed wrist in air. A1b regression is unloaded. A2 applies known fingertip loads in separate trials.",
         "pending_hardware_data": [
             "Assembled right-hand net weight and hardware revision",
             "Per-link mass properties for hardware missing from the CAD model",
@@ -760,6 +764,8 @@ def main():
             "实测静摩擦",
             "实测动摩擦",
             "实测阻尼",
+            "实测输出端等效力矩常数 Kt_N",
+            "实测受载伺服刚度 kp",
         ],
         "scene_source": args.scene_source,
         "scene_absolute_path": str(args.scene) if args.scene else None,
@@ -805,6 +811,19 @@ def main():
             result = checks["simulation_5000_steps"]
             result["status"] = "fail"
             result["python_warning_messages"] = [str(item.message) for item in python_warnings]
+        warning_index = len(native_warnings)
+        with warnings.catch_warnings(record=True) as current_warnings:
+            warnings.simplefilter("always")
+            current = evaluate_current(model, args.kt_n, TRACKING_ORIGINAL_THRESHOLD_DEG,
+                                       args.current_log_dir.resolve() if args.current_log_dir else None)
+        messages = native_warnings[warning_index:] + [str(item.message) for item in current_warnings]
+        status = current.pop("status")
+        record(checks, "motor_current", status == "pass" and not messages, warning_messages=messages, **current)
+        checks["damping_and_frictionloss"].update(
+            friction_deadband_deg=current["friction_deadband_deg"],
+            effective_friction_deadband_deg=current["effective_friction_deadband_deg"],
+            a1b_tracking_threshold_deg=current["a1b_tracking_threshold_deg"],
+        )
         if args.scene is None:
             for name in ("unity_shared_range_alignment", "unity_pose_alignment"):
                 checks[name] = {"status": "not_run", "reason": "No explicit --scene was supplied"}
@@ -850,7 +869,7 @@ def main():
     report["status"] = "pass" if passed else "fail"
     destination = args.report.resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    destination.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     print(f"{report['status'].upper()} | {destination}")
     return 0 if passed else 1
 

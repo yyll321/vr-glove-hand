@@ -3,17 +3,19 @@
   "model": "WA100_R",
   "mujoco_version": "3.3.7",
   "baseline": "CAD plus uncalibrated engineering estimates",
-  "scope": "Fixed wrist, air, no load; STL convex hulls for external contacts, no hand self-contact.",
+  "scope": "Fixed wrist in air. A1b regression is unloaded. A2 applies known fingertip loads in separate trials.",
   "pending_hardware_data": [
     "Assembled right-hand net weight and hardware revision",
     "Per-link mass properties for hardware missing from the CAD model",
     "Proximal/distal transmission ratio and opposition travel",
-    "\u5b9e\u6d4b\u9759\u6469\u64e6",
-    "\u5b9e\u6d4b\u52a8\u6469\u64e6",
-    "\u5b9e\u6d4b\u963b\u5c3c"
+    "实测静摩擦",
+    "实测动摩擦",
+    "实测阻尼",
+    "实测输出端等效力矩常数 Kt_N",
+    "实测受载伺服刚度 kp"
   ],
   "scene_source": "official",
-  "scene_absolute_path": "D:\\\u8f6f\u4ef6\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
+  "scene_absolute_path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
   "scene_sha256": "7c35c5365ba89a2f51fbc45ab3d4e568ce8d98dc70668c78ce47f51ab5445580",
   "input_sha256": {
     "Sim/MuJoCo/wa100.xml": "f839ad59471c0983f81af7d691e1218cda6506d0d31a7a0cc99bc97fbd1ce41c",
@@ -544,7 +546,24 @@
           "frictionloss_Nm": 0.01,
           "status": "pass"
         }
-      ]
+      ],
+      "friction_deadband_deg": {
+        "Thumb_J1": 0.4583662361046586,
+        "Thumb_J2": 0.4583662361046586,
+        "Index_Finger_J1": 0.4583662361046586,
+        "Middle_Finger_J1": 0.4583662361046586,
+        "Ring_Finger_J1": 0.4583662361046586,
+        "Little_Finger_J1": 0.4583662361046586
+      },
+      "effective_friction_deadband_deg": {
+        "Thumb_J1": 0.4583662361046586,
+        "Thumb_J2": 0.9167324722093172,
+        "Index_Finger_J1": 0.9167324722093172,
+        "Middle_Finger_J1": 0.9167324722093172,
+        "Ring_Finger_J1": 0.9167324722093172,
+        "Little_Finger_J1": 0.9167324722093172
+      },
+      "a1b_tracking_threshold_deg": 1.0
     },
     "coupling_equalities": {
       "status": "pass",
@@ -1435,6 +1454,492 @@
       "kp_selection_reason": "Servo stiffness must be large relative to friction divided by travel. kp remains pending hardware identification.",
       "relaxed_reason": null
     },
+    "motor_current": {
+      "status": "pass",
+      "warning_messages": [],
+      "kt_n_Nm_per_A": 0.35,
+      "calibrated_on_hardware": false,
+      "method": "输出端等效电流 I_sim = abs(qfrc_actuator[active_dof]) / Kt_N，每步保存六路。",
+      "acceptance_scope": "0.8–0.9 A 区间与 A1b 的 Kt_N=0.35 估计共用 10 N × 30 mm 和整手 5 A ÷ 6 的假设。本项验收只覆盖力矩与力臂的一致性。Kt_N 的数值需要独立的硬件辨识。",
+      "fixed_wrist_base_mass_kg": 0.717331794305958,
+      "friction_transfer": {
+        "method": "按 equality 拿到五组从动轴，取摩擦约束行并按 dq_follower/dq_drive 折算。",
+        "observed_all_five_in_10N_trial": true,
+        "peak_follower_friction_at_drives_Nm": {
+          "Thumb_J2": 0.0009765020770178524,
+          "Index_Finger_J1": 0.0011411110796324684,
+          "Middle_Finger_J1": 0.0011776808806909043,
+          "Ring_Finger_J1": 0.0011760794122260328,
+          "Little_Finger_J1": 0.0011732270749678286
+        },
+        "pairs": {
+          "Thumb_J3": "Thumb_J2",
+          "Index_Finger_J2": "Index_Finger_J1",
+          "Middle_Finger_J2": "Middle_Finger_J1",
+          "Ring_Finger_J2": "Ring_Finger_J1",
+          "Little_Finger_J2": "Little_Finger_J1"
+        }
+      },
+      "friction_deadband_deg": {
+        "Thumb_J1": 0.4583662361046586,
+        "Thumb_J2": 0.4583662361046586,
+        "Index_Finger_J1": 0.4583662361046586,
+        "Middle_Finger_J1": 0.4583662361046586,
+        "Ring_Finger_J1": 0.4583662361046586,
+        "Little_Finger_J1": 0.4583662361046586
+      },
+      "effective_friction_deadband_deg": {
+        "Thumb_J1": 0.4583662361046586,
+        "Thumb_J2": 0.9167324722093172,
+        "Index_Finger_J1": 0.9167324722093172,
+        "Middle_Finger_J1": 0.9167324722093172,
+        "Ring_Finger_J1": 0.9167324722093172,
+        "Little_Finger_J1": 0.9167324722093172
+      },
+      "combined_deadband_upper_bound_deg": 0.9167324722093172,
+      "a1b_tracking_threshold_deg": 1.0,
+      "interpretation": "0.917° 是当前五组主动轴与从动轴的摩擦折算上界，1.0° 是 A1b 空载跟踪门槛。A2 验收稳态力矩、电流和力臂的一致性。跟踪质量由独立的 A1b 指标评估。",
+      "torque_chain": {
+        "assumed_kt_n_Nm_per_A": 0.35,
+        "nominal_10N_times_30mm_Nm": 0.3,
+        "actual_effective_tip_arm_m": 0.029128457576801197,
+        "mean_tip_moment_Nm": 0.291284575768012,
+        "mean_drive_moment_Nm": 0.28054361280141615,
+        "mean_signed_bias_moment_Nm": -0.010740962966596225,
+        "motor_to_tip_difference_pct_of_nominal": 3.580320988865275,
+        "max_balance_error_Nm": 2.973424458041496e-17,
+        "conclusion": "在假定 Kt_N=0.35 下力矩链闭合，偏差 3.6%。",
+        "difference_definition": "偏差为指尖力矩幅值与驱动力矩幅值之差，按名义 0.300 N·m 归一化。该工况的差值来自助闭合的关节重力矩，动力学平衡残差另列。"
+      },
+      "kp_sensitivity": {
+        "parameter_status": "pending_hardware_identification",
+        "metric": "10 N 稳态下沉角 = 89° 命令角 − 实际稳态角。",
+        "rows": [
+          {
+            "status": "pass",
+            "kp_Nm_per_rad": 1.25,
+            "mean_actual_deg": 76.14082801370117,
+            "loaded_deflection_deg": 12.859171986298833,
+            "mean_drive_torque_Nm": 0.28054361280141615
+          },
+          {
+            "status": "pass",
+            "kp_Nm_per_rad": 5.0,
+            "mean_actual_deg": 85.66519200873286,
+            "loaded_deflection_deg": 3.334807991267141,
+            "mean_drive_torque_Nm": 0.29101689684715065
+          },
+          {
+            "status": "pass",
+            "kp_Nm_per_rad": 15.0,
+            "mean_actual_deg": 87.88336775000064,
+            "loaded_deflection_deg": 1.1166322499993555,
+            "mean_drive_torque_Nm": 0.2923336394466158
+          }
+        ],
+        "a4_impact": "当前 kp=1.25 时约 13° 的持载下沉对实物伺服偏大，实际刚度待辨识。A4 若使用受载位姿、接触点或电流，刚度不确定性会通过关节角和接触力臂传入这些量。"
+      },
+      "channel_coverage": {
+        "Thumb_J1": {
+          "status": "pass",
+          "trial": "thumb-5N",
+          "mean_I_sim_A": 0.9078001304431018,
+          "criterion": "Opposes the independent fingertip moment within 0.001 N m"
+        },
+        "Thumb_J2": {
+          "status": "pass",
+          "trial": "0N",
+          "mean_I_sim_A": 0.022238541698718084,
+          "criterion": "Mean current in [0.01, 0.05] A in the unloaded reference trial"
+        },
+        "Index_Finger_J1": {
+          "status": "pass",
+          "trial": "0N",
+          "mean_I_sim_A": 0.03285204248422889,
+          "criterion": "Mean current in [0.01, 0.05] A in the unloaded reference trial"
+        },
+        "Middle_Finger_J1": {
+          "status": "pass",
+          "trial": "0N",
+          "mean_I_sim_A": 0.020068317054627072,
+          "criterion": "Mean current in [0.01, 0.05] A in the unloaded reference trial"
+        },
+        "Ring_Finger_J1": {
+          "status": "pass",
+          "trial": "0N",
+          "mean_I_sim_A": 0.039696908158338554,
+          "criterion": "Mean current in [0.01, 0.05] A in the unloaded reference trial"
+        },
+        "Little_Finger_J1": {
+          "status": "pass",
+          "trial": "0N",
+          "mean_I_sim_A": 0.03960056665541181,
+          "criterion": "Mean current in [0.01, 0.05] A in the unloaded reference trial"
+        }
+      },
+      "trials": {
+        "0N": {
+          "status": "pass",
+          "test_channel": "Middle_Finger_J1",
+          "load_N": 0.0,
+          "direction": "along distal phalanx toward its base",
+          "tip_offset_m": 0.03,
+          "kp_Nm_per_rad": 1.25,
+          "target_deg": 89.0,
+          "mean_actual_deg": 89.32195236336489,
+          "loaded_deflection_deg": -0.3219523633648862,
+          "mean_drive_torque_Nm": -0.0070239109691194734,
+          "mean_servo_torque_Nm": -0.0070239109691196955,
+          "mean_tip_torque_at_motor_Nm": 0.0,
+          "mean_projected_bias_torque_Nm": -0.007023910969120126,
+          "max_tip_projection_error_Nm": 0.0,
+          "max_dynamics_balance_error_Nm": 3.585778131556607e-18,
+          "max_steady_servo_error_Nm": 2.220446049250313e-16,
+          "steady_actuator_or_joint_limited": false,
+          "finite": true,
+          "warning_count": 0,
+          "steps": 5000,
+          "step_s": 0.001,
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ],
+          "channels": {
+            "Thumb_J1": {
+              "mean_I_sim_A": 6.66133814775094e-15,
+              "min_I_sim_A": 6.66133814775094e-15,
+              "max_I_sim_A": 6.66133814775094e-15,
+              "peak_follower_friction_Nm": 0.0
+            },
+            "Thumb_J2": {
+              "mean_I_sim_A": 0.022238541698718084,
+              "min_I_sim_A": 0.022238541698718084,
+              "max_I_sim_A": 0.022238541698718084,
+              "peak_follower_friction_Nm": 0.0009765020770178515
+            },
+            "Index_Finger_J1": {
+              "mean_I_sim_A": 0.03285204248422889,
+              "min_I_sim_A": 0.03285204248422888,
+              "max_I_sim_A": 0.03285204248422888,
+              "peak_follower_friction_Nm": 0.0011411110796324692
+            },
+            "Middle_Finger_J1": {
+              "mean_I_sim_A": 0.020068317054627072,
+              "min_I_sim_A": 0.02006831705462707,
+              "max_I_sim_A": 0.02006831705462707,
+              "peak_follower_friction_Nm": 0.0011776808806909043
+            },
+            "Ring_Finger_J1": {
+              "mean_I_sim_A": 0.039696908158338554,
+              "min_I_sim_A": 0.039696908158338554,
+              "max_I_sim_A": 0.039696908158338554,
+              "peak_follower_friction_Nm": 0.0011760794122260328
+            },
+            "Little_Finger_J1": {
+              "mean_I_sim_A": 0.03960056665541181,
+              "min_I_sim_A": 0.039600566655411756,
+              "max_I_sim_A": 0.039600566655412076,
+              "peak_follower_friction_Nm": 0.0011732270749678286
+            }
+          },
+          "log": {
+            "path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Logs\\MuJoCo\\wa100-current-0N.csv",
+            "sha256": "e1ace794e4c6acda805257277e2a49ea51ac11501c67a901db6a778f98b0cc6c",
+            "samples": 5000
+          },
+          "accepted_current_range_A": [
+            0.01,
+            0.05
+          ]
+        },
+        "10N": {
+          "status": "pass",
+          "test_channel": "Middle_Finger_J1",
+          "load_N": 10.0,
+          "direction": "along distal phalanx toward its base",
+          "tip_offset_m": 0.03,
+          "kp_Nm_per_rad": 1.25,
+          "target_deg": 89.0,
+          "mean_actual_deg": 76.14082801370117,
+          "loaded_deflection_deg": 12.859171986298833,
+          "mean_drive_torque_Nm": 0.28054361280141615,
+          "mean_servo_torque_Nm": 0.28054361280141615,
+          "mean_tip_torque_at_motor_Nm": -0.291284575768012,
+          "mean_projected_bias_torque_Nm": -0.010740962966596225,
+          "max_tip_projection_error_Nm": 8.604228440844963e-16,
+          "max_dynamics_balance_error_Nm": 2.973424458041496e-17,
+          "max_steady_servo_error_Nm": 1.6653345369377348e-16,
+          "steady_actuator_or_joint_limited": false,
+          "finite": true,
+          "warning_count": 0,
+          "steps": 5000,
+          "step_s": 0.001,
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ],
+          "channels": {
+            "Thumb_J1": {
+              "mean_I_sim_A": 6.66133814775094e-15,
+              "min_I_sim_A": 6.66133814775094e-15,
+              "max_I_sim_A": 6.66133814775094e-15,
+              "peak_follower_friction_Nm": 0.0
+            },
+            "Thumb_J2": {
+              "mean_I_sim_A": 0.022238541698718084,
+              "min_I_sim_A": 0.022238541698718084,
+              "max_I_sim_A": 0.022238541698718084,
+              "peak_follower_friction_Nm": 0.0009765020770178524
+            },
+            "Index_Finger_J1": {
+              "mean_I_sim_A": 0.03285204248422889,
+              "min_I_sim_A": 0.03285204248422888,
+              "max_I_sim_A": 0.03285204248422888,
+              "peak_follower_friction_Nm": 0.0011411110796324684
+            },
+            "Middle_Finger_J1": {
+              "mean_I_sim_A": 0.8015531794326175,
+              "min_I_sim_A": 0.8015531794326173,
+              "max_I_sim_A": 0.801553179432618,
+              "peak_follower_friction_Nm": 0.0011776808806909043
+            },
+            "Ring_Finger_J1": {
+              "mean_I_sim_A": 0.039696908158338554,
+              "min_I_sim_A": 0.039696908158338554,
+              "max_I_sim_A": 0.039696908158338554,
+              "peak_follower_friction_Nm": 0.0011760794122260328
+            },
+            "Little_Finger_J1": {
+              "mean_I_sim_A": 0.03960056665541181,
+              "min_I_sim_A": 0.039600566655411756,
+              "max_I_sim_A": 0.039600566655412076,
+              "peak_follower_friction_Nm": 0.0011732270749678286
+            }
+          },
+          "log": {
+            "path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Logs\\MuJoCo\\wa100-current-10N.csv",
+            "sha256": "1beddee060915f56b9ee63da8b048fbc6ea11b2e588863dd4df49daea9cc98b0",
+            "samples": 5000
+          },
+          "accepted_current_range_A": [
+            0.8,
+            0.9
+          ]
+        },
+        "thumb-5N": {
+          "status": "pass",
+          "test_channel": "Thumb_J1",
+          "load_N": 5.0,
+          "direction": "opposes opposition axis tangentially",
+          "tip_offset_m": 0.03,
+          "kp_Nm_per_rad": 1.25,
+          "target_deg": 75.0,
+          "mean_actual_deg": 60.436327487571596,
+          "loaded_deflection_deg": 14.563672512428404,
+          "mean_drive_torque_Nm": 0.3177300456550856,
+          "mean_servo_torque_Nm": 0.3177300456550855,
+          "mean_tip_torque_at_motor_Nm": -0.3177300456550807,
+          "mean_projected_bias_torque_Nm": -1.0386248943959227e-31,
+          "max_tip_projection_error_Nm": 1.1102230246251565e-16,
+          "max_dynamics_balance_error_Nm": 3.050673862831088e-17,
+          "max_steady_servo_error_Nm": 2.220446049250313e-16,
+          "steady_actuator_or_joint_limited": false,
+          "finite": true,
+          "warning_count": 0,
+          "steps": 5000,
+          "step_s": 0.001,
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ],
+          "channels": {
+            "Thumb_J1": {
+              "mean_I_sim_A": 0.9078001304431018,
+              "min_I_sim_A": 0.9078001304430992,
+              "max_I_sim_A": 0.9078001304431111,
+              "peak_follower_friction_Nm": 0.0
+            },
+            "Thumb_J2": {
+              "mean_I_sim_A": 0.10564076539155336,
+              "min_I_sim_A": 0.10564076539155318,
+              "max_I_sim_A": 0.1056407653915535,
+              "peak_follower_friction_Nm": 0.0009764083662121845
+            },
+            "Index_Finger_J1": {
+              "mean_I_sim_A": 0.03285204248422889,
+              "min_I_sim_A": 0.03285204248422888,
+              "max_I_sim_A": 0.03285204248422888,
+              "peak_follower_friction_Nm": 0.0011411110796324658
+            },
+            "Middle_Finger_J1": {
+              "mean_I_sim_A": 0.03975087128941203,
+              "min_I_sim_A": 0.039750871289412036,
+              "max_I_sim_A": 0.039750871289412036,
+              "peak_follower_friction_Nm": 0.0011776808806909043
+            },
+            "Ring_Finger_J1": {
+              "mean_I_sim_A": 0.039696908158338554,
+              "min_I_sim_A": 0.039696908158338554,
+              "max_I_sim_A": 0.039696908158338554,
+              "peak_follower_friction_Nm": 0.0011760794122260328
+            },
+            "Little_Finger_J1": {
+              "mean_I_sim_A": 0.03960056665541181,
+              "min_I_sim_A": 0.039600566655411756,
+              "max_I_sim_A": 0.039600566655412076,
+              "peak_follower_friction_Nm": 0.0011732270749678286
+            }
+          },
+          "log": {
+            "path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Logs\\MuJoCo\\wa100-current-thumb-5N.csv",
+            "sha256": "ec8bc2f286051e55b639b86321cb0db550e352797232132ebb04c24827ddcc1e",
+            "samples": 5000
+          },
+          "thumb_drive_vs_tip_error_Nm": 4.9404924595819466e-15,
+          "thumb_torque_tolerance_Nm": 0.001
+        },
+        "10N-kp5": {
+          "status": "pass",
+          "test_channel": "Middle_Finger_J1",
+          "load_N": 10.0,
+          "direction": "along distal phalanx toward its base",
+          "tip_offset_m": 0.03,
+          "kp_Nm_per_rad": 5.0,
+          "target_deg": 89.0,
+          "mean_actual_deg": 85.66519200873286,
+          "loaded_deflection_deg": 3.334807991267141,
+          "mean_drive_torque_Nm": 0.29101689684715065,
+          "mean_servo_torque_Nm": 0.291016896847151,
+          "mean_tip_torque_at_motor_Nm": -0.2991433640575584,
+          "mean_projected_bias_torque_Nm": -0.008126467210407733,
+          "max_tip_projection_error_Nm": 5.551115123125783e-16,
+          "max_dynamics_balance_error_Nm": 2.930141074436801e-17,
+          "max_steady_servo_error_Nm": 6.661338147750939e-16,
+          "steady_actuator_or_joint_limited": false,
+          "finite": true,
+          "warning_count": 0,
+          "steps": 5000,
+          "step_s": 0.001,
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ],
+          "channels": {
+            "Thumb_J1": {
+              "mean_I_sim_A": 6.66133814775094e-15,
+              "min_I_sim_A": 6.66133814775094e-15,
+              "max_I_sim_A": 6.66133814775094e-15,
+              "peak_follower_friction_Nm": 0.0
+            },
+            "Thumb_J2": {
+              "mean_I_sim_A": 0.022238541698718084,
+              "min_I_sim_A": 0.022238541698718084,
+              "max_I_sim_A": 0.022238541698718084,
+              "peak_follower_friction_Nm": 0.0009765020770178519
+            },
+            "Index_Finger_J1": {
+              "mean_I_sim_A": 0.03285204248422889,
+              "min_I_sim_A": 0.03285204248422888,
+              "max_I_sim_A": 0.03285204248422888,
+              "peak_follower_friction_Nm": 0.001141111079632464
+            },
+            "Middle_Finger_J1": {
+              "mean_I_sim_A": 0.831476848134716,
+              "min_I_sim_A": 0.8314768481347151,
+              "max_I_sim_A": 0.8314768481347177,
+              "peak_follower_friction_Nm": 0.0011776808806909043
+            },
+            "Ring_Finger_J1": {
+              "mean_I_sim_A": 0.039696908158338554,
+              "min_I_sim_A": 0.039696908158338554,
+              "max_I_sim_A": 0.039696908158338554,
+              "peak_follower_friction_Nm": 0.0011760794122260328
+            },
+            "Little_Finger_J1": {
+              "mean_I_sim_A": 0.03960056665541181,
+              "min_I_sim_A": 0.039600566655411756,
+              "max_I_sim_A": 0.039600566655412076,
+              "peak_follower_friction_Nm": 0.0011732270749678286
+            }
+          },
+          "log": {
+            "path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Logs\\MuJoCo\\wa100-current-10N-kp5.csv",
+            "sha256": "01b40e430b73183134eb3f69cf1878f429ac3df9ac7a3e0eac0cfc5287cb4aa1",
+            "samples": 5000
+          }
+        },
+        "10N-kp15": {
+          "status": "pass",
+          "test_channel": "Middle_Finger_J1",
+          "load_N": 10.0,
+          "direction": "along distal phalanx toward its base",
+          "tip_offset_m": 0.03,
+          "kp_Nm_per_rad": 15.0,
+          "target_deg": 89.0,
+          "mean_actual_deg": 87.88336775000064,
+          "loaded_deflection_deg": 1.1166322499993555,
+          "mean_drive_torque_Nm": 0.2923336394466158,
+          "mean_servo_torque_Nm": 0.29233363944661656,
+          "mean_tip_torque_at_motor_Nm": -0.29979556208401664,
+          "mean_projected_bias_torque_Nm": -0.007461922637400169,
+          "max_tip_projection_error_Nm": 4.440892098500626e-16,
+          "max_dynamics_balance_error_Nm": 2.9071864815662096e-17,
+          "max_steady_servo_error_Nm": 2.4424906541753444e-15,
+          "steady_actuator_or_joint_limited": false,
+          "finite": true,
+          "warning_count": 0,
+          "steps": 5000,
+          "step_s": 0.001,
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ],
+          "channels": {
+            "Thumb_J1": {
+              "mean_I_sim_A": 6.66133814775094e-15,
+              "min_I_sim_A": 6.66133814775094e-15,
+              "max_I_sim_A": 6.66133814775094e-15,
+              "peak_follower_friction_Nm": 0.0
+            },
+            "Thumb_J2": {
+              "mean_I_sim_A": 0.022238541698718084,
+              "min_I_sim_A": 0.022238541698718084,
+              "max_I_sim_A": 0.022238541698718084,
+              "peak_follower_friction_Nm": 0.0009765020770178524
+            },
+            "Index_Finger_J1": {
+              "mean_I_sim_A": 0.03285204248422889,
+              "min_I_sim_A": 0.03285204248422888,
+              "max_I_sim_A": 0.03285204248422888,
+              "peak_follower_friction_Nm": 0.0011411110796324675
+            },
+            "Middle_Finger_J1": {
+              "mean_I_sim_A": 0.8352389698474736,
+              "min_I_sim_A": 0.8352389698474688,
+              "max_I_sim_A": 0.8352389698474789,
+              "peak_follower_friction_Nm": 0.0011776808806909043
+            },
+            "Ring_Finger_J1": {
+              "mean_I_sim_A": 0.039696908158338554,
+              "min_I_sim_A": 0.039696908158338554,
+              "max_I_sim_A": 0.039696908158338554,
+              "peak_follower_friction_Nm": 0.0011760794122260328
+            },
+            "Little_Finger_J1": {
+              "mean_I_sim_A": 0.03960056665541181,
+              "min_I_sim_A": 0.039600566655411756,
+              "max_I_sim_A": 0.039600566655412076,
+              "peak_follower_friction_Nm": 0.0011732270749678286
+            }
+          },
+          "log": {
+            "path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Logs\\MuJoCo\\wa100-current-10N-kp15.csv",
+            "sha256": "8f9e84e96ce99a254785364e5572c918bed5c1ec5a6b727b267c80dedb12c062",
+            "samples": 5000
+          }
+        }
+      }
+    },
     "unity_shared_range_alignment": {
       "status": "pass",
       "max_orientation_error_deg": 8.45192788808014e-06,
@@ -1734,7 +2239,7 @@
       "angle_tolerance_deg": 0.2,
       "limit_rounding_tolerance_deg": 0.05,
       "method": "Compare the requested MuJoCo pose with both Unity rigs after their saved limits are applied. Unity-only pitch is zero.",
-      "scene": "D:\\\u8f6f\u4ef6\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity"
+      "scene": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity"
     },
     "unity_limit_patch_verification": {
       "status": "pass",
@@ -1895,7 +2400,7 @@
         "backup_sha256": "8aee0862f680007493386d641433f5f351951893de066e6fba3fadc7e766a3e8",
         "before": {
           "scene_source": "official",
-          "scene_absolute_path": "D:\\\u8f6f\u4ef6\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
+          "scene_absolute_path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
           "scene_sha256": "8aee0862f680007493386d641433f5f351951893de066e6fba3fadc7e766a3e8",
           "full": {
             "status": "fail",
@@ -1978,7 +2483,7 @@
         },
         "after": {
           "scene_source": "official",
-          "scene_absolute_path": "D:\\\u8f6f\u4ef6\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
+          "scene_absolute_path": "D:\\软件\\unity\\unityproject\\project1\\vr-glove-hand\\Assets\\Underwater\\Scenes\\UnderwaterRadarSurveyEditable.unity",
           "scene_sha256": "7c35c5365ba89a2f51fbc45ab3d4e568ce8d98dc70668c78ce47f51ab5445580",
           "full": {
             "status": "pass",
