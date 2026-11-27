@@ -1,0 +1,655 @@
+{
+  "schema_version": 1,
+  "mujoco_version": "3.3.7",
+  "status": "pass",
+  "environment": "静止淡水、完全浸没、水密排水体积估算。接触使用指尖代理垫，动态抬升使用腕部平移试验架。",
+  "water_density_kg_per_m3": 1000.0,
+  "time_step_s": 0.001,
+  "model_source_sha256": "f839ad59471c0983f81af7d691e1218cda6506d0d31a7a0cc99bc97fbd1ce41c",
+  "underwater_mjcf": {
+    "path": "wa100_underwater.xml",
+    "sha256": "1bc8e3e2670e6ff093e2857e6e4d65c7411fa0058a5e3fa774416ac46f8d3f10"
+  },
+  "lift_comparison_png": {
+    "path": "A3_lift.png",
+    "sha256": "0fbb315c30442c206a06341b31cd99c30c8135e538a972741e1e15194ac84da3"
+  },
+  "checks": {
+    "abs_apparent_weight": {
+      "status": "pass",
+      "material": "ABS, INEOS Styrolution Terluran GP-22",
+      "side_m": 0.035,
+      "density_kg_per_m3": 1040.0,
+      "mass_kg": 0.04459000000000001,
+      "dry_weight_N": 0.43742790000000015,
+      "apparent_weight_formula": "m*g*(1-rho_water/rho_abs)",
+      "analytical_apparent_weight_N": 0.016824149999999996,
+      "relative_error": 2.4746191292542793e-15,
+      "relative_error_limit": 0.2,
+      "air": {
+        "floor_reaction_N": 0.43742790000000015,
+        "stationary": true
+      },
+      "water": {
+        "floor_reaction_N": 0.016824150000000038,
+        "stationary": true
+      }
+    },
+    "fingertip_normal_forces": {
+      "status": "pass",
+      "expected_normal_N": 0.016824149999999996,
+      "plane_normal_world": [
+        0,
+        0,
+        1
+      ],
+      "fingertips": {
+        "thumb": {
+          "status": "pass",
+          "sensor": "touch_thumb",
+          "normal_force_N": 0.016824150000000065,
+          "vertical_reaction_N": 0.016824150000000065,
+          "relative_error": 4.124365215423799e-15,
+          "other_sensors_peak_mean_N": 0.0,
+          "stationary": true
+        },
+        "index": {
+          "status": "pass",
+          "sensor": "touch_index",
+          "normal_force_N": 0.016824150840442673,
+          "vertical_reaction_N": 0.016824150840442673,
+          "relative_error": 4.995454018526424e-08,
+          "other_sensors_peak_mean_N": 0.0,
+          "stationary": true
+        },
+        "middle": {
+          "status": "pass",
+          "sensor": "touch_middle",
+          "normal_force_N": 0.016824150843539016,
+          "vertical_reaction_N": 0.016824150843539016,
+          "relative_error": 5.01385817342721e-08,
+          "other_sensors_peak_mean_N": 0.0,
+          "stationary": true
+        },
+        "ring": {
+          "status": "pass",
+          "sensor": "touch_ring",
+          "normal_force_N": 0.016824150840480105,
+          "vertical_reaction_N": 0.016824150840480105,
+          "relative_error": 4.9956765074079705e-08,
+          "other_sensors_peak_mean_N": 0.0,
+          "stationary": true
+        },
+        "little": {
+          "status": "pass",
+          "sensor": "touch_little",
+          "normal_force_N": 0.016824150835061034,
+          "vertical_reaction_N": 0.016824150835061034,
+          "relative_error": 4.963466431763249e-08,
+          "other_sensors_peak_mean_N": 0.0,
+          "stationary": true
+        }
+      },
+      "method": "ABS 方块的水平底面压在被测指尖上，竖直导向约束侧移与转动。每次单独启用一个接触垫，导向轴无驱动。"
+    },
+    "grip_lift_12cm": {
+      "status": "pass",
+      "minimum_cube_lift_m": 0.12,
+      "friction_source": "工程估计值",
+      "trial": {
+        "held": true,
+        "finite": true,
+        "warnings": 0,
+        "steps": 5000,
+        "sliding_friction": 0.6,
+        "cube_joint": "free",
+        "wrist_command_travel_m": 0.122,
+        "wrist_measured_travel_m": 0.12199316893803329,
+        "cube_measured_rise_m": 0.12028730339290879,
+        "hold_window_s": [
+          4.5,
+          5.0
+        ],
+        "minimum_hold_rise_m": 0.12028730339290879,
+        "final_cube_linear_speed_m_s": 0.00041966453540862405,
+        "final_cube_angular_speed_rad_s": 0.012886561667185775,
+        "max_relative_translation_m": 0.0017172005460814618,
+        "translation_limit_m": 0.003,
+        "airborne_frames_after_3mm_wrist_travel": 3373,
+        "airborne_non_grip_contacts": [],
+        "lost_opposing_contacts_frames": 0,
+        "airborne_min_normal_N": {
+          "thumb": 2.2963881013143284,
+          "index": 0.0,
+          "middle": 2.297135393992219,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "final_tip_normals_N": {
+          "thumb": 2.304135330396075,
+          "index": 0.0,
+          "middle": 2.3053781722857156,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "peak_translation_drag_N": {
+          "base_link": 0.020093969931786537,
+          "Thumb_L1": 0.0019367552071551512,
+          "Thumb_L2": 0.002586448437229103,
+          "Thumb_L3": 0.0018943507680676843,
+          "Index_Finger_L1": 0.0014270876938223295,
+          "Index_Finger_L2": 0.0013812583707078442,
+          "Middle_Finger_L1": 0.0029694773739176376,
+          "Middle_Finger_L2": 0.0037304701779709054,
+          "Ring_Finger_L1": 0.0014271126657727725,
+          "Ring_Finger_L2": 0.0013812903600983843,
+          "Little_Finger_L1": 0.0015442908137858636,
+          "Little_Finger_L2": 0.0015309767893169715,
+          "abs_cube": 0.004919221222091399
+        }
+      },
+      "zero_friction_control": {
+        "held": false,
+        "finite": true,
+        "warnings": 0,
+        "steps": 5000,
+        "sliding_friction": 0.0,
+        "cube_joint": "free",
+        "wrist_command_travel_m": 0.122,
+        "wrist_measured_travel_m": 0.12200000000000012,
+        "cube_measured_rise_m": -0.18963581736926285,
+        "hold_window_s": [
+          4.5,
+          5.0
+        ],
+        "minimum_hold_rise_m": -0.18987321869680973,
+        "final_cube_linear_speed_m_s": 0.0006116509156034898,
+        "final_cube_angular_speed_rad_s": 0.05933988592184534,
+        "max_relative_translation_m": 0.31189956695559556,
+        "translation_limit_m": 0.003,
+        "airborne_frames_after_3mm_wrist_travel": 3374,
+        "airborne_non_grip_contacts": [
+          "floor"
+        ],
+        "lost_opposing_contacts_frames": 3374,
+        "airborne_min_normal_N": {
+          "thumb": 0.0,
+          "index": 0.0,
+          "middle": 0.0,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "final_tip_normals_N": {
+          "thumb": 0.0,
+          "index": 0.0,
+          "middle": 0.0,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "peak_translation_drag_N": {
+          "base_link": 0.02009342049263304,
+          "Thumb_L1": 0.04976111698100074,
+          "Thumb_L2": 0.8250501648652971,
+          "Thumb_L3": 7.043453244011158,
+          "Index_Finger_L1": 0.0014270486722194789,
+          "Index_Finger_L2": 0.0013812206026686611,
+          "Middle_Finger_L1": 0.02536309492876029,
+          "Middle_Finger_L2": 0.7435846851287695,
+          "Ring_Finger_L1": 0.0014270736434871287,
+          "Ring_Finger_L2": 0.001381252591184639,
+          "Little_Finger_L1": 0.0015442485874391074,
+          "Little_Finger_L2": 0.001530934927493661,
+          "abs_cube": 30.89172603702086
+        }
+      }
+    },
+    "quadratic_drag": {
+      "status": "pass",
+      "bodies": {
+        "base_link": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.020093969931786537
+        },
+        "Thumb_L1": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0019367552071551512
+        },
+        "Thumb_L2": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.002586448437229103
+        },
+        "Thumb_L3": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0018943507680676843
+        },
+        "Index_Finger_L1": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0014270876938223295
+        },
+        "Index_Finger_L2": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0013812583707078442
+        },
+        "Middle_Finger_L1": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0029694773739176376
+        },
+        "Middle_Finger_L2": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0037304701779709054
+        },
+        "Ring_Finger_L1": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0014271126657727725
+        },
+        "Ring_Finger_L2": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0013812903600983843
+        },
+        "Little_Finger_L1": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0015442908137858636
+        },
+        "Little_Finger_L2": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.0015309767893169715
+        },
+        "abs_cube": {
+          "status": "pass",
+          "drag_ratio_at_double_speed": 4.0,
+          "observed_peak_N": 0.004919221222091399
+        }
+      },
+      "model": "F_d = -0.5 * rho * Cd * A_projected * |v| * v"
+    },
+    "a2_air_vs_water": {
+      "status": "pass",
+      "kt_n_Nm_per_A": 0.35,
+      "source": "A2 固定腕的 0 N / 10 N 工况，命令、刚度和施力点相同。按六路驱动力矩的幅值除以 Kt_N。",
+      "interpretation": "空载时中指在空气中需要抗住重力的助闭合力矩，浮力使这部分电流下降。10 N 时重力在空气中帮电机抵抗指尖反力，浮力削弱了这种助力，因此中指电流升高。六路等效电流幅值的和用于模型对照。实际总线电流与驱动有关。",
+      "trials": {
+        "0N": {
+          "status": "pass",
+          "fingertip_load_N": 0.0,
+          "middle_finger": {
+            "air_A": 0.020068317054627072,
+            "water_A": 0.012709387213638724,
+            "water_minus_air_A": -0.007358929840988349,
+            "matches_a2_air": true
+          },
+          "all_channels": {
+            "Thumb_J1": {
+              "air_A": 6.66133814775094e-15,
+              "water_A": 6.66133814775094e-15,
+              "water_minus_air_A": 0.0,
+              "matches_a2_air": true
+            },
+            "Thumb_J2": {
+              "air_A": 0.022238541698718084,
+              "water_A": 0.013998023438765607,
+              "water_minus_air_A": -0.008240518259952477,
+              "matches_a2_air": true
+            },
+            "Index_Finger_J1": {
+              "air_A": 0.03285204248422889,
+              "water_A": 0.020617471716466183,
+              "water_minus_air_A": -0.012234570767762708,
+              "matches_a2_air": true
+            },
+            "Middle_Finger_J1": {
+              "air_A": 0.020068317054627072,
+              "water_A": 0.012709387213638724,
+              "water_minus_air_A": -0.007358929840988349,
+              "matches_a2_air": true
+            },
+            "Ring_Finger_J1": {
+              "air_A": 0.039696908158338554,
+              "water_A": 0.024990561040360883,
+              "water_minus_air_A": -0.01470634711797767,
+              "matches_a2_air": true
+            },
+            "Little_Finger_J1": {
+              "air_A": 0.03960056665541181,
+              "water_A": 0.024930217935180854,
+              "water_minus_air_A": -0.014670348720230958,
+              "matches_a2_air": true
+            }
+          },
+          "sum_of_six_equivalent_currents_A": {
+            "air_A": 0.15445637605133108,
+            "water_A": 0.09724566134441891,
+            "water_minus_air_A": -0.05721071470691218
+          },
+          "middle_drive_torque_Nm": {
+            "air": -0.0070239109691194734,
+            "water": -0.004448285524773555
+          },
+          "middle_tip_torque_Nm": {
+            "air": 0.0,
+            "water": 0.0
+          },
+          "middle_last_fluid_torque_Nm": -0.0026117288653020165,
+          "middle_actual_deg": {
+            "air": 89.32195236336489,
+            "water": 89.20389438931082
+          },
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ]
+        },
+        "10N": {
+          "status": "pass",
+          "fingertip_load_N": 10.0,
+          "middle_finger": {
+            "air_A": 0.8015531794326175,
+            "water_A": 0.8121913134929263,
+            "water_minus_air_A": 0.01063813406030878,
+            "matches_a2_air": true
+          },
+          "all_channels": {
+            "Thumb_J1": {
+              "air_A": 6.66133814775094e-15,
+              "water_A": 6.66133814775094e-15,
+              "water_minus_air_A": 0.0,
+              "matches_a2_air": true
+            },
+            "Thumb_J2": {
+              "air_A": 0.022238541698718084,
+              "water_A": 0.013998023438765649,
+              "water_minus_air_A": -0.008240518259952435,
+              "matches_a2_air": true
+            },
+            "Index_Finger_J1": {
+              "air_A": 0.03285204248422889,
+              "water_A": 0.020617471716466176,
+              "water_minus_air_A": -0.012234570767762715,
+              "matches_a2_air": true
+            },
+            "Middle_Finger_J1": {
+              "air_A": 0.8015531794326175,
+              "water_A": 0.8121913134929263,
+              "water_minus_air_A": 0.01063813406030878,
+              "matches_a2_air": true
+            },
+            "Ring_Finger_J1": {
+              "air_A": 0.039696908158338554,
+              "water_A": 0.024990561040360886,
+              "water_minus_air_A": -0.014706347117977667,
+              "matches_a2_air": true
+            },
+            "Little_Finger_J1": {
+              "air_A": 0.03960056665541181,
+              "water_A": 0.024930217935180854,
+              "water_minus_air_A": -0.014670348720230958,
+              "matches_a2_air": true
+            }
+          },
+          "sum_of_six_equivalent_currents_A": {
+            "air_A": 0.9359412384293215,
+            "water_A": 0.8967275876237065,
+            "water_minus_air_A": -0.03921365080561501
+          },
+          "middle_drive_torque_Nm": {
+            "air": 0.28054361280141615,
+            "water": 0.28426695972252425
+          },
+          "middle_tip_torque_Nm": {
+            "air": -0.291284575768012,
+            "water": -0.2910627769348908
+          },
+          "middle_last_fluid_torque_Nm": -0.003988049520712945,
+          "middle_actual_deg": {
+            "air": 76.14082801370117,
+            "water": 75.97016236230711
+          },
+          "steady_state_window_s": [
+            4.5,
+            5.0
+          ]
+        }
+      }
+    },
+    "buoyancy_all_bodies": {
+      "status": "pass",
+      "hand_displacement_m3": 0.00023021271222470107,
+      "hand_mass_kg": 0.8726952258036101,
+      "displaced_water_mass_kg": 0.23021271222470108,
+      "bodies": {
+        "base_link": {
+          "source": "Assets/meshes/base_link.STL",
+          "displacement_estimate_m3": 0.0001748918757413553,
+          "center_local_m": [
+            0.0009518132432191916,
+            -0.0001006264323305316,
+            -0.004897163263284897
+          ],
+          "stl_multi_edges": 33,
+          "buoyancy_N": 1.7156893010226955,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.01848326194696287,
+            0.027108784647915662,
+            0.0052799998533725745
+          ]
+        },
+        "Thumb_L1": {
+          "source": "Assets/meshes/Thumb_L1.STL",
+          "displacement_estimate_m3": 4.939331296804477e-06,
+          "center_local_m": [
+            6.6924342872848e-05,
+            -0.0061142921206211905,
+            0.00697482338636193
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.04845484002165192,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0010147824294544769,
+            0.0005627999470129621,
+            0.0005089058269897254
+          ]
+        },
+        "Thumb_L2": {
+          "source": "Assets/meshes/Thumb_L2.STL",
+          "displacement_estimate_m3": 4.28989665744641e-06,
+          "center_local_m": [
+            0.0005177183685655081,
+            -0.019283711415120575,
+            -0.00665584509728821
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.04208388620954929,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0007095250996226575,
+            0.0003277288956137291,
+            0.0009083275726718631
+          ]
+        },
+        "Thumb_L3": {
+          "source": "Assets/meshes/Thumb_L3.STL",
+          "displacement_estimate_m3": 4.093989916351513e-06,
+          "center_local_m": [
+            -0.0005446872008767643,
+            -0.01936108583079216,
+            -0.006655869660044473
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.040162041079408344,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0006959988382257973,
+            0.00028799999918602357,
+            0.0007829986278042773
+          ]
+        },
+        "Index_Finger_L1": {
+          "source": "Assets/meshes/Index_Finger_L1.STL",
+          "displacement_estimate_m3": 4.289896657446412e-06,
+          "center_local_m": [
+            0.0005177183685655085,
+            0.01928371141512057,
+            0.0066558450972882075
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.0420838862095493,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0007095250996226575,
+            0.0003277288956137291,
+            0.0009083275726718631
+          ]
+        },
+        "Index_Finger_L2": {
+          "source": "Assets/meshes/Index_Finger_L2.STL",
+          "displacement_estimate_m3": 6.209507995739434e-06,
+          "center_local_m": [
+            0.0009648500082501655,
+            0.026640389926357057,
+            0.0066540702233935265
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.060915273438203854,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0009747206588236119,
+            0.0003026201697712839,
+            0.001152226982517586
+          ]
+        },
+        "Middle_Finger_L1": {
+          "source": "Assets/meshes/Middle_Finger_L1.STL",
+          "displacement_estimate_m3": 4.28989665744641e-06,
+          "center_local_m": [
+            0.000517718368565509,
+            0.01928371141512058,
+            0.00665584509728821
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.04208388620954929,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0007095250996226575,
+            0.0003277288956137291,
+            0.0009083275726718631
+          ]
+        },
+        "Middle_Finger_L2": {
+          "source": "Assets/meshes/Middle_Finger_L2.STL",
+          "displacement_estimate_m3": 6.209507995739434e-06,
+          "center_local_m": [
+            0.0009648500082501655,
+            0.026640389926357054,
+            0.006654070223393526
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.060915273438203854,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0009747206588236119,
+            0.0003026201697712839,
+            0.001152226982517586
+          ]
+        },
+        "Ring_Finger_L1": {
+          "source": "Assets/meshes/Ring_Finger_L1.STL",
+          "displacement_estimate_m3": 4.28989665744641e-06,
+          "center_local_m": [
+            0.000517718368565509,
+            0.01928371141512058,
+            0.00665584509728821
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.04208388620954929,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0007095250996226575,
+            0.0003277288956137291,
+            0.0009083275726718631
+          ]
+        },
+        "Ring_Finger_L2": {
+          "source": "Assets/meshes/Ring_Finger_L2.STL",
+          "displacement_estimate_m3": 6.209507995739434e-06,
+          "center_local_m": [
+            0.0009648500082501655,
+            0.026640389926357054,
+            0.006654070223393526
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.060915273438203854,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0009747206588236119,
+            0.0003026201697712839,
+            0.001152226982517586
+          ]
+        },
+        "Little_Finger_L1": {
+          "source": "Assets/meshes/Little_Finger_L1.STL",
+          "displacement_estimate_m3": 4.28989665744641e-06,
+          "center_local_m": [
+            0.000517718368565509,
+            0.01928371141512058,
+            0.00665584509728821
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.04208388620954929,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0007095250996226575,
+            0.0003277288956137291,
+            0.0009083275726718631
+          ]
+        },
+        "Little_Finger_L2": {
+          "source": "Assets/meshes/Little_Finger_L2.STL",
+          "displacement_estimate_m3": 6.209507995739434e-06,
+          "center_local_m": [
+            0.0009648500082501655,
+            0.026640389926357054,
+            0.006654070223393526
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.060915273438203854,
+          "drag_coefficient_estimate": 1.1,
+          "projected_box_areas_local_m2": [
+            0.0009747206588236119,
+            0.0003026201697712839,
+            0.001152226982517586
+          ]
+        },
+        "abs_cube": {
+          "source": "立方体边长的三次方",
+          "displacement_estimate_m3": 4.287500000000001e-05,
+          "center_local_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "stl_multi_edges": 0,
+          "buoyancy_N": 0.4206037500000001,
+          "drag_coefficient_estimate": 1.05,
+          "projected_box_areas_local_m2": [
+            0.0012250000000000002,
+            0.0012250000000000002,
+            0.0012250000000000002
+          ]
+        }
+      }
+    }
+  }
+}

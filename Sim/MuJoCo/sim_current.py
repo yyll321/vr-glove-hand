@@ -139,13 +139,14 @@ def ramp(time_s, duration):
 class LoadedHand:
     """Use the same force and integration path for batch checks and the viewer."""
 
-    def __init__(self, model, kt_n=DEFAULT_KT_N):
+    def __init__(self, model, kt_n=DEFAULT_KT_N, *, apply_body_forces=None):
         self.model = model
         self.data = mj.MjData(model)
         self.motors = MotorReadout(model, kt_n)
         self.kp = model.actuator_gainprm[:, 0].copy()
         self.position_bias = model.actuator_biasprm[:, 1].copy()
         self.inertial_torque = np.empty(model.nv)
+        self.apply_body_forces = apply_body_forces
 
     def reset(self, trial):
         self.trial = trial
@@ -186,6 +187,9 @@ class LoadedHand:
         geometric_torque = float((lever @ force) @ self.weights[model.jnt_dofadr[self.link_joints]])
         data.qfrc_applied[:] = 0.0
         mj.mj_applyFT(model, data, force, ZERO_TORQUE, tip, self.body, data.qfrc_applied)
+        tip_torque = float(data.qfrc_applied @ self.weights)
+        if self.apply_body_forces is not None:
+            self.apply_body_forces(data)
         target = self.start + (self.target_rad - self.start) * ramp(time_s, CLOSE_RAMP_SECONDS)
         data.ctrl[self.drive] = target
         servo_torque = self.trial_kp * (target - angle_rad) + model.actuator_biasprm[self.drive, 2] * speed
@@ -199,7 +203,7 @@ class LoadedHand:
                     - data.qfrc_bias - self.inertial_torque)
         return Sample(
             time_s, math.degrees(target), math.degrees(angle_rad), tip, force,
-            float(data.qfrc_applied @ self.weights), geometric_torque, float(data.qfrc_bias @ self.weights),
+            tip_torque, geometric_torque, float(data.qfrc_bias @ self.weights),
             float(servo_torque), float(np.max(np.abs(residual))),
             int(np.count_nonzero(data.efc_type == mj.mjtConstraint.mjCNSTR_LIMIT_JOINT)),
             torque, current, self.motors.follower_friction(model, data), saturated,
