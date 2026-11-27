@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "scope": "WA100 MuJoCo 实验，力与电流均为仿真结果。",
+  "mujoco_version": "3.3.7",
+  "hand_model_sha256": "f839ad59471c0983f81af7d691e1218cda6506d0d31a7a0cc99bc97fbd1ce41c",
+  "sample_step_s": 0.001,
+  "time_origin_after_lift_s": 4.5,
+  "figures": {
+    "A4b_sign": {
+      "path": "A4b_sign.png",
+      "sha256": "2849a650604aa8f33a5a10289dfb48dbe129fbb54aa0116fa20b659ee1b61996"
+    },
+    "A4b_protection_sweep": {
+      "path": "A4b_protection_sweep.png",
+      "sha256": "a99f68bfefce1674f1decd78e2ee3dd8c54fe22b5e086f5ca204a1d43ac524aa"
+    }
+  },
+  "checks": {
+    "offset_sign": {
+      "status": "pass",
+      "load_N": 5.1,
+      "window_s": [
+        0.65,
+        0.95
+      ],
+      "runs": {
+        "off": {
+          "mean_I_sim_mA": 520.7455174072395,
+          "mean_grip_normal_N": 2.287859170242673,
+          "paired_contact_fraction": 1.0,
+          "mean_model_signed_offset_units": 0.0,
+          "signed_model_offset_range_units": [
+            0.0,
+            0.0
+          ],
+          "peak_device_offset_units": 0.0
+        },
+        "a4_closing": {
+          "mean_I_sim_mA": 556.256575899393,
+          "mean_grip_normal_N": 3.057792159165309,
+          "paired_contact_fraction": 1.0,
+          "mean_model_signed_offset_units": 49.59758106645849,
+          "signed_model_offset_range_units": [
+            0.0,
+            77.10062771289726
+          ],
+          "peak_device_offset_units": 77.10062771289725
+        },
+        "opening": {
+          "mean_I_sim_mA": 453.4184933492359,
+          "mean_grip_normal_N": 1.3067774235540661,
+          "paired_contact_fraction": 1.0,
+          "mean_model_signed_offset_units": -74.17486481189444,
+          "signed_model_offset_range_units": [
+            -107.68851992684984,
+            2.8271597168564595e-13
+          ],
+          "peak_device_offset_units": 107.68851992685008
+        }
+      },
+      "warnings": {
+        "off": 0,
+        "a4_closing": 0,
+        "opening": 0
+      },
+      "a4_archived_forces_reproduced": true,
+      "directional_kinematics": {
+        "status": "pass",
+        "baseline_span_m": 0.04712511005032655,
+        "span_delta_plus_1deg_m": -0.00047690389622145196,
+        "span_delta_minus_1deg_m": 0.0005175012897371059,
+        "definition": "MuJoCo 中指主从联动屈曲角变化，其他命令固定，测两指尖代理垫的中心距离。"
+      },
+      "model_offset_definition": "x_plot = (q_cmd,MJ - q_d,MJ) × 2000 / 90°，+ 闭合，− 张开。",
+      "steady_520mA_reference": {
+        "device_offset_units": 256.6666666666667,
+        "opening_joint_delta_deg": -11.550000000000002
+      },
+      "opening_mapping": "q_device = 2000 - q_MJ_in_units。x 在厂商内部为非负，进入 MuJoCo 时改为张开。"
+    },
+    "nominal_trigger_forces": {
+      "status": "pass",
+      "moment_arm_m": 0.03,
+      "formula": "F = I_mA / 1000 × Kt_N / 0.030",
+      "interpretation": "30 mm 垂直有效力臂下的等效力。实际滤波电流还受姿态、负载方向、夹持预紧与水下力矩影响。",
+      "thresholds": [
+        {
+          "filtered_mA": 500.0,
+          "meaning": "进入受载",
+          "equivalent_force_N": {
+            "0.35": 5.833333333333333,
+            "0.44": 7.333333333333334
+          }
+        },
+        {
+          "filtered_mA": 550.0,
+          "meaning": "超过后采用 0.2 增益",
+          "equivalent_force_N": {
+            "0.35": 6.416666666666667,
+            "0.44": 8.066666666666668
+          }
+        },
+        {
+          "filtered_mA": 680.0,
+          "meaning": "软保护清零",
+          "equivalent_force_N": {
+            "0.35": 7.933333333333334,
+            "0.44": 9.973333333333334
+          }
+        }
+      ]
+    },
+    "overload": {
+      "status": "pass",
+      "kt_n_Nm_per_A": 0.35,
+      "kp_Nm_per_rad": 1.25,
+      "actuator_torque_range_Nm": [
+        -0.5,
+        0.5
+      ],
+      "sustained_loss_window_s": 0.05,
+      "start": "夹持抬起 ABS 方块后，中指命令按 A4 的预载从 64° 到 76°，保持外力 10 N。",
+      "protocol": "全程相同命令与外力历史，省略诊断脉冲。稳定 10 N 状态之后，在 0.6 s 加码至 30 N。开导纳时在加码起点用当时电流初始化滤波器，厂商正偏移映射为张开。",
+      "bypass": {
+        "protection_mA": null,
+        "preload_grip_at_ramp_start_N": 2.272863053105241,
+        "ramp_mean_grip_normal_N": 0.5855811965772966,
+        "plateau_30N_mean_grip_normal_N": 0.0,
+        "last_0_5s_mean_grip_normal_N": 0.0,
+        "plateau_30N_paired_contact_fraction": 0.0,
+        "first_sustained_loss_s_after_ramp_start": 0.27200000000000024,
+        "applied_N_at_sustained_loss": 18.6040651851852,
+        "drop_20mm_s_after_ramp_start": 0.774,
+        "max_opening_offset_model_units": 0.0,
+        "first_protection": null
+      },
+      "cases": {
+        "680": {
+          "status": "pass",
+          "protection_mA": 680.0,
+          "preload_grip_at_ramp_start_N": 2.272863053105241,
+          "ramp_mean_grip_normal_N": 0.5855811965772999,
+          "plateau_30N_mean_grip_normal_N": 0.0,
+          "last_0_5s_mean_grip_normal_N": 0.0,
+          "plateau_30N_paired_contact_fraction": 0.0,
+          "first_sustained_loss_s_after_ramp_start": 0.27200000000000024,
+          "applied_N_at_sustained_loss": 18.6040651851852,
+          "drop_20mm_s_after_ramp_start": 0.774,
+          "max_opening_offset_model_units": 0.0,
+          "first_protection": {
+            "seconds_after_ramp_start": 0.0,
+            "filtered_current_mA": 889.4097206807228,
+            "applied_tip_N": 10.0
+          },
+          "shared_10N_state": true,
+          "matched_force_and_baseline_command": true,
+          "warnings": 0,
+          "offsets_reset_during_protection": true,
+          "enabled_minus_off_ramp_mean_N": 3.3306690738754696e-15,
+          "enabled_minus_off_last_0_5s_N": 0.0
+        },
+        "900": {
+          "status": "pass",
+          "protection_mA": 900.0,
+          "preload_grip_at_ramp_start_N": 2.272863053105241,
+          "ramp_mean_grip_normal_N": 0.5824973930869691,
+          "plateau_30N_mean_grip_normal_N": 0.0,
+          "last_0_5s_mean_grip_normal_N": 0.0,
+          "plateau_30N_paired_contact_fraction": 0.0,
+          "first_sustained_loss_s_after_ramp_start": 0.27200000000000024,
+          "applied_N_at_sustained_loss": 18.6040651851852,
+          "drop_20mm_s_after_ramp_start": 0.774,
+          "max_opening_offset_model_units": 6.02849382119191,
+          "first_protection": {
+            "seconds_after_ramp_start": 0.06099999999999994,
+            "filtered_current_mA": 900.095735587644,
+            "applied_tip_N": 10.578133148148147
+          },
+          "shared_10N_state": true,
+          "matched_force_and_baseline_command": true,
+          "warnings": 0,
+          "offsets_reset_during_protection": true,
+          "enabled_minus_off_ramp_mean_N": -0.0030838034903274414,
+          "enabled_minus_off_last_0_5s_N": 0.0
+        },
+        "1100": {
+          "status": "pass",
+          "protection_mA": 1100.0,
+          "preload_grip_at_ramp_start_N": 2.272863053105241,
+          "ramp_mean_grip_normal_N": 0.5232057700653209,
+          "plateau_30N_mean_grip_normal_N": 1.0427428320461903e-05,
+          "last_0_5s_mean_grip_normal_N": 0.0,
+          "plateau_30N_paired_contact_fraction": 0.0,
+          "first_sustained_loss_s_after_ramp_start": 0.2709999999999999,
+          "applied_N_at_sustained_loss": 18.55451648148148,
+          "drop_20mm_s_after_ramp_start": 0.758,
+          "max_opening_offset_model_units": 38.89930666043152,
+          "first_protection": {
+            "seconds_after_ramp_start": 0.2160000000000002,
+            "filtered_current_mA": 1100.431697450646,
+            "applied_tip_N": 15.90976000000001
+          },
+          "shared_10N_state": true,
+          "matched_force_and_baseline_command": true,
+          "warnings": 0,
+          "offsets_reset_during_protection": true,
+          "enabled_minus_off_ramp_mean_N": -0.062375426511975696,
+          "enabled_minus_off_last_0_5s_N": 0.0
+        }
+      }
+    }
+  }
+}

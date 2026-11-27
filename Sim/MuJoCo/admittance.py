@@ -27,6 +27,16 @@ def units_to_radians(units):
     return units * ((math.pi / 2) / COMMAND_MAX)
 
 
+def radians_to_device_units(q_rad, *, positive_opens=True):
+    flexion_units = radians_to_units(q_rad)
+    return COMMAND_MAX - flexion_units if positive_opens else flexion_units
+
+
+def device_units_to_radians(device_units, *, positive_opens=True):
+    flexion_units = COMMAND_MAX - device_units if positive_opens else device_units
+    return units_to_radians(flexion_units)
+
+
 @dataclass(frozen=True)
 class AdmittanceSample:
     current_filtered_mA: float
@@ -43,7 +53,10 @@ class AdmittanceSample:
 class Admittance:
     """Filter one motor's mA, update the load latch, and integrate its offset."""
 
-    def __init__(self):
+    def __init__(self, protection_mA=PROTECT_MA):
+        if not math.isfinite(protection_mA) or protection_mA <= ATTENUATION_MA:
+            raise ValueError("Soft protection must be above the attenuation current")
+        self.protection_mA = protection_mA
         self.current_filtered_mA = 0.0
         self.loaded = False
         self.offset_units = 0.0
@@ -60,7 +73,7 @@ class Admittance:
             self.loaded = False
         scale = ATTENUATED_SCALE if current > ATTENUATION_MA else 1.0
         damping = LOAD_DAMPING if self.loaded else RETURN_DAMPING
-        protected = current >= PROTECT_MA
+        protected = current >= self.protection_mA
         drive = CURRENT_GAIN * (current - EXIT_MA) * scale if self.loaded and not protected else 0.0
         if protected:
             self.offset_units = 0.0

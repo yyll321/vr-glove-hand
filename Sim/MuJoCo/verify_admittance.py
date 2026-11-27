@@ -11,7 +11,7 @@ import numpy as np
 from admittance import (
     ATTENUATED_SCALE, ATTENUATION_MA, COMMAND_MAX, CURRENT_GAIN, ENTER_MA, EXIT_MA, FILTER_ALPHA,
     LOAD_DAMPING, MASS, OFFSET_MAX, PROTECT_MA, RETURN_DAMPING, STIFFNESS,
-    Admittance, radians_to_units, units_to_radians,
+    Admittance, device_units_to_radians, radians_to_device_units, radians_to_units, units_to_radians,
 )
 from sim_current import DEFAULT_KT_N, MID, TIP_OFFSET_M, ZERO_TORQUE, ramp
 from underwater import (
@@ -35,6 +35,7 @@ PULSE_ON_S = 0.25
 PULSE_OFF_S = 0.95
 TEN_START_S = 3.7
 THIRTY_START_S = 6.0
+OVERLOAD_RAMP_S = 0.60
 PRELOAD_DEG_PER_N = 1.2
 FALL_DISPLACEMENT_M = 0.02
 
@@ -169,16 +170,17 @@ def synthetic_step(dt):
     }
 
 
-def load_schedule(time_s):
+def load_schedule(time_s, *, pulse_N=PULSE_N):
     """Small identification pulse, a 10 N hold, and then a 30 N overload."""
-    pulse = PULSE_N * (ramp(max(time_s - PULSE_ON_S, 0), 0.30)
+    pulse = pulse_N * (ramp(max(time_s - PULSE_ON_S, 0), 0.30)
                        - ramp(max(time_s - PULSE_OFF_S, 0), 0.25))
     established = 10 * ramp(max(time_s - TEN_START_S, 0), 0.80)
-    overload = 20 * ramp(max(time_s - THIRTY_START_S, 0), 0.60)
+    overload = 20 * ramp(max(time_s - THIRTY_START_S, 0), OVERLOAD_RAMP_S)
     return pulse + established + overload, PRELOAD_DEG_PER_N * (pulse + established)
 
 
-def simulate_grasp(model, pieces, *, enabled):
+def simulate_grasp(model, pieces, *, enabled, protection_mA=PROTECT_MA, positive_opens=True,
+                   schedule=load_schedule, enable_at_s=0.0, duration_s=END_S):
     trial = LiftTrial(model, pieces)
     data = trial.data
     dt = model.opt.timestep
@@ -188,26 +190,33 @@ def simulate_grasp(model, pieces, *, enabled):
     index = hand_joints.index(MID)
     body = model.body("Middle_Finger_L2").id
     lower, upper = model.actuator_ctrlrange[:6].T
-    feedback = [Admittance() for _ in ids] if enabled else []
+    feedback = [Admittance(protection_mA) for _ in ids] if enabled else []
     first_step = round(AFTER_LIFT_S / dt)
-    count = round(END_S / dt)
+    enable_step = first_step + round(enable_at_s / dt)
+    count = round(duration_s / dt)
     keys = ("time_s", "applied_tip_N", "desired_deg", "command_deg", "middle_deg", "middle_I_sim_mA",
             "filtered_mA", "offset_units", "velocity_units_s", "loaded", "protected",
-            "middle_normal_N", "thumb_normal_N", "cube_z_m", "middle_torque_Nm")
+            "middle_normal_N", "thumb_normal_N", "cube_z_m", "middle_torque_Nm", "signed_model_offset_units")
     trace = np.empty((count, len(keys)))
     for i in range(first_step + count):
         t = (i - first_step) * dt
         trial.set_controls()
-        force_N, preload_deg = load_schedule(t)
+        force_N, preload_deg = schedule(t)
         data.ctrl[index] += math.radians(preload_deg)
         q_desired = float(data.ctrl[index])
         record_state = None
-        if enabled and i >= first_step:
+        if enabled and i >= enable_step:
             currents = np.abs(data.qfrc_actuator[dofs]) * (1000 / DEFAULT_KT_N)
-            commands = radians_to_units(data.ctrl[:6])
+            if i == enable_step and enable_step > first_step:
+                # The delayed comparison starts from the same steady 10 N current.
+                for control, current in zip(feedback, currents, strict=True):
+                    control.current_filtered_mA = float(current)
+            commands = radians_to_device_units(data.ctrl[:6], positive_opens=positive_opens)
             updates = [control.step(float(current), float(command), dt)
                        for control, current, command in zip(feedback, currents, commands, strict=True)]
-            data.ctrl[:6] = np.clip(units_to_radians(np.asarray([row.command_units for row in updates])), lower, upper)
+            command_units = np.asarray([row.command_units for row in updates])
+            q_rad = device_units_to_radians(command_units, positive_opens=positive_opens)
+            data.ctrl[:6] = np.clip(q_rad, lower, upper)
             record_state = updates[index]
 
         def apply_tip_load(state):
@@ -228,6 +237,7 @@ def simulate_grasp(model, pieces, *, enabled):
                 t, force_N, math.degrees(q_desired), math.degrees(data.ctrl[index]),
                 math.degrees(data.qpos[model.jnt_qposadr[ids[index]]]), current_mA,
                 *control_fields, normals["middle"], normals["thumb"], data.xpos[trial.cube, 2], drive,
+                radians_to_units(data.ctrl[index] - q_desired),
             )
     return dict(zip(keys, trace.T, strict=True)), int(data.warning.number.sum())
 
@@ -293,7 +303,8 @@ def describe_grasp(trace, torque_limits):
 def compare_grasps(hand_xml, assets, hand, pieces):
     center, quat = pickup_geometry(hand)
     model = mj.MjModel.from_xml_string(contact_scene(hand_xml, center=center, quat=quat, moving_wrist=True), assets)
-    on, on_warnings = simulate_grasp(model, pieces + (CUBE_DISPLACEMENT,), enabled=True)
+    # The A4 report preserves the original closing-direction fixture for comparison with A4b.
+    on, on_warnings = simulate_grasp(model, pieces + (CUBE_DISPLACEMENT,), enabled=True, positive_opens=False)
     off, off_warnings = simulate_grasp(model, pieces + (CUBE_DISPLACEMENT,), enabled=False)
     drive = model.actuator(f"drive_{MID}").id
     torque_limits = model.actuator_forcerange[drive]
