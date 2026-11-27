@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from sim_current import DEFAULT_KT_N, LOADED, MID, NO_LOAD, LoadedHand, ramp, run_trial
 from underwater import (
-    ABS_BODY, ABS_DENSITY, ABS_SIDE, CUBE_DISPLACEMENT, GRIP_DEG, PADS, PAD_RADIUS,
+    ABS_BODY, ABS_CUBE, ABS_DENSITY, ABS_SIDE, CUBE_DISPLACEMENT, GRIP_DEG, PADS, PAD_RADIUS,
     PINCH_DEG, SLIDING_FRICTION, WATER_DENSITY, StillWater, contact_forces, contact_scene,
     hand_and_displacement, pad_center, pickup_geometry, quadratic_drag, set_hand_pose,
     step_water, touch_normals, vec,
@@ -53,12 +53,12 @@ def stationary(model, data, body):
     return linear < 1e-4 and angular < 1e-4 and not np.any(data.warning.number)
 
 
-def evaluate_static(model, data, water, measure):
+def evaluate_static(model, data, water, measure, *, apply_external=None):
     count = round(STATIC_SECONDS / model.opt.timestep)
     first = count - round(STATIC_WINDOW / model.opt.timestep)
     samples = []
     for i in range(count):
-        step_water(model, data, water)
+        step_water(model, data, water, apply_external=apply_external)
         if i >= first:
             samples.append(measure(data))
     return np.asarray(samples).mean(axis=0)
@@ -130,47 +130,53 @@ def calibrate_fingertips(xml, assets, pieces, expected):
 
 
 class LiftTrial:
-    def __init__(self, model, pieces):
+    def __init__(self, model, pieces, *, block=ABS_CUBE, pinch_deg=PINCH_DEG, grip_deg=GRIP_DEG):
         self.model = model
         self.data = mj.MjData(model)
         self.water = StillWater(model, pieces)
         self.actuator = model.actuator("fixture_lift").id
         self.wrist = model.body("wrist_carriage").id
-        self.cube = model.body(ABS_BODY).id
-        displaced_hand = WATER_DENSITY * sum(piece.volume_m3 for piece in pieces if piece.name != ABS_BODY)
+        self.cube = model.body(block.name).id
+        displaced_hand = WATER_DENSITY * sum(piece.volume_m3 for piece in pieces if piece.name != block.name)
         gravity = float(-model.opt.gravity[2])
         self.wrist_bias = ((model.body_subtreemass[self.wrist] - displaced_hand) * gravity
                            / model.actuator_gainprm[self.actuator, 0])
-        self.initial_ctrl = np.deg2rad(PINCH_DEG)
-        self.grip_delta = np.deg2rad(np.asarray(GRIP_DEG) - PINCH_DEG)
+        self.pinch_deg = pinch_deg
+        self.initial_ctrl = np.deg2rad(pinch_deg)
+        self.grip_delta = np.deg2rad(np.asarray(grip_deg) - pinch_deg)
         self.reset()
 
     def reset(self):
         mj.mj_resetData(self.model, self.data)
-        set_hand_pose(self.model, self.data, PINCH_DEG)
+        set_hand_pose(self.model, self.data, self.pinch_deg)
         self.data.ctrl[self.actuator] = self.wrist_bias
 
-    def step(self):
+    def set_controls(self):
         t = self.data.time
         self.data.ctrl[:6] = self.initial_ctrl + self.grip_delta * ramp(t, GRIP_RAMP_S)
         self.data.ctrl[self.actuator] = self.wrist_bias + LIFT_COMMAND_M * ramp(max(t - LIFT_START_S, 0), LIFT_RAMP_S)
+
+    def step(self):
+        self.set_controls()
         step_water(self.model, self.data, self.water)
 
 
-def run_lift(model, pieces, friction):
-    trial = LiftTrial(model, pieces)
+def run_lift(model, pieces, friction, *, block=ABS_CUBE, pinch_deg=PINCH_DEG, grip_deg=GRIP_DEG):
+    trial = LiftTrial(model, pieces, block=block, pinch_deg=pinch_deg, grip_deg=grip_deg)
     data = trial.data
-    block_geom = model.geom(ABS_BODY).id
+    block_geom = model.geom(block.name).id
     pad_ids = {model.geom("pad_thumb").id, model.geom("pad_middle").id}
     count = round(LIFT_SECONDS / model.opt.timestep)
     reference_step = round(LIFT_START_S / model.opt.timestep) - 1
     first_hold_step = count - round(LIFT_HOLD_WINDOW_S / model.opt.timestep)
     max_drift = 0.0
+    max_rise = 0.0
     min_hold_rise = math.inf
     normal_min = {name: math.inf for name in PADS}
     airborne_frames = 0
     unexpected_contacts = set()
     lost_opposition_frames = 0
+    first_loss_s = None
     finite = True
     for i in range(count):
         trial.step()
@@ -178,10 +184,12 @@ def run_lift(model, pieces, friction):
         if i == reference_step:
             initial_cube, initial_wrist = data.xpos[[trial.cube, trial.wrist]].copy()
             before = data.qpos.copy()
+            before_normals = touch_normals(data)
         if i > reference_step:
             cube_displacement = data.xpos[trial.cube] - initial_cube
             wrist_displacement = data.xpos[trial.wrist] - initial_wrist
             max_drift = max(max_drift, float(np.linalg.norm(cube_displacement - wrist_displacement)))
+            max_rise = max(max_rise, float(cube_displacement[2]))
             if i >= first_hold_step:
                 min_hold_rise = min(min_hold_rise, float(cube_displacement[2]))
             if wrist_displacement[2] > 0.003:
@@ -193,6 +201,8 @@ def run_lift(model, pieces, friction):
                     normal_min[name] = min(normal_min[name], normal)
                 if not pad_ids <= hits or min(normals[name] for name in ("thumb", "middle")) <= 1e-8:
                     lost_opposition_frames += 1
+                    if first_loss_s is None:
+                        first_loss_s = i * model.opt.timestep
 
     rise = float(cube_displacement[2])
     warnings = int(data.warning.number.sum())
@@ -203,6 +213,7 @@ def run_lift(model, pieces, friction):
         "held": held, "finite": finite, "warnings": warnings, "steps": count,
         "sliding_friction": friction, "cube_joint": "free", "wrist_command_travel_m": LIFT_COMMAND_M,
         "wrist_measured_travel_m": float(wrist_displacement[2]), "cube_measured_rise_m": rise,
+        "peak_cube_rise_m": max_rise, "first_lost_opposing_contact_s": first_loss_s,
         "hold_window_s": [LIFT_SECONDS - LIFT_HOLD_WINDOW_S, LIFT_SECONDS], "minimum_hold_rise_m": min_hold_rise,
         "final_cube_linear_speed_m_s": linear, "final_cube_angular_speed_rad_s": angular,
         "max_relative_translation_m": max_drift, "translation_limit_m": MAX_RELATIVE_TRANSLATION_M,
@@ -210,6 +221,7 @@ def run_lift(model, pieces, friction):
         "airborne_non_grip_contacts": sorted(unexpected_contacts),
         "lost_opposing_contacts_frames": lost_opposition_frames,
         "airborne_min_normal_N": {name: None if not math.isfinite(value) else value for name, value in normal_min.items()},
+        "prelift_tip_normals_N": before_normals,
         "final_tip_normals_N": touch_normals(data),
         "peak_translation_drag_N": dict(zip((piece.name for piece in pieces),
                                              trial.water.peak_drag_N.tolist(), strict=True)),

@@ -1,0 +1,587 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "scope": "验证所给控制律与当前 MuJoCo 模型的自洽性。实机对比留待 A5。",
+  "mujoco_version": "3.3.7",
+  "hand_model_sha256": "f839ad59471c0983f81af7d691e1218cda6506d0d31a7a0cc99bc97fbd1ce41c",
+  "time_step_s": 0.001,
+  "controller": {
+    "source": "用户提供的厂商导纳算法",
+    "current_input": "A2 等效电流 I_sim 每个仿真步乘 1000 转为 mA",
+    "kt_n_Nm_per_A": 0.35,
+    "command_max_units": 2000.0,
+    "command_max_degrees": 90.0,
+    "offset_bounds_units": [
+      0.0,
+      1800.0
+    ],
+    "filter_alpha_per_step": 0.25,
+    "filter_and_soft_guard_use_mA": true,
+    "enter_mA": 500.0,
+    "exit_mA": 300.0,
+    "attenuation_above_mA": 550.0,
+    "attenuated_scale": 0.2,
+    "gain": 7.0,
+    "soft_protection_mA": 680.0,
+    "M": 0.18,
+    "B_loaded": 3.5,
+    "B_return": 21.0,
+    "K": 6.0,
+    "implementation_choices": "每 1 ms 更新，关闭门槛取 <=300 mA、进入取 >=500 mA。550 mA 以上直接用 0.2 倍，保护对滤波电流生效且超阈期间保持清零。正偏移按本模型方向增加屈曲。内部使用 mA 与 0–2000 命令单位，进入 MuJoCo 时换为铰链弧度。"
+  },
+  "figure": {
+    "path": "A4_admittance.png",
+    "sha256": "e5f87d75e4d1a12c0ddfd98617b8d6ef6e9c91988afcfee82c1038f2dce8ac66",
+    "signal_source": "同一组水下开导纳抓举，前两条为中指信号，底图为中指触觉法向力。"
+  },
+  "checks": {
+    "device_units_and_hysteresis": {
+      "status": "pass",
+      "filtered_mA": [
+        500.0,
+        400.0,
+        300.0
+      ],
+      "load_latch": [
+        true,
+        true,
+        false
+      ],
+      "offset_clamp_units": [
+        0.0,
+        1800.0
+      ],
+      "device_command_clamp_units": [
+        0.0,
+        2000.0
+      ]
+    },
+    "second_order_step": {
+      "status": "pass",
+      "input_mA": 520.0,
+      "relative_error_limit": 0.2,
+      "metrics": {
+        "rise_10_to_90_s": {
+          "status": "pass",
+          "measured": 1.1687759721098494,
+          "analytical": 1.167699034497546,
+          "relative_error": 0.0009222732746085871
+        },
+        "peak_offset_units": {
+          "status": "pass",
+          "measured": 256.64445243251055,
+          "analytical": 256.6666666666667,
+          "relative_error": 8.65489642446482e-05
+        },
+        "loaded_slow_constant_s": {
+          "status": "pass",
+          "measured": 0.5269570311398473,
+          "analytical": 0.5263354640054785,
+          "relative_error": 0.0011809334101080537
+        },
+        "return_slow_constant_s": {
+          "status": "pass",
+          "measured": 3.4919099192724525,
+          "analytical": 3.4914074767268413,
+          "relative_error": 0.00014390830888699746
+        },
+        "return_to_loaded_tau_ratio": {
+          "status": "pass",
+          "measured": 6.62655532220377,
+          "analytical": 6.633426237625706,
+          "relative_error": 0.0010358018881649889
+        }
+      },
+      "analytical_model": "x = u/K + a*exp(r_s*t) + b*exp(r_f*t), r_s,f = (-B ± sqrt(B² - 4*M*K))/(2*M), tau_s = -1/r_s",
+      "loaded_roots_s_inv": [
+        -1.8999289775951544,
+        -17.54451546684929
+      ],
+      "return_roots_s_inv": [
+        -0.2864174424400012,
+        -116.38024922422667
+      ]
+    },
+    "release_to_zero": {
+      "status": "pass",
+      "returned_offset_units": 0.08470777114136382,
+      "zero_tolerance_units": 0.1,
+      "elapsed_after_release_s": 27.998,
+      "measured_ratio": 6.62655532220377,
+      "nominal_B_ratio": 6.0,
+      "max_return_trace_error_fraction": 0.00023023045297995937
+    },
+    "soft_protection": {
+      "status": "pass",
+      "threshold_filtered_mA": 680.0,
+      "trigger_s": 33.653,
+      "trigger_mA": 684.0624999999998,
+      "before_offset_units": 120.15801739060187,
+      "before_velocity_units_s": 240.95231486288563,
+      "trigger_offset_units": 0.0,
+      "trigger_velocity_units_s": 0.0,
+      "remains_reset_under_high_current": true,
+      "attenuation_verified": true
+    },
+    "paired_underwater_grasp": {
+      "status": "pass",
+      "enabled": {
+        "has_fallen_20mm": true,
+        "fall_20mm_at_s": 6.765000000000001,
+        "first_pair_loss_during_increase_s": 6.272,
+        "force_at_first_pair_loss_N": 18.6040651851852,
+        "final_drop_m": 0.23746584415092392,
+        "conditions": {
+          "pulse_5_1N": {
+            "time_window_s": [
+              0.65,
+              0.95
+            ],
+            "mean_applied_tip_N": 5.1000000000000005,
+            "mean_grip_normal_N": 3.057792159165309,
+            "mean_middle_tip_normal_N": 3.058729108516015,
+            "mean_thumb_tip_normal_N": 3.0568552098146036,
+            "mean_middle_I_sim_mA": 556.256575899393,
+            "mean_middle_joint_deg": 63.357810186403086,
+            "mean_middle_offset_units": 49.59758106645826,
+            "protected_fraction": 0.0,
+            "opposed_contact_fraction": 1.0,
+            "actuator_saturation_fraction": 0.0
+          },
+          "hold_10N": {
+            "time_window_s": [
+              5.5,
+              6.0
+            ],
+            "mean_applied_tip_N": 10.0,
+            "mean_grip_normal_N": 2.2728921706362963,
+            "mean_middle_tip_normal_N": 2.2734883697537844,
+            "mean_thumb_tip_normal_N": 2.2722959715188087,
+            "mean_middle_I_sim_mA": 889.4073112966923,
+            "mean_middle_joint_deg": 61.73140093811384,
+            "mean_middle_offset_units": 0.0,
+            "protected_fraction": 1.0,
+            "opposed_contact_fraction": 1.0,
+            "actuator_saturation_fraction": 0.0
+          },
+          "hold_30N": {
+            "time_window_s": [
+              8.25,
+              8.75
+            ],
+            "mean_applied_tip_N": 30.0,
+            "mean_grip_normal_N": 0.0,
+            "mean_middle_tip_normal_N": 0.0,
+            "mean_thumb_tip_normal_N": 0.0,
+            "mean_middle_I_sim_mA": 1428.571428571429,
+            "mean_middle_joint_deg": 34.32783565649657,
+            "mean_middle_offset_units": 0.0,
+            "protected_fraction": 1.0,
+            "opposed_contact_fraction": 0.0,
+            "actuator_saturation_fraction": 1.0
+          }
+        }
+      },
+      "disabled": {
+        "has_fallen_20mm": true,
+        "fall_20mm_at_s": 6.761,
+        "first_pair_loss_during_increase_s": 6.272,
+        "force_at_first_pair_loss_N": 18.6040651851852,
+        "final_drop_m": 0.24649901872158952,
+        "conditions": {
+          "pulse_5_1N": {
+            "time_window_s": [
+              0.65,
+              0.95
+            ],
+            "mean_applied_tip_N": 5.1000000000000005,
+            "mean_grip_normal_N": 2.287859170242673,
+            "mean_middle_tip_normal_N": 2.288466931156772,
+            "mean_thumb_tip_normal_N": 2.2872514093285745,
+            "mean_middle_I_sim_mA": 520.7455174072395,
+            "mean_middle_joint_deg": 61.76577793599521,
+            "mean_middle_offset_units": 0.0,
+            "protected_fraction": 0.0,
+            "opposed_contact_fraction": 1.0,
+            "actuator_saturation_fraction": 0.0
+          },
+          "hold_10N": {
+            "time_window_s": [
+              5.5,
+              6.0
+            ],
+            "mean_applied_tip_N": 10.0,
+            "mean_grip_normal_N": 2.2728656705674775,
+            "mean_middle_tip_normal_N": 2.273461839552671,
+            "mean_thumb_tip_normal_N": 2.2722695015822847,
+            "mean_middle_I_sim_mA": 889.4091950921664,
+            "mean_middle_joint_deg": 61.73137065643026,
+            "mean_middle_offset_units": 0.0,
+            "protected_fraction": 0.0,
+            "opposed_contact_fraction": 1.0,
+            "actuator_saturation_fraction": 0.0
+          },
+          "hold_30N": {
+            "time_window_s": [
+              8.25,
+              8.75
+            ],
+            "mean_applied_tip_N": 30.0,
+            "mean_grip_normal_N": 0.0,
+            "mean_middle_tip_normal_N": 0.0,
+            "mean_thumb_tip_normal_N": 0.0,
+            "mean_middle_I_sim_mA": 1428.571428571429,
+            "mean_middle_joint_deg": 34.32783565649661,
+            "mean_middle_offset_units": 0.0,
+            "protected_fraction": 0.0,
+            "opposed_contact_fraction": 0.0,
+            "actuator_saturation_fraction": 1.0
+          }
+        }
+      },
+      "identical_command_and_force": true,
+      "warnings": {
+        "enabled": 0,
+        "disabled": 0
+      },
+      "position_servo_kp_Nm_per_rad": 1.25,
+      "position_servo_force_range_Nm": [
+        -0.5,
+        0.5
+      ],
+      "command_setup": "两次都先用 A3 的姿态抬起 35 mm ABS 自由方块。控制开始后在中指沿末节朝指根施力，加载点距末节原点 30 mm。用相同的预载命令在 10 N 阶段建立稳定夹持，两次均把中指原始 64° 命令按 1.2°/N 同步增到 76°，加码到 30 N 时保持 76°。用于观察进出滞回的小脉冲为 5.1 N，其中同步预载为 6.12°，撤掉后命令恢复。",
+      "command_preload_deg_per_N": 1.2,
+      "mean_grip_normal_change_on_minus_off_N": {
+        "pulse_5_1N": 0.7699329889226361,
+        "hold_10N": 2.6500068818879896e-05,
+        "hold_30N": 0.0
+      },
+      "chart_events": {
+        "enter_loaded": {
+          "time_s": 0.512,
+          "filtered_mA": 500.18175607779625,
+          "offset_units": 0.007784846069692077,
+          "offset_velocity_units_s": 7.784846069692077
+        },
+        "offset_peak": {
+          "time_s": 1.122,
+          "filtered_mA": 278.70015517782406,
+          "offset_units": 77.10062771289725,
+          "offset_velocity_units_s": 0.5701923721690125
+        },
+        "return_mode_started": {
+          "time_s": 1.113,
+          "filtered_mA": 298.9080796252033,
+          "offset_units": 76.94745866141498,
+          "offset_velocity_units_s": 46.96702675766713
+        },
+        "soft_protection": {
+          "time_s": 4.2,
+          "filtered_mA": 680.0915963815628,
+          "offset_units": 0.0,
+          "offset_velocity_units_s": 0.0
+        }
+      },
+      "fall_definition": "方块相对载荷前的高度下降超过 20 mm；配对接触首次消失另列。"
+    },
+    "steel_lift": {
+      "status": "pass",
+      "material": "structural steel",
+      "side_m": 0.037,
+      "density_kg_m3": 7850.0,
+      "mass_kg": 0.39762604999999995,
+      "apparent_weight_N": 3.4038056204999996,
+      "density_source": "https://www.bd.gov.hk/doc/en/resources/codes-and-references/code-and-design-manuals/SUOS2011.pdf",
+      "sliding_friction_estimate": 0.6,
+      "coarse_prelift_friction_budget_N": 3.0808210980719815,
+      "grip_held": false,
+      "pinch_pose_deg": [
+        53.5,
+        54.0,
+        0.0,
+        60.0,
+        0.0,
+        0.0
+      ],
+      "grip_command_deg": [
+        57.5,
+        52.0,
+        0.0,
+        64.0,
+        0.0,
+        0.0
+      ],
+      "trial": {
+        "held": false,
+        "finite": true,
+        "warnings": 0,
+        "steps": 5000,
+        "sliding_friction": 0.6,
+        "cube_joint": "free",
+        "wrist_command_travel_m": 0.122,
+        "wrist_measured_travel_m": 0.1219996372289546,
+        "cube_measured_rise_m": 1.9044954850944151e-06,
+        "peak_cube_rise_m": 0.00034930097797095105,
+        "first_lost_opposing_contact_s": 2.029,
+        "hold_window_s": [
+          4.5,
+          5.0
+        ],
+        "minimum_hold_rise_m": 1.9044954850944151e-06,
+        "final_cube_linear_speed_m_s": 2.038887004278218e-06,
+        "final_cube_angular_speed_rad_s": 1.203778923515755e-06,
+        "max_relative_translation_m": 0.12202018790374221,
+        "translation_limit_m": 0.003,
+        "airborne_frames_after_3mm_wrist_travel": 3365,
+        "airborne_non_grip_contacts": [
+          "support"
+        ],
+        "lost_opposing_contacts_frames": 2971,
+        "airborne_min_normal_N": {
+          "thumb": 0.0,
+          "index": 0.0,
+          "middle": 0.0,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "prelift_tip_normals_N": {
+          "thumb": 2.559374212782699,
+          "index": 0.0,
+          "middle": 2.5753276173372703,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "final_tip_normals_N": {
+          "thumb": 0.0,
+          "index": 0.0,
+          "middle": 0.0,
+          "ring": 0.0,
+          "little": 0.0
+        },
+        "peak_translation_drag_N": {
+          "base_link": 0.02009342048075211,
+          "Thumb_L1": 0.0021746334719668424,
+          "Thumb_L2": 0.0051708498443751895,
+          "Thumb_L3": 0.006114367953948572,
+          "Index_Finger_L1": 0.0014270486713726055,
+          "Index_Finger_L2": 0.0013812206018275477,
+          "Middle_Finger_L1": 0.002974113758785785,
+          "Middle_Finger_L2": 0.0038675573399051177,
+          "Ring_Finger_L1": 0.0014270736426402393,
+          "Ring_Finger_L2": 0.0013812525903435016,
+          "Little_Finger_L1": 0.0015442485865229682,
+          "Little_Finger_L2": 0.0015309349265642557,
+          "steel_cube": 0.003065689675818222
+        }
+      }
+    },
+    "tactile_linearity": {
+      "status": "pass",
+      "approach": "竖直无驱动导向上的 ABS 水下表观重量与外施力相加。逐个指尖用刚性校准架，水平底面压指尖。校准接触时间常数 0.004 s。所涉量程为 MuJoCo 触觉通道。",
+      "points_N": [
+        0.1,
+        1.0,
+        5.0,
+        10.0
+      ],
+      "channels": {
+        "thumb": {
+          "status": "pass",
+          "points": [
+            {
+              "status": "pass",
+              "reference_N": 0.1,
+              "touch_N": 0.09999999999999988,
+              "solver_normal_N": 0.09999999999999988,
+              "relative_error": 1.2490009027033011e-15
+            },
+            {
+              "status": "pass",
+              "reference_N": 1.0,
+              "touch_N": 1.0000000000000002,
+              "solver_normal_N": 1.0000000000000002,
+              "relative_error": 2.220446049250313e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 5.0,
+              "touch_N": 5.0,
+              "solver_normal_N": 5.0,
+              "relative_error": 0.0
+            },
+            {
+              "status": "pass",
+              "reference_N": 10.0,
+              "touch_N": 10.0,
+              "solver_normal_N": 10.0,
+              "relative_error": 0.0
+            }
+          ],
+          "slope": 1.0000000000000002,
+          "intercept_N": 2.7642541306107203e-15,
+          "r_squared": 1.0,
+          "max_relative_error": 1.2490009027033011e-15
+        },
+        "index": {
+          "status": "pass",
+          "points": [
+            {
+              "status": "pass",
+              "reference_N": 0.1,
+              "touch_N": 0.10000000000000007,
+              "solver_normal_N": 0.10000000000000007,
+              "relative_error": 6.938893903907228e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 1.0,
+              "touch_N": 1.0000000000000004,
+              "solver_normal_N": 1.0000000000000004,
+              "relative_error": 4.440892098500626e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 5.0,
+              "touch_N": 5.0,
+              "solver_normal_N": 5.0,
+              "relative_error": 0.0
+            },
+            {
+              "status": "pass",
+              "reference_N": 10.0,
+              "touch_N": 10.0,
+              "solver_normal_N": 10.0,
+              "relative_error": 0.0
+            }
+          ],
+          "slope": 1.0000000000000002,
+          "intercept_N": 2.7642541306107203e-15,
+          "r_squared": 1.0,
+          "max_relative_error": 6.938893903907228e-16
+        },
+        "middle": {
+          "status": "pass",
+          "points": [
+            {
+              "status": "pass",
+              "reference_N": 0.1,
+              "touch_N": 0.10000000000000007,
+              "solver_normal_N": 0.10000000000000007,
+              "relative_error": 6.938893903907228e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 1.0,
+              "touch_N": 1.0000000000000004,
+              "solver_normal_N": 1.0000000000000004,
+              "relative_error": 4.440892098500626e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 5.0,
+              "touch_N": 5.0,
+              "solver_normal_N": 5.0,
+              "relative_error": 0.0
+            },
+            {
+              "status": "pass",
+              "reference_N": 10.0,
+              "touch_N": 10.0,
+              "solver_normal_N": 10.0,
+              "relative_error": 0.0
+            }
+          ],
+          "slope": 1.0000000000000002,
+          "intercept_N": 2.7642541306107203e-15,
+          "r_squared": 1.0,
+          "max_relative_error": 6.938893903907228e-16
+        },
+        "ring": {
+          "status": "pass",
+          "points": [
+            {
+              "status": "pass",
+              "reference_N": 0.1,
+              "touch_N": 0.10000000000000007,
+              "solver_normal_N": 0.10000000000000007,
+              "relative_error": 6.938893903907228e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 1.0,
+              "touch_N": 1.0000000000000004,
+              "solver_normal_N": 1.0000000000000004,
+              "relative_error": 4.440892098500626e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 5.0,
+              "touch_N": 5.0,
+              "solver_normal_N": 5.0,
+              "relative_error": 0.0
+            },
+            {
+              "status": "pass",
+              "reference_N": 10.0,
+              "touch_N": 10.0,
+              "solver_normal_N": 10.0,
+              "relative_error": 0.0
+            }
+          ],
+          "slope": 1.0000000000000002,
+          "intercept_N": 2.7642541306107203e-15,
+          "r_squared": 1.0,
+          "max_relative_error": 6.938893903907228e-16
+        },
+        "little": {
+          "status": "pass",
+          "points": [
+            {
+              "status": "pass",
+              "reference_N": 0.1,
+              "touch_N": 0.10000000000000007,
+              "solver_normal_N": 0.10000000000000007,
+              "relative_error": 6.938893903907228e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 1.0,
+              "touch_N": 1.0000000000000004,
+              "solver_normal_N": 1.0000000000000004,
+              "relative_error": 4.440892098500626e-16
+            },
+            {
+              "status": "pass",
+              "reference_N": 5.0,
+              "touch_N": 5.0,
+              "solver_normal_N": 5.0,
+              "relative_error": 0.0
+            },
+            {
+              "status": "pass",
+              "reference_N": 10.0,
+              "touch_N": 10.0,
+              "solver_normal_N": 10.0,
+              "relative_error": 0.0
+            }
+          ],
+          "slope": 1.0000000000000002,
+          "intercept_N": 2.7642541306107203e-15,
+          "r_squared": 1.0,
+          "max_relative_error": 6.938893903907228e-16
+        }
+      }
+    },
+    "absolute_drag": {
+      "status": "pass",
+      "source": "自由 ABS 方块沿水平轴未接触时的 m·a_x，绝对值与 ½ρCdAv² 对照。",
+      "speed_m_s": 0.2,
+      "density_kg_m3": 1000.0,
+      "cd_estimate": 1.05,
+      "projected_area_m2": 0.0012250000000000002,
+      "expected_drag_N": 0.02572500000000001,
+      "measured_drag_N": 0.025725000000000005,
+      "relative_error": 1.3486674254435815e-16
+    }
+  }
+}

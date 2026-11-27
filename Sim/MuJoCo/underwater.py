@@ -14,7 +14,6 @@ from verify_wa100 import MODEL, read_mesh_assets
 WATER_DENSITY = 1000.0  # kg/m³, nominal fresh water
 ABS_DENSITY = 1040.0  # kg/m³, INEOS Styrolution Terluran GP-22, ISO 1183
 ABS_SIDE = 0.035  # m
-ABS_MASS = ABS_DENSITY * ABS_SIDE**3
 SLIDING_FRICTION = 0.6  # estimated underwater pad/ABS coefficient
 CD_HAND = 1.1  # engineering estimates, based on box-projected areas
 CD_CUBE = 1.05
@@ -87,7 +86,24 @@ def hand_and_displacement():
     return xml, assets, pieces
 
 
-CUBE_DISPLACEMENT = Displacement(ABS_BODY, ABS_SIDE**3, np.zeros(3), np.full(3, ABS_SIDE**2), CD_CUBE)
+@dataclass(frozen=True)
+class Cube:
+    name: str
+    side_m: float
+    density_kg_m3: float
+
+    @property
+    def mass_kg(self):
+        return self.density_kg_m3 * self.side_m**3
+
+    @property
+    def displacement(self):
+        return Displacement(self.name, self.side_m**3, np.zeros(3), np.full(3, self.side_m**2), CD_CUBE)
+
+
+ABS_CUBE = Cube(ABS_BODY, ABS_SIDE, ABS_DENSITY)
+ABS_MASS = ABS_CUBE.mass_kg
+CUBE_DISPLACEMENT = ABS_CUBE.displacement
 
 
 def quadratic_drag(velocity_world, rotation, projected_areas, density, cd):
@@ -134,10 +150,12 @@ class StillWater:
         data.qfrc_applied += self.last_generalized
 
 
-def step_water(model, data, water):
+def step_water(model, data, water, *, apply_external=None):
     mj.mj_step1(model, data)
     data.qfrc_applied[:] = 0.0
     water.apply(data)
+    if apply_external is not None:
+        apply_external(data)
     mj.mj_step2(model, data)
 
 
@@ -160,9 +178,9 @@ def pad_center(data, model, finger):
     return data.xpos[b] + data.xmat[b].reshape(3, 3) @ offset
 
 
-def pickup_geometry(hand):
+def pickup_geometry(hand, pinch_deg=PINCH_DEG):
     data = mj.MjData(hand)
-    set_hand_pose(hand, data, PINCH_DEG)
+    set_hand_pose(hand, data, pinch_deg)
     thumb = pad_center(data, hand, "thumb")
     middle = pad_center(data, hand, "middle")
     delta = middle - thumb
@@ -170,8 +188,11 @@ def pickup_geometry(hand):
     return (thumb + middle) / 2, (math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))
 
 
-def contact_scene(hand_xml, *, center=(0.18, 0, 0.003 + ABS_SIDE / 2),
+def contact_scene(hand_xml, *, center=None, block=ABS_CUBE,
                   quat=(1, 0, 0, 0), guided=False, moving_wrist=False, friction=SLIDING_FRICTION):
+    half_side = block.side_m / 2
+    if center is None:
+        center = (0.18, 0, 0.003 + half_side)
     root = ET.fromstring(hand_xml)
     root.set("model", "WA100_underwater")
     root.remove(root.find("keyframe"))
@@ -200,7 +221,7 @@ def contact_scene(hand_xml, *, center=(0.18, 0, 0.003 + ABS_SIDE / 2),
         world.append(carriage)
         ET.SubElement(root.find("actuator"), "position", name="fixture_lift", joint="wrist_lift",
                       kp="5000", kv="100", ctrlrange="-0.01 0.2", forcerange="-100 100")
-        support_z = center[2] - ABS_SIDE / 2 - 0.008
+        support_z = center[2] - half_side - 0.008
         ET.SubElement(world, "geom", name="support", type="box", size="0.012 0.012 0.008",
                       pos=vec((center[0], center[1], support_z)), contype="4", conaffinity="2",
                       friction=contact_friction, rgba="0.23 0.38 0.46 1")
@@ -209,14 +230,14 @@ def contact_scene(hand_xml, *, center=(0.18, 0, 0.003 + ABS_SIDE / 2),
                       pos=vec((0, 0, -0.21 if moving_wrist else 0.0)), contype="4", conaffinity="2",
                       friction=contact_friction, rgba="0.13 0.20 0.28 1")
 
-    cube = ET.SubElement(world, "body", name=ABS_BODY, pos=vec(center), quat=vec(quat))
-    inertia = ABS_MASS * ABS_SIDE**2 / 6
-    ET.SubElement(cube, "inertial", pos="0 0 0", mass=str(ABS_MASS), diaginertia=vec((inertia,) * 3))
+    cube = ET.SubElement(world, "body", name=block.name, pos=vec(center), quat=vec(quat))
+    inertia = block.mass_kg * block.side_m**2 / 6
+    ET.SubElement(cube, "inertial", pos="0 0 0", mass=str(block.mass_kg), diaginertia=vec((inertia,) * 3))
     if guided:
         ET.SubElement(cube, "joint", name="weighing_guide", type="slide", axis="0 0 1")
     else:
         ET.SubElement(cube, "freejoint", name="cube_free")
-    ET.SubElement(cube, "geom", name=ABS_BODY, type="box", size=vec((ABS_SIDE / 2,) * 3),
+    ET.SubElement(cube, "geom", name=block.name, type="box", size=vec((half_side,) * 3),
                   contype="2", conaffinity="1", condim="4", friction=contact_friction,
                   rgba="1 0.60 0.20 1")
     ET.indent(root)
