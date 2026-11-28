@@ -21,15 +21,26 @@ public class Network : MonoBehaviour
 
     private UdpSession _udpClient;
 
-    private ConcurrentDictionary<string, ConcurrentDictionary<string, string>> _deviceReadMessages;
-    private readonly ConcurrentDictionary<string,string> _rolePacketUtc=new();
+    private sealed class RolePacket
+    {
+        public readonly Dictionary<string, string> Values;
+        public readonly string ReceivedUtc;
+
+        public RolePacket(Dictionary<string, string> values, string receivedUtc)
+        {
+            Values = values;
+            ReceivedUtc = receivedUtc;
+        }
+    }
+
+    private ConcurrentDictionary<string, RolePacket> _deviceReadMessages;
 
     private StreamWriter writer;
     private string _txtPath;
     void Start()
     {
         _txtPath = Application.dataPath + "stream.data";
-        _deviceReadMessages = new ConcurrentDictionary<string, ConcurrentDictionary<string, string>>();
+        _deviceReadMessages = new ConcurrentDictionary<string, RolePacket>();
         _udpClient = new UdpSession();
 
         _udpClient.Received += ReceiveMsg;
@@ -64,10 +75,11 @@ public class Network : MonoBehaviour
 
     private void ReceiveMsg(EndPoint endpoint, ByteBlock byteblock, IRequestInfo requestinfo)
     {
+        string receivedUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         string msg = Encoding.UTF8.GetString(byteblock.Buffer, 0, byteblock.Len);
         ReceivedPacketCount++;
         LastEndpoint = endpoint?.ToString();
-        LastPacketUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        LastPacketUtc = receivedUtc;
         if (LogPackets)
         {
             Debug.Log(msg);
@@ -88,7 +100,7 @@ public class Network : MonoBehaviour
                     continue;
                 }
 
-                ConcurrentDictionary<string, string> _deviceMsg = new ConcurrentDictionary<string, string>();
+                var deviceMessage = new Dictionary<string, string>();
                 for (int i = 0; i < array.Count; i++)
                 {
                     if (array[i] is not Dictionary<string, object> obj1)
@@ -102,12 +114,12 @@ public class Network : MonoBehaviour
                     string value = Convert.ToString(valueObj, CultureInfo.InvariantCulture);
                     if (!string.IsNullOrEmpty(key))
                     {
-                        _deviceMsg[key] = value;
+                        deviceMessage[key] = value;
                     }
                 }
 
-                _deviceReadMessages[role_name] = _deviceMsg;
-                _rolePacketUtc[role_name]=DateTime.UtcNow.ToString("O",CultureInfo.InvariantCulture);
+                // Publish angles and their receive time together for a single role snapshot.
+                _deviceReadMessages[role_name] = new RolePacket(deviceMessage, receivedUtc);
             }
         }
         catch (Exception ex)
@@ -172,13 +184,12 @@ public class Network : MonoBehaviour
             if(ReadSnapshot(entry.Key,entry.Value,keys,out values,out resolvedRole,out utc))return true;
         return false;
     }
-    bool ReadSnapshot(string role,ConcurrentDictionary<string,string> packet,string[] keys,out float[] values,out string resolvedRole,out string utc)
+    bool ReadSnapshot(string role,RolePacket packet,string[] keys,out float[] values,out string resolvedRole,out string utc)
     {
         values=new float[keys.Length];resolvedRole=utc=null;
         for(int i=0;i<keys.Length;i++)
-            if(!packet.TryGetValue(keys[i],out var raw) || !float.TryParse(raw,NumberStyles.Float,CultureInfo.InvariantCulture,out values[i]) || !float.IsFinite(values[i])){values=null;return false;}
-        if(!_rolePacketUtc.TryGetValue(role,out utc))return false;
-        resolvedRole=role;return true;
+            if(!packet.Values.TryGetValue(keys[i],out var raw) || !float.TryParse(raw,NumberStyles.Float,CultureInfo.InvariantCulture,out values[i]) || !float.IsFinite(values[i])){values=null;return false;}
+        utc=packet.ReceivedUtc;resolvedRole=role;return true;
     }
 
     private bool TryGetValue(string role_name, string key, out string value)
@@ -191,7 +202,7 @@ public class Network : MonoBehaviour
 
         if (!string.IsNullOrEmpty(role_name) &&
             _deviceReadMessages.TryGetValue(role_name, out var namedDeviceMessages) &&
-            namedDeviceMessages.TryGetValue(key, out value) &&
+            namedDeviceMessages.Values.TryGetValue(key, out value) &&
             !string.IsNullOrEmpty(value))
         {
             return true;
@@ -199,7 +210,7 @@ public class Network : MonoBehaviour
 
         foreach (var deviceMessages in _deviceReadMessages.Values)
         {
-            if (deviceMessages.TryGetValue(key, out value) && !string.IsNullOrEmpty(value))
+            if (deviceMessages.Values.TryGetValue(key, out value) && !string.IsNullOrEmpty(value))
             {
                 return true;
             }

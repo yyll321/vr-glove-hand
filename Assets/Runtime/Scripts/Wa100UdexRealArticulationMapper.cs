@@ -213,19 +213,7 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
             return;
         }
 
-        if(MatchHandDriverAngles)
-        {
-            if(frameKeys==null)
-            {
-                var keys=new System.Collections.Generic.List<string>();
-                foreach(var m in JointMappings)if(m!=null){if(!string.IsNullOrEmpty(m.PrimaryKey)&&!keys.Contains(m.PrimaryKey))keys.Add(m.PrimaryKey);if(!string.IsNullOrEmpty(m.SecondaryKey)&&!keys.Contains(m.SecondaryKey))keys.Add(m.SecondaryKey);}
-                frameKeys=keys.ToArray();
-            }
-            string role=string.IsNullOrEmpty(CharacterName)?ResolvedCharacterName:CharacterName;
-            HasFreshFrame=Network.TryGetAngleSnapshot(role,frameKeys,out frameValues,out var found,out var utc) && DateTime.TryParse(utc,out var stamp) && (DateTime.UtcNow-stamp.ToUniversalTime()).TotalSeconds<1;
-            if(!HasFreshFrame){LastStatus="Holding pose: complete fresh frame from pinned glove unavailable";return;}
-            ResolvedCharacterName=found;LastInputUtc=utc;
-        }
+        if (MatchHandDriverAngles && !TryLoadHandDriverFrame()) return;
         int applied = 0;
         for (int i = 0; i < JointMappings.Length; i++)
         {
@@ -235,8 +223,7 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
                 continue;
             }
 
-            float target = mapping.Enabled ? CalculateTarget(mapping) : 0f;
-            target = Mathf.Clamp(target, mapping.LowerLimitDegrees, mapping.UpperLimitDegrees);
+            float target = MappedTarget(mapping);
             mapping.RequestedTarget=target;
 
             if (SmoothingSpeed > 0f)
@@ -258,6 +245,47 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
         AppliedFrameCount++;
         LastStatus = MatchHandDriverAngles ? $"HandDriver {ResolvedCharacterName}: applied {applied}/{JointMappings.Length} axes" : $"Applied {applied}/{JointMappings.Length} WA100 joints";
     }
+
+    bool TryLoadHandDriverFrame()
+    {
+        if (frameKeys == null)
+        {
+            var keys = new System.Collections.Generic.List<string>();
+            foreach (var mapping in JointMappings)
+            {
+                if (mapping == null) continue;
+                if (!string.IsNullOrEmpty(mapping.PrimaryKey) && !keys.Contains(mapping.PrimaryKey)) keys.Add(mapping.PrimaryKey);
+                if (!string.IsNullOrEmpty(mapping.SecondaryKey) && !keys.Contains(mapping.SecondaryKey)) keys.Add(mapping.SecondaryKey);
+            }
+            frameKeys = keys.ToArray();
+        }
+        string role = string.IsNullOrEmpty(CharacterName) ? ResolvedCharacterName : CharacterName;
+        HasFreshFrame = Network.TryGetAngleSnapshot(role, frameKeys, out frameValues, out var found, out var utc) &&
+                        DateTime.TryParse(utc, out var stamp) && (DateTime.UtcNow - stamp.ToUniversalTime()).TotalSeconds < 1;
+        if (!HasFreshFrame)
+        {
+            LastStatus = "Holding pose: complete fresh frame from pinned glove unavailable";
+            return false;
+        }
+        ResolvedCharacterName = found;
+        LastInputUtc = utc;
+        return true;
+    }
+
+    // Use the existing scene bindings and mapping function without touching a drive.
+    public bool TryReadHandDriverTargets(JointMapping[] bindings, float[] targetDegrees, out string receivedUtc)
+    {
+        if (bindings == null || targetDegrees == null || targetDegrees.Length != bindings.Length)
+            throw new ArgumentException("A target slot is required for every requested binding.");
+        receivedUtc = null;
+        if (!MatchHandDriverAngles || !Network || JointMappings == null || !TryLoadHandDriverFrame()) return false;
+        for (int i = 0; i < bindings.Length; i++) targetDegrees[i] = MappedTarget(bindings[i]);
+        receivedUtc = LastInputUtc;
+        return true;
+    }
+
+    float MappedTarget(JointMapping mapping) => Mathf.Clamp(mapping.Enabled ? CalculateTarget(mapping) : 0f,
+        mapping.LowerLimitDegrees, mapping.UpperLimitDegrees);
 
     public void EnsureMappings()
     {

@@ -80,6 +80,11 @@ namespace UnderwaterBaseline
         [DataMember(Name = "sim_time_s", IsRequired = true)] public double SimTimeSeconds;
         [DataMember(Name = "pose", IsRequired = true)] public string Pose;
         [DataMember(Name = "qpos_rad", IsRequired = true)] public double[] QposRad;
+        [DataMember(Name = "command_session")] public long CommandSession;
+        [DataMember(Name = "command_seq")] public long CommandSeq;
+        [DataMember(Name = "glove_rx_us")] public long GloveReceivedUs;
+        [DataMember(Name = "hold_reason")] public string HoldReason;
+        [DataMember(Name = "guard_pair")] public string[] GuardPair;
 
         public static Wa100U1Frame Decode(byte[] bytes)
         {
@@ -106,13 +111,16 @@ namespace UnderwaterBaseline
         public int Rejected { get; private set; }
         public int LocalPort => ((IPEndPoint)socket.Client.LocalEndPoint).Port;
 
-        public Wa100U1Receiver(int port)
+        public Wa100U1Receiver(int port) : this(port, null) { }
+
+        internal Wa100U1Receiver(int port, int? relayPort)
         {
             socket = new UdpClient(AddressFamily.InterNetwork);
             try
             {
                 socket.ExclusiveAddressUse = true;
                 socket.Client.Bind(new IPEndPoint(IPAddress.Loopback, port));
+                if (relayPort.HasValue) socket.Connect(IPAddress.Loopback, relayPort.Value);
             }
             catch
             {
@@ -120,6 +128,8 @@ namespace UnderwaterBaseline
                 throw;
             }
         }
+
+        internal void Send(byte[] payload) => socket.Send(payload, payload.Length);
 
         public bool Poll()
         {
