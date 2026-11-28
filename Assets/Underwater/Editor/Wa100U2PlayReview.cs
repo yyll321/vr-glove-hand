@@ -118,7 +118,7 @@ namespace UnderwaterBaseline
             public Repeat[] repeated_gestures;
         }
 
-        static float[] Gesture(float yaw, float thumb, float index, float middle, float ring, float little)
+        internal static float[] Gesture(float yaw, float thumb, float index, float middle, float ring, float little)
         {
             var angles = new float[23];
             angles[3] = yaw;
@@ -130,9 +130,9 @@ namespace UnderwaterBaseline
             return angles;
         }
 
-        static byte[] Packet(float[] angles)
+        internal static byte[] Packet(float[] angles, string role = FixtureRole)
         {
-            var payload = new StringBuilder("{\"" + FixtureRole + "\":{\"Parameter\":[");
+            var payload = new StringBuilder("{\"" + role + "\":{\"Parameter\":[");
             for (int i = 0; i < angles.Length; i++)
             {
                 if (i > 0) payload.Append(',');

@@ -85,6 +85,7 @@ namespace UnderwaterBaseline
         [DataMember(Name = "glove_rx_us")] public long GloveReceivedUs;
         [DataMember(Name = "hold_reason")] public string HoldReason;
         [DataMember(Name = "guard_pair")] public string[] GuardPair;
+        [DataMember(Name = "world")] public Wa100U3State World;
 
         public static Wa100U1Frame Decode(byte[] bytes)
         {
@@ -100,6 +101,7 @@ namespace UnderwaterBaseline
             foreach (double rad in frame.QposRad)
                 if (!double.IsFinite(rad) || Math.Abs(rad) > Math.PI)
                     throw new InvalidDataException("Invalid WA100 U1 hinge angle.");
+            frame.World?.Validate();
             return frame;
         }
     }

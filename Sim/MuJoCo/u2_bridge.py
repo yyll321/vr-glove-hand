@@ -126,7 +126,7 @@ class Hand:
                 "warnings": sum(entry.number for entry in self.data.warning)}
 
 
-def decode_command(packet):
+def decode_command(packet, *, with_wrist=False):
     if len(packet) > 1400:
         raise ValueError("U2 packet too long")
     command = json.loads(packet)
@@ -139,21 +139,28 @@ def decode_command(packet):
     if not isinstance(targets, list) or len(targets) != 6 or any(
             type(value) not in (int, float) or not math.isfinite(value) for value in targets):
         raise ValueError("Expected exactly six finite actuator targets in radians")
+    if with_wrist:
+        wrist = command.get("wrist_target_m")
+        if not isinstance(wrist, list) or len(wrist) != 2 or any(
+                type(value) not in (int, float) or not math.isfinite(value) for value in wrist):
+            raise ValueError("Expected finite wrist X and Z targets in metres")
+        targets = targets + wrist
     return session, seq, received, np.asarray(targets, dtype=float)
 
 
-def serve(port, duration, stop_file=None):
-    hand = Hand()
+def serve(port, duration, stop_file=None, *, world=None, report_dir=REPORTS):
+    hand = Hand() if world is None else world
     run = time.time_ns()
     peer, target = None, None
     session = seq = received = accepted = malformed = stale = 0
     deadline = -math.inf
-    REPORTS.mkdir(parents=True, exist_ok=True)
+    report_dir.mkdir(parents=True, exist_ok=True)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as relay:
         relay.bind(("127.0.0.1", port))
         relay.setblocking(False)
         start = time.perf_counter()
-        print(f"U2 listening on 127.0.0.1:{port}: {', '.join(hand.names)}", flush=True)
+        mode = "U3" if world is not None else "U2"
+        print(f"{mode} listening on 127.0.0.1:{port}: {', '.join(hand.names)}", flush=True)
         try:
             while duration is None or time.perf_counter() - start < duration:
                 if stop_file and hand.steps % 250 == 0 and stop_file.is_file():
@@ -166,7 +173,7 @@ def serve(port, duration, stop_file=None):
                     except ConnectionResetError:
                         continue
                     try:
-                        client, command, stamp, values = decode_command(payload)
+                        client, command, stamp, values = decode_command(payload, with_wrist=world is not None)
                     except (ValueError, OverflowError, TypeError):
                         malformed += 1
                         continue
@@ -183,9 +190,11 @@ def serve(port, duration, stop_file=None):
                     accepted += 1
                 hand.tick(target if time.perf_counter() < deadline else None)
                 if peer is not None and hand.steps % PUBLISH_EVERY == 0:
-                    packet = frame(hand.mapping, hand.data, hand.addresses, run, hand.steps, "u2")
+                    packet = frame(hand.mapping, hand.data, hand.addresses, run, hand.steps, "u3" if world else "u2")
                     packet.update(command_session=session, command_seq=seq, glove_rx_us=received,
                                   hold_reason=hand.reason, guard_pair=hand.guard_pair)
+                    if world is not None:
+                        packet["world"] = world.state()
                     try:
                         relay.sendto(json.dumps(packet, allow_nan=False, separators=(",", ":")).encode("utf-8"), peer)
                     except ConnectionResetError:
@@ -197,7 +206,7 @@ def serve(port, duration, stop_file=None):
             pass
         finally:
             report = hand.evidence() | {"accepted_packets": accepted, "malformed_packets": malformed, "stale_packets": stale}
-            (REPORTS / "service_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            (report_dir / "service_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
 def verify_safety():

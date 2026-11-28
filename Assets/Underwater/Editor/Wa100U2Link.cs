@@ -25,6 +25,7 @@ namespace UnderwaterBaseline
             [DataMember(Name = "seq")] public long Seq;
             [DataMember(Name = "glove_rx_us")] public long GloveReceivedUs;
             [DataMember(Name = "target_rad")] public double[] TargetRad = new double[ChannelCount];
+            [DataMember(Name = "wrist_target_m", EmitDefaultValue = false)] public double[] WristTargetM;
         }
 
         readonly Wa100UdexRealArticulationMapper source;
@@ -44,6 +45,7 @@ namespace UnderwaterBaseline
         internal long Sent => command.Seq;
         internal bool ServerRestarted { get; private set; }
         internal bool Available => visual.Available;
+        internal Wa100U1KinematicHand Visual => visual;
         internal bool FeedbackFresh => Current != null && UnixUs - displayedAtUs < TimeoutUs;
 
         internal Wa100U2Link(Wa100UdexRealArticulationMapper source, int relayPort)
@@ -79,6 +81,7 @@ namespace UnderwaterBaseline
             }
             var frame = transport.Latest;
             if (frame.CommandSession != command.Session || frame.CommandSeq <= 0 || frame.CommandSeq > command.Seq) return false;
+            if (command.WristTargetM != null && frame.World == null) return false;
             if (Current != null && frame.Run != Current.Run)
             {
                 ServerRestarted = true;
@@ -118,6 +121,13 @@ namespace UnderwaterBaseline
         }
 
         internal Wa100U1KinematicHand.Comparison Compare() => visual.Compare(Current);
+
+        internal void SetWristTarget(double x, double z)
+        {
+            command.WristTargetM ??= new double[2];
+            command.WristTargetM[0] = x;
+            command.WristTargetM[1] = z;
+        }
 
         public void Dispose()
         {
