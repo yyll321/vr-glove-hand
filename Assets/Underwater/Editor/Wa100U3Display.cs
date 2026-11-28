@@ -130,6 +130,7 @@ namespace UnderwaterBaseline
     sealed class Wa100U3Display : EditorWindow
     {
         internal const int Port = 15003;
+        internal const double LiftTargetM = 0.124;
         static readonly string[] Fingers = { "拇指", "食指", "中指", "无名指", "小指" };
         Wa100UdexRealArticulationMapper source;
         Wa100U2Link link;
@@ -168,9 +169,10 @@ namespace UnderwaterBaseline
                 {
                     if (GUILayout.Button("在上方")) { x = pick[0]; z = 0.10; }
                     if (GUILayout.Button("接近或放下")) { x = pick[0]; z = pick[1]; }
-                    if (GUILayout.Button("抬升 12 cm")) { x = pick[0]; z = pick[1] + 0.122; }
+                    if (GUILayout.Button("抬升 12 cm")) { x = pick[0]; z = pick[1] + LiftTargetM; }
                 }
-                for (int i = 0; i < Fingers.Length; i++) EditorGUILayout.LabelField(Fingers[i], $"{state.tip_n[i]:F3} N");
+                for (int i = 0; i < Fingers.Length; i++)
+                    EditorGUILayout.LabelField(Fingers[i], $"{state.tip_n[i]:F3} N   {state.point_count[i]} 接触点");
                 EditorGUILayout.LabelField("法向力之和", $"{state.normal_sum_n:F3} N，{state.loaded_fingers} 指接触");
                 var rect = GUILayoutUtility.GetAspectRect(900f / 520, GUILayout.ExpandWidth(true));
                 GUI.DrawTexture(rect, preview.Image, ScaleMode.ScaleToFit);

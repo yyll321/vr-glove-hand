@@ -19,7 +19,7 @@ namespace UnderwaterBaseline
         const string Owned = "WA100.U3.PlayReview.Owned";
         const string Role = "U3ReplayRight";
         const int GlovePort = 15558;
-        static string Folder => Path.Combine(Wa100U2Link.Project, "Logs", "MuJoCo", "U3");
+        static string Folder => Path.Combine(Wa100U2Link.Project, "Logs", "MuJoCo", "U3b");
         static string Progress => Path.Combine(Folder, "progress.txt");
         static IEnumerator review;
         static double nextPoll;
@@ -150,7 +150,8 @@ namespace UnderwaterBaseline
             }
         }
 
-        static bool Opposition(Wa100U3State world) => world.tip_n[0] >= 0.10 && world.tip_n[2] >= 0.10;
+        static bool ThreeFingerContact(Wa100U3State world) =>
+            world.tip_n[0] >= 0.10 && world.tip_n[1] >= 0.10 && world.tip_n[2] >= 0.10;
 
         sealed class LiftCheck
         {
@@ -160,12 +161,15 @@ namespace UnderwaterBaseline
             internal double Peak, Minimum = double.PositiveInfinity, Slip;
             internal bool Lost, Supported;
             internal LiftCheck(int block, Wa100U3State world) { this.block = block; height = world.blocks[block].pos_m[2]; }
-            internal void RecordPeak(Wa100U3State state) => Peak = Math.Max(Peak, state.blocks[block].pos_m[2] - height);
+            internal void RecordLift(Wa100U3State state)
+            {
+                Peak = Math.Max(Peak, state.blocks[block].pos_m[2] - height);
+                Lost |= !ThreeFingerContact(state);
+            }
             internal void RecordHold(Wa100U3State state)
             {
-                RecordPeak(state);
+                RecordLift(state);
                 Minimum = Math.Min(Minimum, state.blocks[block].pos_m[2] - height);
-                Lost |= !Opposition(state);
                 Supported |= state.on_plane[block];
                 double[] offset = state.blocks[block].pos_m.Zip(state.palm.pos_m, (a, b) => a - b).ToArray();
                 relative ??= offset;
@@ -216,7 +220,8 @@ namespace UnderwaterBaseline
             var contact = run.World;
             double error = contact.tip_n.Zip(contact.touch_n, (a, b) => Math.Abs(a - b)).Max();
             bool gate2 = noInitialContact && approachStart - contact.wrist_m[1] >= 0.09 && contact.on_plane[0] &&
-                Opposition(contact) && contact.loaded_fingers == 2 && error < 0.02 && result.display_only && result.max_display_position_error_m < 0.0001;
+                ThreeFingerContact(contact) && contact.loaded_fingers == 3 && contact.point_count.Take(3).All(n => n > 0) &&
+                contact.point_count.Take(3).Sum() > 3 && error < 0.02 && result.display_only && result.max_display_position_error_m < 0.0001;
             result.gate2_contact = new Gate { status = gate2 ? "pass" : "fail", tip_n = contact.tip_n, native_touch_n = contact.touch_n,
                 loaded_fingers = contact.loaded_fingers, force_error_n = error };
             if (!gate2) { result.status = "stopped_at_gate2"; Save(result); yield break; }
@@ -224,18 +229,21 @@ namespace UnderwaterBaseline
             preview.Capture(Path.Combine(Folder, "unity_contact.png"));
 
             var absLift = new LiftCheck(0, run.World);
-            phase = run.Phase("abs_lift", abs.grip_deg, 0, absZ + 0.122, 18, absLift.RecordPeak);
+            double absLiftZ = absZ + Wa100U3Display.LiftTargetM;
+            phase = run.Phase("abs_lift", abs.grip_deg, 0, absLiftZ, 18, absLift.RecordLift);
             while (phase.MoveNext()) yield return null;
             double holdStart = run.TimeS;
-            phase = run.Phase("abs_hold", abs.grip_deg, 0, absZ + 0.122, 21.3, absLift.RecordHold);
+            phase = run.Phase("abs_hold", abs.grip_deg, 0, absLiftZ, 21.3, absLift.RecordHold);
             while (phase.MoveNext()) yield return null;
             var check = absLift.Outcome(run.TimeS - holdStart);
             result.gate3_abs = check;
             if (check.outcome != "lifted") { check.status = "fail"; result.status = "stopped_at_gate3"; Save(result); yield break; }
             preview.Capture(Path.Combine(Folder, "unity_abs_hold.png"));
-            phase = run.Phase("abs_lower", abs.grip_deg, 0, absZ, 26);
+            phase = run.Phase("abs_lower", abs.grip_deg, 0, absZ, 25.3);
             while (phase.MoveNext()) yield return null;
-            phase = run.Phase("abs_release", open, 0, absZ, 28);
+            phase = run.Phase("abs_release", abs.pinch_deg, 0, absZ, 27.1);
+            while (phase.MoveNext()) yield return null;
+            phase = run.Phase("abs_retreat", abs.pinch_deg, 0, 0.10, 30);
             while (phase.MoveNext()) yield return null;
             check.rested_again = run.World.on_plane[0] && run.World.loaded_fingers == 0 && Math.Abs(run.World.blocks[0].pos_m[2] - 0.0175) < 0.001;
             check.status = check.rested_again ? "pass" : "fail";
@@ -251,7 +259,7 @@ namespace UnderwaterBaseline
             while (phase.MoveNext()) yield return null;
             phase = run.Phase("steel_grip", steel.grip_deg, steelX, steelZ, 44);
             while (phase.MoveNext()) yield return null;
-            if (!Opposition(run.World))
+            if (!ThreeFingerContact(run.World))
             {
                 result.gate4_steel.status = "fail";
                 result.gate4_steel.outcome = "no_valid_initial_grip";
@@ -260,23 +268,25 @@ namespace UnderwaterBaseline
                 yield break;
             }
             var steelLift = new LiftCheck(1, run.World);
-            phase = run.Phase("steel_lift", steel.grip_deg, steelX, steelZ + 0.122, 49, steelLift.RecordPeak);
+            double steelLiftZ = steelZ + Wa100U3Display.LiftTargetM;
+            phase = run.Phase("steel_lift", steel.grip_deg, steelX, steelLiftZ, 49, steelLift.RecordLift);
             while (phase.MoveNext()) yield return null;
             holdStart = run.TimeS;
-            phase = run.Phase("steel_hold", steel.grip_deg, steelX, steelZ + 0.122, 52.3, steelLift.RecordHold);
+            phase = run.Phase("steel_hold", steel.grip_deg, steelX, steelLiftZ, 52.3, steelLift.RecordHold);
             while (phase.MoveNext()) yield return null;
             check = steelLift.Outcome(run.TimeS - holdStart);
+            if (check.outcome == "lifted") preview.Capture(Path.Combine(Folder, "unity_steel_hold.png"));
             if (check.outcome != "lifted") check.outcome = check.lost_opposing_contact ? "slipped" : "did_not_lift_12cm";
             result.gate4_steel = check;
-            phase = run.Phase("steel_lower", steel.grip_deg, steelX, steelZ, 57);
+            phase = run.Phase("steel_lower", steel.grip_deg, steelX, steelZ, 56);
             while (phase.MoveNext()) yield return null;
-            phase = run.Phase("steel_release", open, steelX, steelZ, 59);
+            phase = run.Phase("steel_release", steel.pinch_deg, steelX, steelZ, 57.4);
             while (phase.MoveNext()) yield return null;
-            check.rested_again = run.World.on_plane[1];
+            phase = run.Phase("steel_retreat", steel.pinch_deg, steelX, 0.10, 60);
+            while (phase.MoveNext()) yield return null;
+            check.rested_again = run.World.on_plane[1] && run.World.loaded_fingers == 0;
             check.status = check.rested_again ? "pass" : "fail";
             if (!check.rested_again) { result.status = "stopped_at_gate4"; Save(result); yield break; }
-            phase = run.Phase("finish", open, steelX, 0.10, 60);
-            while (phase.MoveNext()) yield return null;
             result.status = "physical_gates_passed";
             Save(result);
         }

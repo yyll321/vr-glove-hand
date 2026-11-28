@@ -1,4 +1,4 @@
-"""Two free blocks and one support plane for the U3 grasp loop."""
+"""Two free blocks and a three-finger grasp over one support plane."""
 
 import json
 import math
@@ -10,16 +10,27 @@ import numpy as np
 from u1_stream import LOGS, TIMESTEP, load_hand
 from u2_bridge import CLOSE_RAD_S, OPEN_RAD_S
 from underwater import (
-    ABS_CUBE, GRIP_DEG, PADS, PINCH_DEG, SLIDING_FRICTION,
+    ABS_CUBE, PADS, PINCH_DEG, SLIDING_FRICTION,
     contact_scene, pad_center, set_hand_pose, touch_normals, vec,
 )
-from verify_a3_extensions import STEEL, STEEL_GRIP_DEG, STEEL_PINCH_DEG
+from verify_a3_extensions import STEEL, STEEL_PINCH_DEG
 from verify_wa100 import MODEL, read_mesh_assets
 
 
-OUTPUT = LOGS.parent / "U3"
+OUTPUT = LOGS.parent / "U3b"
 BLOCKS = (ABS_CUBE, STEEL)
-GRIPS = ((PINCH_DEG, GRIP_DEG), (STEEL_PINCH_DEG, STEEL_GRIP_DEG))
+GRIPS = (
+    ((57, 54, 71, 59, 0, 0), (68, 46, 63, 68, 0, 0)),
+    ((52, 54, 73, 56, 0, 0), (82, 48, 64, 77, 0, 0)),
+)
+PAD_RADIUS_M = 0.0045
+PAD_HALF_THICKNESS_M = 0.001
+PAD_CONTACT_AXES = {"thumb": (1, 0, 0), "index": (0, 1, 0), "middle": (-1, 0, 0)}
+PAD_POSITION_POSE = (60, 54, 69, 61, 61, 61)
+PAD_FACE_POSE = (62, 51, 66.5, 60.5, 61, 61)
+PICK_HEIGHTS_M = (0.005, 0.0)
+FRICTION_IMPEDANCE_RATIO = 15
+CONTACT_POINT_SEPARATION_M = 0.00025
 CONTACT_THRESHOLD_N = 0.01
 TRAVEL_M = 0.18
 PARK_Z_M = 0.10
@@ -32,11 +43,11 @@ def unit(vector):
 
 
 def geometry():
-    """Orient the thumb-middle pinch across the plane with both fingers level."""
+    """Use the U3 wrist frame, then fit flat pads at the cube midplane."""
     mapping, hand, _ = load_hand()
     data = mj.MjData(hand)
     centers, lines = [], []
-    for pinch, _ in GRIPS:
+    for pinch in (PINCH_DEG, STEEL_PINCH_DEG):
         set_hand_pose(hand, data, pinch)
         thumb, middle = (pad_center(data, hand, finger) for finger in ("thumb", "middle"))
         centers.append((thumb + middle) / 2)
@@ -53,33 +64,68 @@ def geometry():
     positions, wrists, headings = [], [], []
     for i, block in enumerate(BLOCKS):
         target = origin + rotation @ centers[i]
-        wrist = np.array((i * TRAVEL_M, block.side_m / 2 - target[2]))
+        wrist = (i * TRAVEL_M, PICK_HEIGHTS_M[i])
         positions.append((target[0] + wrist[0], target[1], block.side_m / 2 + 0.0002))
-        wrists.append(wrist.tolist())
+        wrists.append(wrist)
         direction = rotation @ lines[i]
         yaw = math.atan2(direction[1], direction[0])
         headings.append((math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)))
-    return mapping, origin, orientation, positions, wrists, headings
+    return mapping, origin, orientation, positions, wrists, headings, pad_mounts(hand, data, rotation, origin)
+
+
+def pad_mounts(hand, data, rotation, origin):
+    """Place the three loaded faces at the same height, each facing a cube side."""
+    cube_center = np.array((0, 0, ABS_CUBE.side_m / 2))
+    set_hand_pose(hand, data, PAD_POSITION_POSE)
+    mounts = {}
+    for finger, (body, original) in PADS.items():
+        center = origin + rotation @ pad_center(data, hand, finger)
+        normal = np.array(PAD_CONTACT_AXES.get(finger, (-1, 0, 0)), dtype=float)
+        local_from_world = (rotation @ data.body(body).xmat.reshape(3, 3)).T
+        if finger in PAD_CONTACT_AXES:
+            # Keep the original tangential position while placing the working face at the cube side.
+            depth = normal @ (cube_center - center) - ABS_CUBE.side_m / 2 - PAD_HALF_THICKNESS_M
+            shift = normal * depth + (0, 0, cube_center[2] - center[2])
+        else:
+            shift = normal * 0.004
+        mounts[finger] = (original + local_from_world @ shift, normal)
+
+    set_hand_pose(hand, data, PAD_FACE_POSE)
+    for finger, (body, _) in PADS.items():
+        offset, normal = mounts[finger]
+        local_from_world = (rotation @ data.body(body).xmat.reshape(3, 3)).T
+        quat = np.empty(4)
+        mj.mju_quatZ2Vec(quat, local_from_world @ normal)
+        mounts[finger] = offset, quat
+    return mounts
 
 
 def build_scene():
-    mapping, origin, orientation, positions, wrists, headings = geometry()
+    mapping, origin, orientation, positions, wrists, headings, pads = geometry()
     base_xml = MODEL.read_text(encoding="utf-8")
     _, assets = read_mesh_assets(ET.fromstring(base_xml))
     root = ET.fromstring(contact_scene(base_xml, moving_wrist=True))
-    root.set("model", "WA100_U3")
+    root.set("model", "WA100_U3b")
     root.find("compiler").set("meshdir", "../../../Assets/meshes")
+    option = root.find("option")
+    option.attrib.update(cone="elliptic", impratio=str(FRICTION_IMPEDANCE_RATIO))
+    ET.SubElement(option, "flag", multiccd="enable")
     world = root.find("worldbody")
     world.remove(world.find("geom[@name='support']"))
     floor = world.find("geom[@name='floor']")
-    floor.attrib.update(name="support_plane", pos="0 0 0", size="0.30 0.24 0.02", conaffinity="11")
+    floor.attrib.update(name="support_plane", pos="0 0 0", size="0.30 0.24 0.02", conaffinity="11",
+                        solref="0.012 1")
     carriage = world.find("body[@name='wrist_carriage']")
     carriage.set("pos", vec(origin))
     carriage.find("joint[@name='wrist_lift']").set("range", "-0.02 0.22")
     ET.SubElement(carriage, "joint", name="wrist_travel", type="slide", axis="1 0 0", range="-0.02 0.20")
     palm = carriage.find("body[@name='base_link']")
     palm.set("quat", vec(orientation))
-    # A3 pad contacts grasp the blocks. The hand's CAD hulls can contact the support plane.
+    for finger, (offset, quat) in pads.items():
+        palm.find(f".//geom[@name='pad_{finger}']").attrib.update(
+            type="cylinder", pos=vec(offset), size=vec((PAD_RADIUS_M, PAD_HALF_THICKNESS_M)), quat=vec(quat))
+        palm.find(f".//site[@name='tip_{finger}']").set("pos", vec(offset))
+    # Fingertip pads grasp the blocks. The CAD hulls can still collide with the table.
     for geom in palm.iter("geom"):
         if "mesh" in geom.attrib:
             geom.attrib.update(contype="8", conaffinity="4")
@@ -118,6 +164,7 @@ class U3World:
         self.wrist_target = np.array((0.0, PARK_Z_M))
         self.pad_ids = {model.geom("pad_" + finger).id: i for i, finger in enumerate(PADS)}
         self.block_ids = [model.geom(block.name).id for block in BLOCKS]
+        self.block_bodies = [model.geom_bodyid[geom] for geom in self.block_ids]
         self.floor_id = model.geom("support_plane").id
         self.steps = self.clamped_packets = 0
         self.reason = "awaiting_input"
@@ -160,25 +207,43 @@ class U3World:
         return float(center - extent)
 
     def contacts(self):
-        """Per-block contact readings, matched against the native A3 touch sites."""
+        """Accumulate normal forces and the locations of load-bearing pad contacts."""
         values = np.zeros((2, 5))
         supports = np.zeros(2, dtype=bool)
+        pad_points = [[] for _ in self.pad_ids]
         force = np.zeros(6)
         for i in range(self.data.ncon):
-            first, second = self.data.contact[i].geom
+            contact = self.data.contact[i]
+            first, second = contact.geom
             for block, geom in enumerate(self.block_ids):
                 if geom == first or geom == second:
                     other = second if geom == first else first
                     mj.mj_contactForce(self.model, self.data, i, force)
                     if other == self.floor_id and force[0] > 1e-6:
                         supports[block] = True
-                    if other in self.pad_ids:
-                        values[block, self.pad_ids[other]] += max(0.0, force[0])
-        return values, supports
+                    if other in self.pad_ids and force[0] > 0:
+                        finger = self.pad_ids[other]
+                        values[block, finger] += force[0]
+                        if force[0] > 1e-4:
+                            center = self.data.xipos[self.block_bodies[block]]
+                            pad_points[finger].append((contact.pos - center, float(force[0])))
+        return values, supports, pad_points
 
     def state(self):
-        readings, supports = self.contacts()
+        readings, supports, points = self.contacts()
         native = np.array(list(touch_normals(self.data).values()))
+        counts, heights, spans = [], [], []
+        for loaded_points in points:
+            unique = []
+            for xyz, _ in loaded_points:
+                if all(np.linalg.norm(xyz - point) >= CONTACT_POINT_SEPARATION_M for point in unique):
+                    unique.append(xyz)
+            counts.append(len(unique))
+            span = max((np.linalg.norm(a - b) for i, a in enumerate(unique) for b in unique[:i]), default=0)
+            weight = sum(force for _, force in loaded_points)
+            center_height = sum(point[2] * force for point, force in loaded_points) / weight if weight else 0
+            spans.append(round(1000 * float(span), 3))
+            heights.append(round(1000 * float(center_height), 3))
         mj.mj_kinematics(self.model, self.data)
         readings = readings.sum(axis=0)
 
@@ -190,12 +255,16 @@ class U3World:
                 "tip_n": readings.tolist(), "normal_sum_n": float(readings.sum()),
                 "loaded_fingers": int(np.count_nonzero(readings >= CONTACT_THRESHOLD_N)),
                 "on_plane": supports.tolist(), "pick_wrist_m": self.pick_wrist,
-                "touch_n": native.tolist(), "wrist_m": self.data.qpos[self.wrist_qpos].tolist()}
+                "touch_n": native.tolist(), "wrist_m": self.data.qpos[self.wrist_qpos].tolist(),
+                "point_count": counts, "point_z_mm": heights, "point_span_mm": spans}
 
     def evidence(self):
-        return {"model": "WA100_U3", "steps": self.steps, "sim_time_s": self.data.time, "step_s": TIMESTEP,
+        return {"model": self.model.names.decode().split("\x00", 1)[0],
+                "steps": self.steps, "sim_time_s": self.data.time, "step_s": TIMESTEP,
                 "clamped_packets": self.clamped_packets, "warnings": int(self.data.warning.number.sum()),
-                "sliding_friction_estimate": SLIDING_FRICTION}
+                "sliding_friction_estimate": SLIDING_FRICTION,
+                "pad_radius_m": PAD_RADIUS_M, "pad_thickness_m": 2 * PAD_HALF_THICKNESS_M,
+                "friction_impedance_ratio": FRICTION_IMPEDANCE_RATIO}
 
 
 def static_gate(world):
@@ -215,7 +284,7 @@ def static_gate(world):
         xy_drift = np.maximum(xy_drift, np.linalg.norm(pos[:, :2] - reference[:, :2], axis=1))
         sinking = np.maximum(sinking, reference[:, 2] - pos[:, 2])
         min_bottom = np.minimum(min_bottom, [world.block_bottom(block) for block in BLOCKS])
-        forces, supported = world.contacts()
+        forces, supported, _ = world.contacts()
         contact |= bool(np.any(forces >= CONTACT_THRESHOLD_N))
         supported_all &= supported
     rows = [{"name": block.name, "side_m": block.side_m, "mass_kg": block.mass_kg,
@@ -234,7 +303,7 @@ def static_gate(world):
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     trial = build_scene()
-    (OUTPUT / "wa100_u3.xml").write_text(trial.xml, encoding="utf-8")
+    (OUTPUT / "wa100_u3b.xml").write_text(trial.xml, encoding="utf-8")
     (OUTPUT / "grip_inputs.json").write_text(json.dumps({"blocks": [{"pinch_deg": pinch, "grip_deg": grip}
         for pinch, grip in GRIPS]}, indent=2) + "\n", encoding="utf-8")
     result = static_gate(trial)

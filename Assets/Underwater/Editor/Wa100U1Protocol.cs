@@ -73,7 +73,7 @@ namespace UnderwaterBaseline
     [DataContract]
     public sealed class Wa100U1Frame
     {
-        const int MaxBytes = 1400;
+        const int MaxBytes = 2048;
         [DataMember(Name = "protocol", IsRequired = true)] string Protocol { get; set; }
         [DataMember(Name = "run", IsRequired = true)] public long Run;
         [DataMember(Name = "step", IsRequired = true)] public long Step;

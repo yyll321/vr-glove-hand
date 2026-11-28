@@ -24,6 +24,8 @@ namespace UnderwaterBaseline
         [DataMember] public int loaded_fingers;
         [DataMember] public bool[] on_plane;
         [DataMember] public double[][] pick_wrist_m;
+        [DataMember] public int[] point_count;
+        [DataMember] public double[] point_z_mm, point_span_mm;
 
         internal static bool Finite(double[] values, int count)
         {
@@ -38,13 +40,16 @@ namespace UnderwaterBaseline
                 blocks[0] == null || !blocks[0].Valid("abs_cube") || blocks[1] == null || !blocks[1].Valid("steel_cube") ||
                 !Finite(tip_n, 5) || !Finite(touch_n, 5) || !Finite(wrist_m, 2) || !double.IsFinite(normal_sum_n) ||
                 loaded_fingers < 0 || loaded_fingers > 5 || on_plane?.Length != 2 || pick_wrist_m?.Length != 2 ||
-                !Finite(pick_wrist_m[0], 2) || !Finite(pick_wrist_m[1], 2))
+                !Finite(pick_wrist_m[0], 2) || !Finite(pick_wrist_m[1], 2) || point_count?.Length != 5 ||
+                !Finite(point_z_mm, 5) || !Finite(point_span_mm, 5))
                 throw new InvalidDataException("Invalid U3 world packet.");
             double sum = 0;
             int active = 0;
-            foreach (double value in tip_n)
+            for (int finger = 0; finger < tip_n.Length; finger++)
             {
-                if (value < 0) throw new InvalidDataException("Negative U3 contact normal.");
+                double value = tip_n[finger];
+                if (value < 0 || point_count[finger] < 0 || point_span_mm[finger] < 0)
+                    throw new InvalidDataException("Negative U3 contact force, count, or span.");
                 sum += value;
                 if (value >= 0.01) active++;
             }
