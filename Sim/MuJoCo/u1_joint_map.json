@@ -1,0 +1,19 @@
+{
+  "protocol": "wa100-u1-v1",
+  "timestep_s": 0.001,
+  "rad_to_deg": 57.29578,
+  "joints": [
+    {"mjcf_joint": "Thumb_J1", "unity_joint": "Thumb_J1_Yaw", "sign": -1, "status": "mapped"},
+    {"mjcf_joint": "Thumb_J2", "unity_joint": "Thumb_J2", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Thumb_J3", "unity_joint": "Thumb_J3", "sign": -1, "status": "mapped"},
+    {"mjcf_joint": "Index_Finger_J1", "unity_joint": "Index_Finger_J1", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Index_Finger_J2", "unity_joint": "Index_Finger_J2", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Middle_Finger_J1", "unity_joint": "Middle_Finger_J1", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Middle_Finger_J2", "unity_joint": "Middle_Finger_J2", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Ring_Finger_J1", "unity_joint": "Ring_Finger_J1", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Ring_Finger_J2", "unity_joint": "Ring_Finger_J2", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Little_Finger_J1", "unity_joint": "Little_Finger_J1", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": "Little_Finger_J2", "unity_joint": "Little_Finger_J2", "sign": 1, "status": "mapped"},
+    {"mjcf_joint": null, "unity_joint": "Thumb_J1_Pitch", "sign": 0, "status": "unmapped"}
+  ]
+}
