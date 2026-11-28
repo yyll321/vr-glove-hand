@@ -63,6 +63,7 @@ namespace UnderwaterBaseline
         readonly Wa100UdexRealArticulationMapper.JointMapping sourcePitch;
         readonly bool pitchWasEnabled, pitchCountedForClosure;
         readonly Joint[] joints = new Joint[Wa100U1JointMap.JointCount];
+        readonly Dictionary<Transform, Transform> visuals = new Dictionary<Transform, Transform>();
         readonly string sceneHandPath;
         Joint pitch;
         GameObject visualRoot;
@@ -70,6 +71,8 @@ namespace UnderwaterBaseline
         bool sourceDisabled;
 
         internal bool Available => source && visualRoot;
+        internal Transform DisplayRoot => visualRoot.transform;
+        internal Transform DisplayFor(Transform original) => visuals[original];
 
         internal Wa100U1KinematicHand(Wa100UdexRealArticulationMapper source, Wa100U1JointMap map)
         {
@@ -91,7 +94,6 @@ namespace UnderwaterBaseline
             {
                 visualRoot = new GameObject("WA100 U1 kinematic display") { hideFlags = HideFlags.DontSave };
                 visualRoot.SetActive(false);
-                var visuals = new Dictionary<Transform, Transform>();
                 CopyVisuals(source.transform, visualRoot.transform, source.transform.parent, visuals);
                 if (visualRoot.GetComponentsInChildren<MeshRenderer>(true).Length == 0)
                     throw new InvalidOperationException("The selected WA100 has no display meshes.");

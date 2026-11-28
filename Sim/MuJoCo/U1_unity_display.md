@@ -29,4 +29,12 @@ U1 接管所选的场景手时，暂停原手的层级，显示副本只保留�
 
 `Logs/MuJoCo/U1` 集中保存验证证据。`clock_report.json` 记录 5000 步、5.000 s、0 warning。`managed_report.json` 逐轴记录以两套场景手的保存锚点运行显示端 C# 四元数代码的结果。全握最大差约 0.000024°，UDP 环回收到第 1000 步。A1b `unity_pose_alignment` 回归通过。
 
-本机 Unity 批处理报告 `No valid Unity Editor license found`，因此原生 Transform 与 Play 模式的画面验收仍待执行。许可证可用后，批处理会生成 `unity_full_report.json` 并在日志打印 `U1_UNITY_FULL_PASS`。窗口的手动全握读数保存在 `unity_full_single.json`。
+此前 Unity 批处理报告 `No valid Unity Editor license found`。图形编辑器已通过下方 Play 验收。批处理可用时会生成 `unity_full_report.json`，窗口的手动全握读数保存在 `unity_full_single.json`。
+
+## 图形编辑器的 Play 验收
+
+先运行 `python Sim/MuJoCo/u1_play_review.py prepare`。在图形 Editor 选择 **Tools → Underwater → U1 Review Four Poses in Play**。工具使用 A1b 正式场景，在 Play 中给两套手应用四个 MuJoCo 关键帧，按与 MuJoCo 一致的观察方向截图。它在 `full` 停止写关节角 30 秒，记录指节相对掌座的漂移以及指节在世界坐标中的位移。
+
+运行结束后执行 `python Sim/MuJoCo/u1_play_review.py assemble`。`Logs/MuJoCo/U1/Play` 内的 `compare_*.png` 按 MuJoCo、水池 Unity、海底 Unity 排列。`pitch_zero_comparison.png` 显示两套手在 `open` 和 `full` 时的拇指根，`report.json` 保存原生读数、逐姿态拇指朝向误差和静置结果。
+
+本机图形 Editor 在两套手通过四姿态验收。11 轴最大读回误差约 0.000019°，拇指相对掌座的最大朝向差约 0.000033°。两套手同时静置 30.03 秒，各取得 1,978 帧，位移和转角读数均为 0。`Thumb_J1_Pitch` 四个姿态均为 0°，展开时的轴座外露和掌壳开口记录在 `Logs/MuJoCo/U1/Play/visual_review.md`。
