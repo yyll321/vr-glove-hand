@@ -70,24 +70,24 @@ def interval(estimate, bootstrap):
             "bootstrap_valid_fraction": coverage}
 
 
-def fit_condition(levels, trials, bootstrap_indices):
+def fit_condition(levels, trials, bootstrap_indices, *, repeats=REPEATS):
     d = np.array([level["interference_mm"] for level in levels])
     midpoint, scale = (d[0] + d[-1]) / 2, (d[-1] - d[0]) / 2
     x = (d - midpoint) / scale
     ordered = sorted(trials, key=lambda row: (row["level"], row["repetition"]))
     if [(row["level"], row["repetition"]) for row in ordered] != [
-            (level, index) for level in range(1, 9) for index in range(1, REPEATS + 1)]:
+            (level, index) for level in range(1, 9) for index in range(1, repeats + 1)]:
         raise ValueError("Expected one observation per interference level and paired starting pose")
-    success = np.array([row["success"] for row in ordered], dtype=bool).reshape(8, REPEATS)
-    preload = np.array([row["preload_mean_n"] for row in ordered]).reshape(8, REPEATS)
-    hold_min = np.array([row["hold_min_n"] for row in ordered]).reshape(8, REPEATS)
+    success = np.array([row["success"] for row in ordered], dtype=bool).reshape(8, repeats)
+    preload = np.array([row["preload_mean_n"] for row in ordered]).reshape(8, repeats)
+    hold_min = np.array([row["hold_min_n"] for row in ordered]).reshape(8, repeats)
     fits = {}
 
     def fit(counts):
         key = tuple(counts)
         if key not in fits:
-            beta = firth_logistic(x, counts, REPEATS)
-            fits[key] = beta, threshold(d, counts, REPEATS, beta)
+            beta = firth_logistic(x, counts, repeats)
+            fits[key] = beta, threshold(d, counts, repeats, beta)
         return fits[key]
 
     counts = success.sum(axis=1)
