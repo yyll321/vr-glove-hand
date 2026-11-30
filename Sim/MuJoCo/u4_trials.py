@@ -79,7 +79,8 @@ def experiment_model():
 
 
 def new_world(template):
-    return U3World(template.mapping, template.xml, template.model, template.pick_wrist)
+    return U3World(template.mapping, template.xml, template.model, template.pick_wrist,
+                   blocks=template.blocks, pad_groups=template.pad_groups)
 
 
 @contextmanager
@@ -120,12 +121,14 @@ def capture(world, block, phase, finger_count=3):
                   tuple(state["point_z_mm"][:finger_count]))
 
 
-def run_trial(task, *, grip_degrees=None, preshape_degrees=None, model_bundle=None, finger_count=3):
+def run_trial(task, *, grip_degrees=None, preshape_degrees=None, model_bundle=None, finger_count=3,
+              lift_m=LIFT_TARGET_M, sample_observer=None):
     environment, block, repetition, offset = task
     template, hand, cubes = experiment_model() if model_bundle is None else model_bundle
     world = new_world(template)
     data = world.data
-    joint = world.model.joint(BLOCKS[block].name + "_free")
+    block_name = world.blocks[block].name
+    joint = world.model.joint(block_name + "_free")
     address = joint.qposadr[0]
     data.qpos[address:address + 2] += offset[:2]
     rotation, orientation = np.empty(4), np.empty(4)
@@ -140,29 +143,38 @@ def run_trial(task, *, grip_degrees=None, preshape_degrees=None, model_bundle=No
         grip = grip_degrees
     x, pick = world.pick_wrist[block]
     samples = []
+
+    def record(phase):
+        sample = capture(world, block, phase, finger_count)
+        samples.append(sample)
+        if sample_observer is not None:
+            sample_observer(world, sample)
+
     pieces = hand + cubes if environment == "water" else ()
     with fluid_forces(world, pieces):
         mj.mj_forward(world.model, data)
         for tick in range(1, 1001):
             world.tick(None)
             if tick % SAMPLE_EVERY == 0:
-                samples.append(capture(world, block, "settle", finger_count))
+                record("settle")
         for phase, duration, closed, height in PHASES:
+            if phase in ("lift", "hold"):
+                height = lift_m
             z = height if phase in ("preshape", "retreat") else pick + height
             target = world.clip_command(np.r_[np.deg2rad(grip if closed else pre), x, z])
             for tick in range(1, duration[block] + 1):
                 world.tick(target)
                 if tick % SAMPLE_EVERY == 0:
-                    samples.append(capture(world, block, phase, finger_count))
+                    record(phase)
                 if phase == "hold" and tick == HOLD_STEPS // 2:
                     snapshot = np.concatenate((data.qpos, data.qvel, data.ctrl, data.qacc_warmstart)).tolist()
 
     if np.any(data.warning.number) or not np.isfinite(data.qpos).all() or not np.isfinite(data.qvel).all():
-        raise RuntimeError(f"{environment} {BLOCKS[block].name} trial {repetition} had a physics warning")
+        raise RuntimeError(f"{environment} {block_name} trial {repetition} had a physics warning")
     if world.clamped_packets or abs(data.time - world.steps * TIMESTEP) > 1e-7:
-        raise RuntimeError(f"{environment} {BLOCKS[block].name} trial {repetition} lost the prescribed trajectory or clock")
+        raise RuntimeError(f"{environment} {block_name} trial {repetition} lost the prescribed trajectory or clock")
     metrics = summarize(samples)
-    metrics.update(environment=environment, block=BLOCKS[block].name, repetition=repetition,
+    metrics.update(environment=environment, block=block_name, repetition=repetition,
                    start_xy_mm=[1000 * off for off in offset[:2]], start_yaw_deg=offset[2],
                    physics_steps=world.steps, hold_snapshot=snapshot)
     return metrics, samples
@@ -313,7 +325,7 @@ def weight_check(template, pieces):
         with fluid_forces(world, applied_pieces):
             mj.mj_step(model, data, nstep=2000)
             mj.mj_forward(model, data)
-            for block, geom, body in zip(BLOCKS, world.block_ids, world.block_bodies, strict=True):
+            for block, geom, body in zip(world.blocks, world.block_ids, world.block_bodies, strict=True):
                 expected_buoyancy = WATER_DENSITY * block.displacement.volume_m3 * gravity if applied_pieces else 0.0
                 expected = block.mass_kg * gravity - expected_buoyancy
                 measured = sum(float(force[2]) for other, force, _ in contact_forces(model, data, geom)

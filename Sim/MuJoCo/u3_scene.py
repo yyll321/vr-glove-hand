@@ -150,8 +150,10 @@ def build_scene():
 
 
 class U3World:
-    def __init__(self, mapping, xml, model, wrists):
+    def __init__(self, mapping, xml, model, wrists, *, blocks=BLOCKS, pad_groups=None):
         self.mapping, self.xml, self.model, self.pick_wrist = mapping, xml, model, wrists
+        self.blocks = blocks
+        self.pad_groups = ({finger: (f"pad_{finger}",) for finger in PADS} if pad_groups is None else pad_groups)
         self.data = mj.MjData(model)
         feedback_names = [row["mjcf_joint"] for row in mapping["joints"] if row["status"] == "mapped"]
         self.addresses = np.array([model.joint(name).qposadr[0] for name in feedback_names])
@@ -162,8 +164,8 @@ class U3World:
         self.wrist_qpos = model.jnt_qposadr[wrist_joints]
         self.wrist_bias = -model.opt.gravity[2] * model.body_subtreemass[model.body("wrist_carriage").id] / 5000
         self.wrist_target = np.array((0.0, PARK_Z_M))
-        self.pad_ids = {model.geom("pad_" + finger).id: i for i, finger in enumerate(PADS)}
-        self.block_ids = [model.geom(block.name).id for block in BLOCKS]
+        self.pad_ids = {model.geom(name).id: i for i, finger in enumerate(PADS) for name in self.pad_groups[finger]}
+        self.block_ids = [model.geom(block.name).id for block in self.blocks]
         self.block_bodies = [model.geom_bodyid[geom] for geom in self.block_ids]
         self.floor_id = model.geom("support_plane").id
         self.steps = self.clamped_packets = 0
@@ -208,9 +210,9 @@ class U3World:
 
     def contacts(self):
         """Accumulate normal forces and the locations of load-bearing pad contacts."""
-        values = np.zeros((2, 5))
-        supports = np.zeros(2, dtype=bool)
-        pad_points = [[] for _ in self.pad_ids]
+        values = np.zeros((len(self.blocks), len(PADS)))
+        supports = np.zeros(len(self.blocks), dtype=bool)
+        pad_points = [[] for _ in PADS]
         force = np.zeros(6)
         for i in range(self.data.ncon):
             contact = self.data.contact[i]
@@ -251,7 +253,7 @@ class U3World:
             body = self.data.body(name)
             return {"name": name, "pos_m": body.xpos.tolist(), "quat_wxyz": body.xquat.tolist()}
 
-        return {"palm": pose("base_link"), "blocks": [pose(block.name) for block in BLOCKS],
+        return {"palm": pose("base_link"), "blocks": [pose(block.name) for block in self.blocks],
                 "tip_n": readings.tolist(), "normal_sum_n": float(readings.sum()),
                 "loaded_fingers": int(np.count_nonzero(readings >= CONTACT_THRESHOLD_N)),
                 "on_plane": supports.tolist(), "pick_wrist_m": self.pick_wrist,
