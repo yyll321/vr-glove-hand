@@ -1,0 +1,917 @@
+{
+  "settings": {
+    "ring_m": 0.0069,
+    "phase_deg": 0.0,
+    "timeconst_s": 0.022,
+    "front_delta_m": 0.0,
+    "mounts": {
+      "thumb": {
+        "pos_m": [
+          0.0006712108518979541,
+          -0.033354785589012156,
+          0.00313838495265153
+        ],
+        "quat_wxyz": [
+          0.8614257666313445,
+          -0.5078832561204901,
+          0.0004967253254941716,
+          0.0
+        ],
+        "shift_from_rigid_m": 0.006,
+        "reference_force_n": 0.04662298865950769,
+        "cube_face_axis": 0,
+        "cube_face_sign": -1.0
+      },
+      "index": {
+        "pos_m": [
+          0.0010410380871546771,
+          0.0543626133937461,
+          0.014866197462112216
+        ],
+        "quat_wxyz": [
+          0.9509793147867049,
+          0.29096896497457964,
+          -0.10476356365373914,
+          0.0
+        ],
+        "shift_from_rigid_m": 0.006,
+        "reference_force_n": 0.061716738684370304,
+        "cube_face_axis": 1,
+        "cube_face_sign": -1.0
+      },
+      "middle": {
+        "pos_m": [
+          0.003393568004214992,
+          0.05007162081278987,
+          0.006882293508958872
+        ],
+        "quat_wxyz": [
+          0.8633583514050883,
+          -0.08966006612226013,
+          0.4965616070560026,
+          0.0
+        ],
+        "shift_from_rigid_m": 0.00011369403412887925,
+        "reference_force_n": 0.2396295588009328,
+        "cube_face_axis": 0,
+        "cube_face_sign": -1.0
+      },
+      "ring": {
+        "pos_m": [
+          0.0028733078629134706,
+          0.04988836932743665,
+          0.006540927246312742
+        ],
+        "quat_wxyz": [
+          0.4834329864620223,
+          0.5290058754517185,
+          -0.6974563293411072,
+          0.0
+        ],
+        "shift_from_rigid_m": 0.00017981344625958643,
+        "reference_force_n": 0.32465546249228316,
+        "cube_face_axis": 0,
+        "cube_face_sign": 1.0
+      },
+      "little": {
+        "pos_m": [
+          -0.0016202909232666404,
+          0.048589059690023736,
+          -0.002168342101463224
+        ],
+        "quat_wxyz": [
+          0.3694278366126656,
+          -0.8267669160970226,
+          0.42423995566554623,
+          0.0
+        ],
+        "shift_from_rigid_m": 0.005999999999999999,
+        "reference_force_n": 0.06923175585373284,
+        "cube_face_axis": 1,
+        "cube_face_sign": 1.0
+      }
+    }
+  },
+  "scene_sha256": "321a0a7d20621588ab9451e573cefeec34685a73a0bf3eccc7c97cd8ea4b6c07",
+  "preshape_deg": [
+    88.26046949181827,
+    39.70906031096898,
+    71.96662517485268,
+    59.369211084373845,
+    76.40268301542326,
+    60.6901285384223
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "interference_mm": -1.1,
+      "command_deg": [
+        88.34559986517499,
+        39.01697240176609,
+        71.37931379738856,
+        60.18695662095739,
+        75.37738713670463,
+        61.48061463723582
+      ],
+      "virtual_pad_overlap_mm": [
+        -1.099999983207472,
+        -1.5239074554013117,
+        -0.6776410500743189,
+        -0.4844357128764976,
+        -1.2905985650740581
+      ]
+    },
+    {
+      "level": 2,
+      "interference_mm": -0.7206242042896619,
+      "command_deg": [
+        88.50883394746417,
+        37.689921547087266,
+        70.2531677470638,
+        61.75495094480397,
+        73.41142334213507,
+        62.99634008062697
+      ],
+      "virtual_pad_overlap_mm": [
+        -0.7206241229811314,
+        -0.9310154857612581,
+        2.257652689431008,
+        2.2920320073230243,
+        0.0521488265975821
+      ]
+    },
+    {
+      "level": 3,
+      "interference_mm": -0.3412484085793237,
+      "command_deg": [
+        88.72811803761756,
+        35.90719863055809,
+        68.74033471267443,
+        63.86135056336683,
+        70.77040269301,
+        65.03252315045646
+      ],
+      "virtual_pad_overlap_mm": [
+        -0.34124840823917263,
+        -0.14829365053809693,
+        6.1970988723750455,
+        6.633613998868084,
+        1.857231022678466
+      ]
+    },
+    {
+      "level": 4,
+      "interference_mm": 0.0381273871310146,
+      "command_deg": [
+        88.97311766552626,
+        33.915415045582,
+        67.05009111016727,
+        66.21476855376417,
+        67.81966843827138,
+        67.30749026783025
+      ],
+      "virtual_pad_overlap_mm": [
+        0.03812738713191478,
+        0.763131232739289,
+        10.51908592566392,
+        11.676370994824474,
+        -1.0241070632353928
+      ]
+    },
+    {
+      "level": 5,
+      "interference_mm": 0.4175031828413527,
+      "command_deg": [
+        89.09500468816721,
+        32.924505087921375,
+        66.20919693409814,
+        67.38559119675246,
+        66.35168166627179,
+        68.43928369506808
+      ],
+      "virtual_pad_overlap_mm": [
+        0.4175031828416514,
+        1.2869070229188957,
+        12.63001644836689,
+        12.482334302500782,
+        -2.805716781736548
+      ]
+    },
+    {
+      "level": 6,
+      "interference_mm": 0.7968789785516908,
+      "command_deg": [
+        89.18340412130517,
+        32.20584056851645,
+        65.59933243102884,
+        68.23473867531655,
+        65.28701378213574,
+        69.26012495633849
+      ],
+      "virtual_pad_overlap_mm": [
+        0.7968952405448474,
+        1.6512471930537234,
+        12.47788940050803,
+        11.733675245579413,
+        -4.083244476595666
+      ]
+    },
+    {
+      "level": 7,
+      "interference_mm": 1.1762547742620293,
+      "command_deg": [
+        89.27165136053772,
+        31.48841334618475,
+        64.99051790822756,
+        69.0824242093132,
+        64.22417889576352,
+        70.07955300676748
+      ],
+      "virtual_pad_overlap_mm": [
+        1.1761687534371716,
+        2.0016760919216785,
+        11.651963292673516,
+        10.938431869263031,
+        -5.345277593852073
+      ]
+    },
+    {
+      "level": 8,
+      "interference_mm": 1.5556305699723674,
+      "command_deg": [
+        89.36150041807232,
+        30.757963755503337,
+        64.3706524986941,
+        69.94549649324743,
+        63.14205197954569,
+        70.91385489188886
+      ],
+      "virtual_pad_overlap_mm": [
+        1.5556305699723674,
+        2.3445990947846926,
+        10.77749988853587,
+        10.080267116005002,
+        -6.615620878836385
+      ]
+    }
+  ],
+  "layer_thickness_mm": 2.0,
+  "support_radius_mm": 8.0,
+  "physical_compliance": "model-equivalent flat layer with probe-calibrated normal deflection",
+  "reference_rigid_level": 4,
+  "reference_compression_m": 0.00025,
+  "coupon": [
+    {
+      "load_n": 0.25,
+      "normal_n": 0.2500000000000005,
+      "compression_mm": 0.01938294941210893,
+      "stiffness_n_m": 12897.933884294194,
+      "contact_cells": 7,
+      "pass": true
+    },
+    {
+      "load_n": 0.5,
+      "normal_n": 0.4999999999999994,
+      "compression_mm": 0.03876589882420237,
+      "stiffness_n_m": 12897.933884299346,
+      "contact_cells": 7,
+      "pass": true
+    },
+    {
+      "load_n": 1.0,
+      "normal_n": 0.9999999999999996,
+      "compression_mm": 0.07753179764841014,
+      "stiffness_n_m": 12897.933884298449,
+      "contact_cells": 7,
+      "pass": true
+    },
+    {
+      "load_n": 2.0,
+      "normal_n": 2.0000000000000027,
+      "compression_mm": 0.15506359529682995,
+      "stiffness_n_m": 12897.933884297647,
+      "contact_cells": 7,
+      "pass": true
+    },
+    {
+      "load_n": 4.0,
+      "normal_n": 4.000000000000001,
+      "compression_mm": 0.3101271905936609,
+      "stiffness_n_m": 12897.933884297603,
+      "contact_cells": 7,
+      "pass": true
+    }
+  ],
+  "engineering_gate": {
+    "pass": true,
+    "qualified_levels": [
+      4,
+      5,
+      8
+    ],
+    "starts_per_level": 5,
+    "records": [
+      {
+        "level": 1,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kinematic_success": false,
+        "points_qualified": false,
+        "median_spatial_points": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median_contact_cells": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "all_fingers_three_points_fraction": 0.0,
+        "max_hold_layer_compression_mm": 0.0,
+        "max_hold_relative_slip_mm": 3.7842874558700354e-18,
+        "minimum_hold_rise_mm": 0.0,
+        "max_rotation_deg": 0.0,
+        "preload_n": 0.0
+      },
+      {
+        "level": 1,
+        "offset": [
+          0.0006,
+          0.00055,
+          1.2
+        ],
+        "kinematic_success": false,
+        "points_qualified": false,
+        "median_spatial_points": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median_contact_cells": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "all_fingers_three_points_fraction": 0.0,
+        "max_hold_layer_compression_mm": 0.0,
+        "max_hold_relative_slip_mm": 5.2773568588615507e-14,
+        "minimum_hold_rise_mm": -0.0016679589169600606,
+        "max_rotation_deg": 1.1311622776972863,
+        "preload_n": 0.012139085580632092
+      },
+      {
+        "level": 1,
+        "offset": [
+          0.0006,
+          -0.00055,
+          -1.2
+        ],
+        "kinematic_success": false,
+        "points_qualified": false,
+        "median_spatial_points": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median_contact_cells": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "all_fingers_three_points_fraction": 0.0,
+        "max_hold_layer_compression_mm": 0.0,
+        "max_hold_relative_slip_mm": 3.7947076036992655e-16,
+        "minimum_hold_rise_mm": 0.0,
+        "max_rotation_deg": 0.8284702052299491,
+        "preload_n": 0.0
+      },
+      {
+        "level": 1,
+        "offset": [
+          -0.0006,
+          0.00055,
+          -1.2
+        ],
+        "kinematic_success": false,
+        "points_qualified": false,
+        "median_spatial_points": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median_contact_cells": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "all_fingers_three_points_fraction": 0.0,
+        "max_hold_layer_compression_mm": 0.0,
+        "max_hold_relative_slip_mm": 2.6020852139652106e-15,
+        "minimum_hold_rise_mm": -0.001950814882762525,
+        "max_rotation_deg": 0.1627178838548252,
+        "preload_n": 0.01540245729273152
+      },
+      {
+        "level": 1,
+        "offset": [
+          -0.0006,
+          -0.00055,
+          1.2
+        ],
+        "kinematic_success": false,
+        "points_qualified": false,
+        "median_spatial_points": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "median_contact_cells": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "all_fingers_three_points_fraction": 0.0,
+        "max_hold_layer_compression_mm": 0.0,
+        "max_hold_relative_slip_mm": 0.0,
+        "minimum_hold_rise_mm": 0.0019393606358955595,
+        "max_rotation_deg": 0.18605764803227234,
+        "preload_n": 0.01474523913500928
+      },
+      {
+        "level": 4,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          7.0,
+          5.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          7.0,
+          5.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 0.9789669707666827,
+        "max_hold_relative_slip_mm": 0.1386227939687128,
+        "minimum_hold_rise_mm": 140.09868596532974,
+        "max_rotation_deg": 8.040748369232091,
+        "preload_n": 3.7746304713826886
+      },
+      {
+        "level": 4,
+        "offset": [
+          0.0006,
+          0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          4.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          4.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 0.9711407373814732,
+        "max_hold_relative_slip_mm": 0.1855941480901168,
+        "minimum_hold_rise_mm": 140.1049834488435,
+        "max_rotation_deg": 8.927835477876734,
+        "preload_n": 3.680465783046616
+      },
+      {
+        "level": 4,
+        "offset": [
+          0.0006,
+          -0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 0.9896141586991534,
+        "max_hold_relative_slip_mm": 0.1039294597698817,
+        "minimum_hold_rise_mm": 140.06389626276842,
+        "max_rotation_deg": 7.603123133754031,
+        "preload_n": 3.8563601113862744
+      },
+      {
+        "level": 4,
+        "offset": [
+          -0.0006,
+          0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          7.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          7.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 0.9737672799222342,
+        "max_hold_relative_slip_mm": 0.16308061630616477,
+        "minimum_hold_rise_mm": 140.1028028896633,
+        "max_rotation_deg": 8.640813252030334,
+        "preload_n": 3.7153011557215496
+      },
+      {
+        "level": 4,
+        "offset": [
+          -0.0006,
+          -0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 0.9911082319765838,
+        "max_hold_relative_slip_mm": 0.1113067234741219,
+        "minimum_hold_rise_mm": 140.05114534603135,
+        "max_rotation_deg": 7.468210416153423,
+        "preload_n": 3.8151617783950553
+      },
+      {
+        "level": 5,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.2151814508952952,
+        "max_hold_relative_slip_mm": 0.1585317489579628,
+        "minimum_hold_rise_mm": 140.19153888883443,
+        "max_rotation_deg": 9.382239899391823,
+        "preload_n": 4.8415616961605625
+      },
+      {
+        "level": 5,
+        "offset": [
+          0.0006,
+          0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.208707111041477,
+        "max_hold_relative_slip_mm": 0.19181543154746664,
+        "minimum_hold_rise_mm": 140.16815386762073,
+        "max_rotation_deg": 10.168499080759293,
+        "preload_n": 4.721827551948224
+      },
+      {
+        "level": 5,
+        "offset": [
+          0.0006,
+          -0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.2266566438276183,
+        "max_hold_relative_slip_mm": 0.13305084089649152,
+        "minimum_hold_rise_mm": 140.16493708172663,
+        "max_rotation_deg": 8.73496106716177,
+        "preload_n": 5.020791760562188
+      },
+      {
+        "level": 5,
+        "offset": [
+          -0.0006,
+          0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          4.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.2107061369359433,
+        "max_hold_relative_slip_mm": 0.17740536059551276,
+        "minimum_hold_rise_mm": 140.1906932485953,
+        "max_rotation_deg": 9.892060123039121,
+        "preload_n": 4.767556066307218
+      },
+      {
+        "level": 5,
+        "offset": [
+          -0.0006,
+          -0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          7.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.2279645755451365,
+        "max_hold_relative_slip_mm": 0.13624972498348356,
+        "minimum_hold_rise_mm": 140.15371984900958,
+        "max_rotation_deg": 8.797593782309619,
+        "preload_n": 4.933998542502147
+      },
+      {
+        "level": 8,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.739702951441528,
+        "max_hold_relative_slip_mm": 0.2010819840097899,
+        "minimum_hold_rise_mm": 140.33353383603816,
+        "max_rotation_deg": 11.85792842661007,
+        "preload_n": 7.759347996761105
+      },
+      {
+        "level": 8,
+        "offset": [
+          0.0006,
+          0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          5.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          5.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.7365313191923863,
+        "max_hold_relative_slip_mm": 0.326097462115279,
+        "minimum_hold_rise_mm": 140.27665106462752,
+        "max_rotation_deg": 13.081306079438269,
+        "preload_n": 7.395822981639808
+      },
+      {
+        "level": 8,
+        "offset": [
+          0.0006,
+          -0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.7173461636448206,
+        "max_hold_relative_slip_mm": 0.1375810527336283,
+        "minimum_hold_rise_mm": 140.15595127467765,
+        "max_rotation_deg": 11.802830796716332,
+        "preload_n": 8.014204835085696
+      },
+      {
+        "level": 8,
+        "offset": [
+          -0.0006,
+          0.00055,
+          -1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.7423088636457804,
+        "max_hold_relative_slip_mm": 0.2831075169551069,
+        "minimum_hold_rise_mm": 140.22446813215944,
+        "max_rotation_deg": 12.726872611134521,
+        "preload_n": 7.377769836010658
+      },
+      {
+        "level": 8,
+        "offset": [
+          -0.0006,
+          -0.00055,
+          1.2
+        ],
+        "kinematic_success": true,
+        "points_qualified": true,
+        "median_spatial_points": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "median_contact_cells": [
+          6.0,
+          6.0,
+          7.0,
+          7.0,
+          5.0
+        ],
+        "all_fingers_three_points_fraction": 1.0,
+        "max_hold_layer_compression_mm": 1.7203230413878743,
+        "max_hold_relative_slip_mm": 0.13752363210871302,
+        "minimum_hold_rise_mm": 140.14805927404035,
+        "max_rotation_deg": 11.832758718130025,
+        "preload_n": 7.839563543407056
+      }
+    ],
+    "scan_has_low_failure_and_high_success": true
+  }
+}
