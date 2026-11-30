@@ -86,7 +86,7 @@ def cell_offsets(ring_m, phase_deg):
 
 def layer_cells(parent, finger, positions, settings):
     material = dict(type="sphere", size=str(CELL_RADIUS_M), contype="1", conaffinity="2", condim="3",
-                    friction="0.6 0 0", priority="1", solimp="0.85 0.85 0.001 0.5 2",
+                    friction="0.6 0 0", priority="1", solimp=settings.get("solimp", "0.85 0.85 0.001 0.5 2"),
                     solref=f"{settings['timeconst_s']} 1", rgba="0.18 0.60 0.57 1")
     names = tuple(f"layer_{finger}_{i}" for i in range(len(positions)))
     for name, point in zip(names, positions, strict=True):
