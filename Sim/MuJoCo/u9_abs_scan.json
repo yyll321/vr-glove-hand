@@ -1,0 +1,812 @@
+{
+  "suite": "abs",
+  "variants": [
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "preshape_deg": [
+        57,
+        54,
+        71,
+        59,
+        0,
+        0
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "interference_mm": 0.0,
+          "stroke_fraction": 0.12518389449965067,
+          "command_deg": [
+            58.377022839496156,
+            52.99852884400279,
+            69.99852884400279,
+            60.12665505049686,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            -0.001000000003088709,
+            -0.6358437072161924,
+            -0.40604979774023964
+          ]
+        },
+        {
+          "level": 2,
+          "interference_mm": 1.4169740949063832,
+          "stroke_fraction": 0.3171701079475951,
+          "command_deg": [
+            60.48887118742355,
+            51.46263913641924,
+            68.46263913641924,
+            61.854530971528355,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            1.41697409490314,
+            0.9343996552820034,
+            0.6190182595621309
+          ]
+        },
+        {
+          "level": 3,
+          "interference_mm": 2.8339481898127663,
+          "stroke_fraction": 0.48211221143560595,
+          "command_deg": [
+            62.303234325791664,
+            50.143102308515154,
+            67.14310230851515,
+            63.33900990292045,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            2.8339481898105072,
+            2.369682161198402,
+            1.6620250089197943
+          ]
+        },
+        {
+          "level": 4,
+          "interference_mm": 4.25092228471915,
+          "stroke_fraction": 0.6166366576898783,
+          "command_deg": [
+            63.78300323458866,
+            49.066906738480974,
+            66.06690673848098,
+            64.5497299192089,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            4.250922284719192,
+            3.7286198613841655,
+            2.5720814536774355
+          ]
+        },
+        {
+          "level": 5,
+          "interference_mm": 5.667896379625533,
+          "stroke_fraction": 0.7445010221089889,
+          "command_deg": [
+            65.18951124319888,
+            48.04399182312809,
+            65.0439918231281,
+            65.7005091989809,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            5.667896379629046,
+            5.250870770093842,
+            3.484780663157895
+          ]
+        },
+        {
+          "level": 6,
+          "interference_mm": 7.0848704745319155,
+          "stroke_fraction": 0.8671788958061823,
+          "command_deg": [
+            66.538967853868,
+            47.06256883355054,
+            64.06256883355054,
+            66.80461006225565,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            7.0848704745363085,
+            6.752916372470984,
+            4.402631441247946
+          ]
+        },
+        {
+          "level": 7,
+          "interference_mm": 8.5018445694383,
+          "stroke_fraction": 0.9854709882342376,
+          "command_deg": [
+            67.84018087057662,
+            46.1162320941261,
+            63.1162320941261,
+            67.86923889410814,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            8.50184456944326,
+            8.238333113483687,
+            5.325373599069707
+          ]
+        },
+        {
+          "level": 8,
+          "interference_mm": 9.918818664344682,
+          "stroke_fraction": 1.0999999999994998,
+          "command_deg": [
+            69.0999999999945,
+            45.200000000004,
+            62.200000000004,
+            68.8999999999955,
+            0.0,
+            0.0
+          ],
+          "virtual_pad_overlap_mm": [
+            9.91881866433841,
+            9.710045987560788,
+            6.252725204421134
+          ]
+        }
+      ],
+      "scene_sha256": "9df989ce9cec0d702feff22d9ace9889e2e94154b5b0ac98f3fc7965949d7d82",
+      "settings": null,
+      "interference_coordinate": "original U5 signed distance of the thumb cylinder to ABS"
+    }
+  ],
+  "prescan_checks": {
+    "A/abs_cube/air": {
+      "lowest_failed": true,
+      "highest_succeeded": true,
+      "highest_all_points_qualified": null,
+      "lowest_successes": 0,
+      "highest_successes": 3,
+      "verified_rows_at_each_endpoint": 3
+    },
+    "A/abs_cube/water": {
+      "lowest_failed": true,
+      "highest_succeeded": true,
+      "highest_all_points_qualified": null,
+      "lowest_successes": 0,
+      "highest_successes": 3,
+      "verified_rows_at_each_endpoint": 3
+    }
+  },
+  "prescan_trials": [
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 1,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 6.46098399746664e-05,
+      "hold_slip_mm": 5.272244192839794e-14,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.02190963617398396,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 1,
+      "offset": [
+        0.00055,
+        -0.00042,
+        1.1
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 0.0012424438242293612,
+      "hold_slip_mm": 1.1229869664964596e-14,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.026790365628758583,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 1,
+      "offset": [
+        -0.00055,
+        0.00042,
+        -1.1
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 0.005760745446833221,
+      "hold_slip_mm": 1.1946417320584584e-14,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.12010493895226962,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 2,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 1.4169740949063832,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 137.40165754635845,
+      "hold_slip_mm": 0.4501257777723748,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        1.0,
+        1.0,
+        5.0
+      ],
+      "hold_min_n": 1.4247078854633302,
+      "preload_n": 1.5927615435060358,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 3,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 2.8339481898127663,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.259773528863,
+      "hold_slip_mm": 0.37056815356293177,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        1.0,
+        1.0,
+        4.0
+      ],
+      "hold_min_n": 3.284674487393867,
+      "preload_n": 3.6503364688854725,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 4,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 4.25092228471915,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.6500708376256,
+      "hold_slip_mm": 0.33865927763377696,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        3.0,
+        3.0,
+        4.0
+      ],
+      "hold_min_n": 4.710439244427923,
+      "preload_n": 5.399282996785379,
+      "hold_all_three_points_fraction": 0.9454545454545454
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 5,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 5.667896379625533,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.8919184743888,
+      "hold_slip_mm": 0.37444630578785015,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "hold_min_n": 6.54006671744521,
+      "preload_n": 7.250609315249105,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 6,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 7.0848704745319155,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.99677859411875,
+      "hold_slip_mm": 0.42490947096062104,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        5.0,
+        5.0
+      ],
+      "hold_min_n": 7.727341069649433,
+      "preload_n": 8.490958807886575,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 7,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 8.5018445694383,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.93039205107328,
+      "hold_slip_mm": 0.5131121194385128,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        5.0,
+        4.0
+      ],
+      "hold_min_n": 9.102518268274672,
+      "preload_n": 9.543707239510494,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 8,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.86382661284307,
+      "hold_slip_mm": 0.6093109952130322,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        3.0,
+        3.0
+      ],
+      "hold_min_n": 10.379503821763674,
+      "preload_n": 10.6179090979574,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 8,
+      "offset": [
+        0.00055,
+        -0.00042,
+        1.1
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.11783013500013,
+      "hold_slip_mm": 0.5711710435470675,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        5.0,
+        3.0
+      ],
+      "hold_min_n": 10.102146566983095,
+      "preload_n": 10.923519759818875,
+      "hold_all_three_points_fraction": 0.9030303030303031
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "air",
+      "level": 8,
+      "offset": [
+        -0.00055,
+        0.00042,
+        -1.1
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 138.9620130482539,
+      "hold_slip_mm": 0.5925341011900729,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        3.0,
+        3.0
+      ],
+      "hold_min_n": 10.343125812162324,
+      "preload_n": 10.491427338409999,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 1,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 3.7395768648362804e-05,
+      "hold_slip_mm": 5.2326484501761017e-14,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.0036601707473951904,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 1,
+      "offset": [
+        0.00055,
+        -0.00042,
+        1.1
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 0.0002346026043813232,
+      "hold_slip_mm": 3.415236843329339e-15,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.0061076245269449225,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 1,
+      "offset": [
+        -0.00055,
+        0.00042,
+        -1.1
+      ],
+      "interference_mm": 0.0,
+      "success": false,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 0.0,
+      "hold_slip_mm": 3.0899761915836876e-15,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hold_min_n": 0.0,
+      "preload_n": 0.0,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 2,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 1.4169740949063832,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.87176965666262,
+      "hold_slip_mm": 0.038713557172754036,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        1.0,
+        1.0,
+        4.0
+      ],
+      "hold_min_n": 1.4838490204173909,
+      "preload_n": 1.5835655406908091,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 3,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 2.8339481898127663,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.95573652506351,
+      "hold_slip_mm": 0.13336575548556648,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        3.0,
+        1.0,
+        4.0
+      ],
+      "hold_min_n": 3.1991280775553648,
+      "preload_n": 3.513544772465943,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 4,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 4.25092228471915,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 140.0440301314347,
+      "hold_slip_mm": 0.24780858695141858,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        3.0,
+        1.0,
+        4.0
+      ],
+      "hold_min_n": 4.728733244814153,
+      "preload_n": 5.391355411873888,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 5,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 5.667896379625533,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 140.00346987881082,
+      "hold_slip_mm": 0.3257467233704752,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        2.0,
+        5.0
+      ],
+      "hold_min_n": 6.4280430102554735,
+      "preload_n": 7.061658474249222,
+      "hold_all_three_points_fraction": 0.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 6,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 7.0848704745319155,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.76893171331483,
+      "hold_slip_mm": 0.36940212911822334,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        5.0,
+        4.0
+      ],
+      "hold_min_n": 7.597255389062716,
+      "preload_n": 8.272717620055692,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 7,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 8.5018445694383,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.74688388238994,
+      "hold_slip_mm": 0.42158125526147006,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        3.0,
+        4.0
+      ],
+      "hold_min_n": 8.611000985823088,
+      "preload_n": 9.326979109166393,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 8,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.72016540995844,
+      "hold_slip_mm": 0.5130269826682009,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        4.0,
+        3.0,
+        3.0
+      ],
+      "hold_min_n": 9.863610545279899,
+      "preload_n": 10.463306448877905,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 8,
+      "offset": [
+        0.00055,
+        -0.00042,
+        1.1
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 139.9384614668895,
+      "hold_slip_mm": 0.4829008376280889,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        3.0,
+        3.0
+      ],
+      "hold_min_n": 10.168904942136553,
+      "preload_n": 10.714643621349532,
+      "hold_all_three_points_fraction": 1.0
+    },
+    {
+      "grasp": "A",
+      "block": "abs_cube",
+      "environment": "water",
+      "level": 8,
+      "offset": [
+        -0.00055,
+        0.00042,
+        -1.1
+      ],
+      "interference_mm": 9.918818664344682,
+      "success": true,
+      "points_qualified": false,
+      "mode": "stable",
+      "hold_minimum_rise_mm": 140.03134703976622,
+      "hold_slip_mm": 0.48521582160909565,
+      "hold_layer_compression_mm": null,
+      "hold_point_medians": [
+        5.0,
+        3.0,
+        3.0
+      ],
+      "hold_min_n": 10.19916612992468,
+      "preload_n": 10.839683132518406,
+      "hold_all_three_points_fraction": 1.0
+    }
+  ],
+  "passed": true,
+  "protocol_sha256": "17c37565fb4fd3db24ae98d9bb254c74d100d400b5e73d92b766e2202db490a0"
+}

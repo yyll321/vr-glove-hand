@@ -70,7 +70,8 @@ def interval(estimate, bootstrap):
             "bootstrap_valid_fraction": coverage}
 
 
-def fit_condition(levels, trials, bootstrap_indices, *, repeats=REPEATS):
+def fit_condition(levels, trials, bootstrap_indices, *, repeats=REPEATS, return_all_bootstrap=False):
+    """Return the fit and bootstrap preload draws, or all three draws in d50/preload/holding order."""
     d = np.array([level["interference_mm"] for level in levels])
     midpoint, scale = (d[0] + d[-1]) / 2, (d[-1] - d[0]) / 2
     x = (d - midpoint) / scale
@@ -108,7 +109,7 @@ def fit_condition(levels, trials, bootstrap_indices, *, repeats=REPEATS):
         "d50_mm": interval(d50, boot[:, 0]),
         "f_crit_preload_n": interval(critical, boot[:, 1]),
         "f_crit_hold_min_n": interval(hold_critical, boot[:, 2]),
-    }, boot[:, 1]
+    }, boot if return_all_bootstrap else boot[:, 1]
 
 
 def fisher_greater(success_b, n_b, success_a, n_a):

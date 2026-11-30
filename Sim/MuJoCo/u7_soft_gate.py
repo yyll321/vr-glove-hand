@@ -29,10 +29,12 @@ ALIGN_SHIFT_LIMIT_M = 0.006
 REFERENCE_COMPRESSION_M = 0.00025
 
 
-def align_to_loaded_faces(settings, preshape, level):
-    bundle = rigid_bundle("B", ABS_CUBE.name)
+def align_to_loaded_faces(settings, preshape, level, *, template_bundle=None, block_index=0, fingers=FINGERS,
+                          environment="water", shift_limit_m=ALIGN_SHIFT_LIMIT_M,
+                          compression_m=REFERENCE_COMPRESSION_M, reference_offset=PILOT_OFFSETS[0]):
+    bundle = rigid_bundle("B", ABS_CUBE.name) if template_bundle is None else template_bundle
     world, hand, blocks = bundle
-    original, _ = u4.run_trial(("water", 0, 1, PILOT_OFFSETS[0]), model_bundle=bundle, finger_count=5,
+    original, _ = u4.run_trial((environment, block_index, 1, reference_offset), model_bundle=bundle, finger_count=len(fingers),
                                grip_degrees=level["command_deg"], preshape_degrees=preshape, lift_m=LIFT_M)
     model = world.model
     data = mj.MjData(model)
@@ -42,12 +44,13 @@ def align_to_loaded_faces(settings, preshape, level):
     data.ctrl[:] = snapshot[model.nq+model.nv:model.nq+model.nv+model.nu]
     with u4.fluid_forces(world, hand + blocks):
         mj.mj_forward(model, data)
-    cube = data.body(ABS_CUBE.name)
+    block = world.blocks[block_index]
+    cube = data.body(block.name)
     rotation = cube.xmat.reshape(3, 3)
-    cube_geom = world.block_ids[0]
+    cube_geom = world.block_ids[block_index]
     mounts = {}
     wrench = np.empty(6)
-    for finger in FINGERS:
+    for finger in fingers:
         original_geom = model.geom(f"pad_{finger}").id
         original_center = data.geom_xpos[original_geom]
         offset = original_center - cube.xpos
@@ -62,14 +65,14 @@ def align_to_loaded_faces(settings, preshape, level):
                 face = contact.frame[:3].copy() * (1 if contact.geom[0] == cube_geom else -1)
         axis = int(np.argmax(np.abs(rotation.T @ face)))
         sign = float(np.sign((rotation.T @ face)[axis]))
-        half = ABS_CUBE.side_m / 2
+        half = block.side_m / 2
         clearance = half - settings["ring_m"] - CELL_RADIUS_M - 0.0002
         target = np.clip(rotation.T @ offset, -clearance, clearance)
-        target[axis] = sign * (half + CELL_RADIUS_M - REFERENCE_COMPRESSION_M)
+        target[axis] = sign * (half + CELL_RADIUS_M - compression_m)
         change = rotation @ target - offset
         distance = np.linalg.norm(change)
-        if distance > ALIGN_SHIFT_LIMIT_M:
-            change *= ALIGN_SHIFT_LIMIT_M / distance
+        if distance > shift_limit_m:
+            change *= shift_limit_m / distance
         parent = data.body(PADS[finger][0])
         local_from_world = parent.xmat.reshape(3, 3).T
         quat = np.empty(4)

@@ -94,12 +94,12 @@ def layer_cells(parent, finger, positions, settings):
     return names
 
 
-def build_soft_layer(settings):
+def build_soft_layer(settings, *, template_bundle=None, fingers=FINGERS):
     if not 2 * CELL_RADIUS_M <= settings["ring_m"] <= SUPPORT_RADIUS_M - CELL_RADIUS_M:
         raise ValueError("Layer cells must be spatially separated and fit on the pad")
-    template, hand, cubes = envelope_model(ABS_CUBE.name)
+    template, hand, cubes = envelope_model(ABS_CUBE.name) if template_bundle is None else template_bundle
     root = ET.fromstring(template.xml)
-    root.set("model", "WA100_U7_compliant_layer")
+    root.set("model", "WA100_U7_compliant_layer" if template_bundle is None else root.get("model") + "_compliant")
     palm = root.find("worldbody/body[@name='wrist_carriage']/body[@name='base_link']")
     groups = {}
     for finger in FINGERS:
@@ -114,7 +114,7 @@ def build_soft_layer(settings):
         offsets = cell_offsets(settings["ring_m"], settings["phase_deg"])
         offsets[:, 2] += settings.get("front_delta_m", 0.0)
         positions = pos + offsets @ rotation.T
-        groups[finger] = layer_cells(parent, finger, positions, settings)
+        groups[finger] = layer_cells(parent, finger, positions, settings) if finger in fingers else ()
         backing = pos + rotation @ np.array((0.0, 0.0, settings.get("front_delta_m", 0.0) - 0.002))
         pad.attrib.update(pos=vec(backing), quat=vec(quat), size=vec((SUPPORT_RADIUS_M, CELL_RADIUS_M)),
                           contype="0", conaffinity="0", rgba="0.13 0.23 0.25 1")
@@ -165,13 +165,13 @@ def indentation_bench(settings):
     return rows
 
 
-def layer_contact_frame(world):
-    """Check active soft cells and maximum geometric indentation on the ABS.
+def layer_contact_frame(world, block_index=0):
+    """Check active soft cells and maximum geometric indentation on the test block.
 
     The sphere–box collider contributes one contact per cell and face. The
     separate spatial point count still uses the standard distance filter.
     """
-    cube = world.block_ids[0]
+    cube = world.block_ids[block_index]
     cells = [set() for _ in FINGERS]
     compression = 0.0
     force = np.empty(6)

@@ -40,15 +40,15 @@ def new_failures(row):
     return reasons
 
 
-def measure_trial(grasp, block, environment, repetition, offset, level, preshape, bundle):
+def measure_trial(grasp, block, environment, repetition, offset, level, preshape, bundle, *, soft_layer=None):
     index = int(block == STEEL.name)
-    layer = grasp == "soft"
+    layer = grasp == "soft" if soft_layer is None else soft_layer
     width = 3 if grasp == "A" else 5
     cell_log = {}
 
     def observe(world, sample):
         if sample.phase in ("grip", "lift", "hold"):
-            cell_log[sample.time_s] = layer_contact_frame(world)
+            cell_log[sample.time_s] = layer_contact_frame(world, index)
 
     row, samples = u4.run_trial((environment, index, repetition, offset),
                                grip_degrees=level["command_deg"], preshape_degrees=preshape, model_bundle=bundle,
@@ -79,11 +79,11 @@ def measure_trial(grasp, block, environment, repetition, offset, level, preshape
         independent_medians = np.median([cells for cells, _ in observations], axis=0)
         compression = max(depth for _, depth in observations)
     row["hold_layer_compression_m"] = compression
-    row["points_qualified"] = bool(width == 5 and min(medians) >= 3 and
-                                   (not layer or (min(independent_medians) >= 3 and compression < LAYER_THICKNESS_M)))
+    row["points_qualified"] = bool((width == 5 or layer) and min(medians) >= 3 and
+                                   (not layer or (min(independent_medians[:width]) >= 3 and compression < LAYER_THICKNESS_M)))
     for i, finger in enumerate(FINGERS):
         row[f"hold_{finger}_points_median"] = float(medians[i]) if i < width else None
-        row[f"hold_{finger}_cells_median"] = float(independent_medians[i]) if layer else None
+        row[f"hold_{finger}_cells_median"] = float(independent_medians[i]) if layer and i < width else None
     for name, window in windows.items():
         normals = np.array([s.normals_n for s in window])
         total = normals.sum(axis=1)
@@ -206,6 +206,36 @@ def read_trials(file):
     return rows
 
 
+def collect_trials(jobs, execute, output, label, workers):
+    output.mkdir(parents=True, exist_ok=True)
+    archive = output / "force_and_hold.csv.gz"
+    scratch = archive.with_suffix(".gz.partial")
+    if archive.exists() or scratch.exists() or (output / "trials.csv").exists():
+        raise FileExistsError(f"Trial evidence already exists in {output}. Select another --output to run again.")
+    records = []
+    with gzip.open(scratch, "xt", encoding="utf-8", newline="", compresslevel=3) as stream:
+        writer = csv.writer(stream)
+        writer.writerow((
+            *CONDITION, "level", "repetition", "phase", "time_s", "force_window", "cube_z_m",
+            "relative_x_m", "relative_y_m", "relative_z_m", "quat_w", "quat_x", "quat_y", "quat_z", "on_plane",
+            *(f"{finger}_normal_n" for finger in FINGERS), *(f"{finger}_points" for finger in FINGERS),
+            *(f"{finger}_cells" for finger in FINGERS), "max_layer_compression_m",
+        ))
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            for future in as_completed([executor.submit(execute, task) for task in jobs]):
+                row, trace, windows, cell_log = future.result()
+                windows_by_time = {s.time_s: name for name, samples in windows.items() for s in samples}
+                writer.writerows(trace_row(row, s, windows_by_time.get(s.time_s, ""), cell_log.get(s.time_s)) for s in trace)
+                records.append(row)
+                if len(records) % 80 == 0:
+                    stream.flush()
+                    print(f"{label}: {len(records)}/{len(jobs)} trials", flush=True)
+    records.sort(key=lambda r: tuple(r[k] for k in (*CONDITION, "level", "repetition")))
+    write_csv(output / "trials.csv", records)
+    scratch.replace(archive)
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("rigid", "soft"), default="rigid")
@@ -232,32 +262,7 @@ def main():
     offsets = np.random.default_rng(u4.SEED).uniform(-bounds, bounds, size=(REPEATS, 3))
     jobs = [(grasp, block, env, repeat, tuple(offset), plans[grasp, block][1][level], plans[grasp, block][0])
             for level in range(8) for repeat, offset in enumerate(offsets, 1) for grasp, block, env in cases]
-    output.mkdir(parents=True, exist_ok=True)
-    archive = output / "force_and_hold.csv.gz"
-    scratch = archive.with_suffix(".gz.partial")
-    if archive.exists() or scratch.exists() or (output / "trials.csv").exists():
-        raise FileExistsError(f"U7 evidence already exists in {output}. Select another --output to run again.")
-    records = []
-    with gzip.open(scratch, "xt", encoding="utf-8", newline="", compresslevel=3) as stream:
-        writer = csv.writer(stream)
-        writer.writerow((
-            *CONDITION, "level", "repetition", "phase", "time_s", "force_window", "cube_z_m",
-            "relative_x_m", "relative_y_m", "relative_z_m", "quat_w", "quat_x", "quat_y", "quat_z", "on_plane",
-            *(f"{finger}_normal_n" for finger in FINGERS), *(f"{finger}_points" for finger in FINGERS),
-            *(f"{finger}_cells" for finger in FINGERS), "max_layer_compression_m",
-        ))
-        with ProcessPoolExecutor(max_workers=args.workers) as executor:
-            for future in as_completed([executor.submit(job, task) for task in jobs]):
-                row, trace, windows, cell_log = future.result()
-                windows_by_time = {s.time_s: name for name, samples in windows.items() for s in samples}
-                writer.writerows(trace_row(row, s, windows_by_time.get(s.time_s, ""), cell_log.get(s.time_s)) for s in trace)
-                records.append(row)
-                if len(records) % 80 == 0:
-                    stream.flush()
-                    print(f"{args.suite}: {len(records)}/{len(jobs)} trials", flush=True)
-    records.sort(key=lambda r: tuple(r[k] for k in (*CONDITION, "level", "repetition")))
-    write_csv(output / "trials.csv", records)
-    scratch.replace(archive)
+    records = collect_trials(jobs, job, output, args.suite, args.workers)
     groups, _ = analyze(records, cases)
     metadata = {
         "status": "complete", "suite": args.suite, "mujoco_version": mj.__version__, "trials": len(records),
