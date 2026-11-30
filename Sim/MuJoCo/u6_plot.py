@@ -33,7 +33,8 @@ def weight_figure(path, report):
         upper = [row["ci95"][1] if row["ci95"] else row["estimate"] for row in values if row["estimate"] is not None]
         ymax, ticks = y_axis(max(upper, default=1.0) * 1.17)
         xmax = max(xs.values()) * 1.20
-        ticks_x = [(x, f"{x:.3f}") for x in (0.0, *sorted(xs.values())) if x == 0.0 or x / xmax > 0.08]
+        step = 0.1 if block == "abs_cube" else 1.0
+        ticks_x = [(i * step, f"{i * step:g}") for i in range(int(xmax / step) + 1)]
         xy = axes(draw, (left, 237, right, 505), xmax, ymax, ticks_x, [(y, f"{y:g}") for y in ticks], "Critical preload (N)")
         draw.text(((left + right) / 2, 543), "Apparent weight (N)", fill=MUTED, anchor="mt", font=font(19))
         for grasp in GRASP_COLORS:

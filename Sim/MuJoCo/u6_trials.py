@@ -156,7 +156,11 @@ def main():
                     print(f"{len(trials)}/{len(jobs)} trials recorded", flush=True)
 
     trials.sort(key=lambda row: (row["grasp"], row["block"], row["environment"], row["level"], row["repetition"]))
-    trial_file_rows = [row | {"failure_reasons": "|".join(row["failure_reasons"])} for row in trials]
+    trial_file_rows = []
+    for row in trials:
+        export = row | {"failure_reasons": "|".join(row["failure_reasons"])}
+        export["start_x_mm"], export["start_y_mm"] = map(float, export.pop("start_xy_mm"))
+        trial_file_rows.append(export)
     write_csv(args.output / "trials.csv", trial_file_rows)
     partial.replace(trace)
 
