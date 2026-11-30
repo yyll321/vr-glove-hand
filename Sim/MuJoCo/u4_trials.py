@@ -109,20 +109,20 @@ def fluid_forces(world, pieces, *, buoyancy_at_com=False):
         mj.set_mjcb_control(previous)
 
 
-def capture(world, block, phase):
+def capture(world, block, phase, finger_count=3):
     state = world.state()
     cube = state["blocks"][block]
     wrist_x, wrist_z = state["wrist_m"]
     position = tuple(cube["pos_m"])
     relative = tuple(a - b for a, b in zip(position, (wrist_x, 0, wrist_z), strict=True))
     return Sample(phase, world.steps * TIMESTEP, position, tuple(cube["quat_wxyz"]), relative,
-                  state["on_plane"][block], tuple(state["tip_n"][:3]), tuple(state["point_count"][:3]),
-                  tuple(state["point_z_mm"][:3]))
+                  state["on_plane"][block], tuple(state["tip_n"][:finger_count]), tuple(state["point_count"][:finger_count]),
+                  tuple(state["point_z_mm"][:finger_count]))
 
 
-def run_trial(task, *, grip_degrees=None):
+def run_trial(task, *, grip_degrees=None, preshape_degrees=None, model_bundle=None, finger_count=3):
     environment, block, repetition, offset = task
-    template, hand, cubes = experiment_model()
+    template, hand, cubes = experiment_model() if model_bundle is None else model_bundle
     world = new_world(template)
     data = world.data
     joint = world.model.joint(BLOCKS[block].name + "_free")
@@ -134,6 +134,8 @@ def run_trial(task, *, grip_degrees=None):
     data.qpos[address + 3:address + 7] = orientation
 
     pre, grip = GRIPS[block]
+    if preshape_degrees is not None:
+        pre = preshape_degrees
     if grip_degrees is not None:
         grip = grip_degrees
     x, pick = world.pick_wrist[block]
@@ -144,14 +146,14 @@ def run_trial(task, *, grip_degrees=None):
         for tick in range(1, 1001):
             world.tick(None)
             if tick % SAMPLE_EVERY == 0:
-                samples.append(capture(world, block, "settle"))
+                samples.append(capture(world, block, "settle", finger_count))
         for phase, duration, closed, height in PHASES:
             z = height if phase in ("preshape", "retreat") else pick + height
             target = world.clip_command(np.r_[np.deg2rad(grip if closed else pre), x, z])
             for tick in range(1, duration[block] + 1):
                 world.tick(target)
                 if tick % SAMPLE_EVERY == 0:
-                    samples.append(capture(world, block, phase))
+                    samples.append(capture(world, block, phase, finger_count))
                 if phase == "hold" and tick == HOLD_STEPS // 2:
                     snapshot = np.concatenate((data.qpos, data.qvel, data.ctrl, data.qacc_warmstart)).tolist()
 
@@ -178,7 +180,8 @@ def summarize(samples):
     relative = np.array([sample.relative_to_wrist for sample in samples])
     on_plane = np.array([sample.on_plane for sample in samples])
     normals = np.array([sample.normals_n for sample in samples])
-    three = np.all(normals >= CONTACT_N, axis=1)
+    bearing = normals >= CONTACT_N
+    three = bearing[:, 0] & (np.count_nonzero(bearing[:, 1:], axis=1) >= 2)
     closing = np.flatnonzero(phases == "grip")
     before_lift = closing[-1]
     moving = (phases == "lift") | (phases == "hold")
