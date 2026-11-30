@@ -36,6 +36,12 @@ HOLD_STEPS = 3300
 FINGERS = ("thumb", "index", "middle")
 MODES = ("rotated_out", "slipped", "drifted", "stable")
 ENVIRONMENTS = ("air", "water")
+TRACE_COLUMNS = (
+    "environment", "block", "repetition", "phase", "time_s", "x_m", "y_m", "z_m",
+    "quat_w", "quat_x", "quat_y", "quat_z", "relative_x_m", "relative_y_m", "relative_z_m", "on_plane",
+    *(f"{finger}_normal_n" for finger in FINGERS), *(f"{finger}_points" for finger in FINGERS),
+    *(f"{finger}_height_from_com_mm" for finger in FINGERS),
+)
 PHASES = (
     ("preshape", (4000, 5000), False, PARK_Z_M),
     ("approach", (4000, 4000), False, 0.0),
@@ -114,7 +120,7 @@ def capture(world, block, phase):
                   tuple(state["point_z_mm"][:3]))
 
 
-def run_trial(task):
+def run_trial(task, *, grip_degrees=None):
     environment, block, repetition, offset = task
     template, hand, cubes = experiment_model()
     world = new_world(template)
@@ -128,6 +134,8 @@ def run_trial(task):
     data.qpos[address + 3:address + 7] = orientation
 
     pre, grip = GRIPS[block]
+    if grip_degrees is not None:
+        grip = grip_degrees
     x, pick = world.pick_wrist[block]
     samples = []
     pieces = hand + cubes if environment == "water" else ()
@@ -385,8 +393,8 @@ def matched_state_checks(template, hand, cubes, trials):
     return checks
 
 
-def write_trace(writer, trial, samples):
-    prefix = trial_key(trial)
+def write_trace(writer, trial, samples, *, prefix=()):
+    prefix = (*prefix, *trial_key(trial))
     for sample in samples:
         writer.writerow((*prefix, *(f"{v:.9g}" if isinstance(v, float) else v for v in sample.csv_row())))
 
@@ -431,10 +439,7 @@ def main():
     trials, holds = [], {}
     with gzip.open(temporary, "wt", newline="", encoding="utf-8", compresslevel=4) as file:
         writer = csv.writer(file)
-        writer.writerow(("environment", "block", "repetition", "phase", "time_s", "x_m", "y_m", "z_m",
-                         "quat_w", "quat_x", "quat_y", "quat_z", "relative_x_m", "relative_y_m", "relative_z_m",
-                         "on_plane", *(f"{finger}_normal_n" for finger in FINGERS),
-                         *(f"{finger}_points" for finger in FINGERS), *(f"{finger}_height_from_com_mm" for finger in FINGERS)))
+        writer.writerow(TRACE_COLUMNS)
         with ProcessPoolExecutor(max_workers=args.workers) as executor:
             for future in as_completed([executor.submit(run_trial, trial) for trial in tasks]):
                 trial, samples = future.result()
