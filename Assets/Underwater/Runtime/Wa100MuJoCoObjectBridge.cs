@@ -16,6 +16,8 @@ namespace UnderwaterBaseline
         const string Protocol = "wa100-objects-v1";
         const double SendPeriod = 1.0 / 50;
         const int MaxPacketBytes = 8192;
+        // 安装法兰偏置 in unscaled base_link coordinates, matching the palm visual mount.
+        static readonly Vector3 PalmFlangeOffset = new Vector3(-0.0048f, 0.0626f, 0f);
         static readonly string[] ActiveNames =
         {
             "Thumb_J1_Yaw", "Thumb_J2", "Index_Finger_J1",
@@ -52,6 +54,7 @@ namespace UnderwaterBaseline
             public int sequence;
             public float[] qpos = new float[ActiveNames.Length];
             public WirePose wrist = new WirePose(), palm = new WirePose();
+            public Vector3 palm_flange_position_m, thumb_mount_offset_m;
             public float floor_y_m, hand_scale;
             public ObjectRegistration[] objects;
         }
@@ -170,7 +173,11 @@ namespace UnderwaterBaseline
                 session = Guid.NewGuid().ToString("N"),
                 objects = new ObjectRegistration[boundTargets.Length],
                 floor_y_m = float.PositiveInfinity,
-                hand_scale = (Mathf.Abs(palmScale.x) + Mathf.Abs(palmScale.y) + Mathf.Abs(palmScale.z)) / 3
+                hand_scale = (Mathf.Abs(palmScale.x) + Mathf.Abs(palmScale.y) + Mathf.Abs(palmScale.z)) / 3,
+                // The thumb mount has a different scene offset from the four fingers.
+                // Express its pivot relative to the flange in scaled palm-local metres.
+                thumb_mount_offset_m = Quaternion.Inverse(palm.rotation) *
+                    (joints[0].transform.position - palm.TransformPoint(PalmFlangeOffset))
             };
             var ids = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < boundTargets.Length; i++)
@@ -223,6 +230,7 @@ namespace UnderwaterBaseline
             }
             outgoing.wrist.Read(boundTask.arm.Wrist);
             outgoing.palm.Read(palm);
+            outgoing.palm_flange_position_m = palm.TransformPoint(PalmFlangeOffset);
             for (int i = 0; i < boundTargets.Length; i++)
                 outgoing.objects[i].pose.Read(boundTargets[i].transform);
             outgoing.sequence++;

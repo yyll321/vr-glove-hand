@@ -49,6 +49,8 @@ class HandSample:
     floor_height: float
     objects: tuple
     hand_scale: float = 1.0
+    flange_position: np.ndarray | None = None
+    thumb_mount: np.ndarray | None = None
 
 
 def components(value, keys):
@@ -98,6 +100,10 @@ def decode(packet):
     scale = float(frame.get("hand_scale", 1.0))
     if not np.isfinite(floor) or not 0.1 <= scale <= 5 or not 1 <= len(frame["objects"]) <= 8:
         raise ValueError("Object registration")
+    flange_position = frame.get("palm_flange_position_m")
+    thumb_mount = frame.get("thumb_mount_offset_m")
+    if (flange_position is None) != (thumb_mount is None):
+        raise ValueError("Incomplete hand mount registration")
     objects = []
     ids = set()
     for item in frame["objects"]:
@@ -112,7 +118,9 @@ def decode(packet):
         objects.append(ObjectRegistration(name, pose_from_unity(item["pose"]), size,
                                           position_from_unity(item["center_m"]), mass))
     return HandSample(session, seq, angles, pose_from_unity(frame["wrist"]), pose_from_unity(frame["palm"]),
-                      floor, tuple(objects), scale)
+                      floor, tuple(objects), scale,
+                      position_from_unity(flange_position) if flange_position is not None else None,
+                      position_from_unity(thumb_mount) if thumb_mount is not None else None)
 
 
 class ObjectWorld:
@@ -136,6 +144,9 @@ class ObjectWorld:
                     element.set(key, vec(factor * np.fromstring(element.get(key), sep=" ")))
         for mesh in root.findall("asset/mesh"):
             mesh.set("scale", vec(scale * np.fromstring(mesh.get("scale", "1 1 1"), sep=" ")))
+        if sample.thumb_mount is not None:
+            # Unity supplies this observed attachment in scene metres, including scale.
+            palm.find("body[@name='Thumb_L1']").set("pos", vec(sample.thumb_mount))
         ET.SubElement(palm, "freejoint", name="tracked_palm")
         for tag in ("keyframe", "actuator"):
             element = root.find(tag)
@@ -185,7 +196,9 @@ class ObjectWorld:
 
     def hand_reference(self, sample):
         qpos = self.model.qpos0.copy()
-        qpos[:3] = sample.palm.position - self.origin
+        # Use the installation flange origin when the Unity frame provides it.
+        palm_position = sample.palm.position if sample.flange_position is None else sample.flange_position
+        qpos[:3] = palm_position - self.origin
         qpos[3:7] = sample.palm.quaternion
         qpos[self.active] = np.clip(sample.angles, 0, 1.57)
         follower, driver = self.couplings

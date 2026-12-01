@@ -13,7 +13,8 @@ $env:PYTHONPATH = (Resolve-Path -LiteralPath 'Logs/MuJoCo/u1-runtime').Path
 
 ## 数据
 
-- Unity 按 50 Hz 读取六个实际 `ArticulationBody.jointPosition` 坐标。顺序为拇指对掌、拇指屈伸、食指、中指、无名指、小指。对掌取负，角度单位为弧度。报文同时包含实际腕位姿和掌座位姿，以保留场景的安装偏移。
+- Unity 按 50 Hz 读取六个实际 `ArticulationBody.jointPosition` 坐标。顺序为拇指对掌、拇指屈伸、食指、中指、无名指、小指。对掌取负，角度单位为弧度。报文同时保留实际腕位姿和 `base_link` 位姿。`palm_flange_position_m` 将掌壳已有的局部安装法兰偏置（横向 −4.8 mm、沿手轴 +62.6 mm）转到 Unity 世界坐标，作为 MuJoCo 掌座原点。
+- `thumb_mount_offset_m` 记录拇指根相对法兰的位置，使用已换算为场景米的掌座局部坐标。服务在建立会话时使用它放置拇指。已有的旧报文缺省这两项时沿用原坐标。
 - 报文位姿为 Unity 世界坐标，位置用米，四元数按 `x/y/z/w` 命名。服务把它转换为 MuJoCo 坐标。按场景掌座的平均缩放调整碰撞代理，五个耦合轴沿用模型的 1:1 关系。场景手套驱动始终留在 Unity。
 - MuJoCo 以 1 ms 步进返回每个物体的位姿和五路法向力。按物体判断持有状态时，拇指和至少一根其他手指的法向力分别需达到 0.1 N。物体保持原场景父节点，Unity 刚体为 kinematic，局部碰撞关闭。
 - 停止收到有效回包 200 ms 后，Unity 保持最后物体位姿，报告一次断流。日志分别记录 `mujoco_sim_time_s`、`unity_rx_utc_us` 和同机的 `sender_to_unity_rx_ms`。
