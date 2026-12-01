@@ -16,7 +16,8 @@ namespace UnderwaterBaseline
         [Header("Release from glove opening intent")]
         public float releaseOpeningDelta=.12f,releaseDwellSeconds=.06f;
         public float nearDistance=.065f;
-        public UnderwaterGraspTarget Held {get;private set;}
+        UnderwaterGraspTarget attached, simulatedHold;
+        public UnderwaterGraspTarget Held => attached ? attached : simulatedHold;
         public UnderwaterGraspTarget Candidate {get;private set;}
         public string Status {get;private set;}="Open hand; approach a target";
         public float Closure {get;private set;}
@@ -44,7 +45,12 @@ namespace UnderwaterBaseline
         }
         void LateUpdate()
         {
-            if(!arm || !arm.Motor || arm.Motor.InSeabed!=arm.SeabedArea){if(Held)Release("region changed");return;}
+            if(!arm || !arm.Motor || arm.Motor.InSeabed!=arm.SeabedArea)
+            {
+                if(attached)Release("region changed");
+                simulatedHold=null;
+                return;
+            }
             GloveFresh=glove && (glove.MatchHandDriverAngles?glove.HasFreshFrame:glove.Network && DateTime.TryParse(glove.Network.LastPacketUtc,out var packet) && (DateTime.UtcNow-packet.ToUniversalTime()).TotalSeconds<1);
             var key=Keyboard.current;
             if(GloveFresh)desktopAssist=false;
@@ -86,8 +92,9 @@ namespace UnderwaterBaseline
         public void Process(float closure,float dt,bool fresh,bool desktopAssist=false,float releaseCommand=-1)
         {
             Closure=closure;
-            if(Held && !fresh){Release("glove data stale");return;}
-            if(Held && fresh)
+            if (attached && attached.Mode != UnderwaterGraspTarget.DriveMode.Attach) Release("object drive changed");
+            if(attached && !fresh){Release("glove data stale");return;}
+            if(attached && fresh)
             {
                 float command=releaseCommand>=0?releaseCommand:closure;
                 peakHeldCommand=Mathf.Max(peakHeldCommand,command);
@@ -95,14 +102,16 @@ namespace UnderwaterBaseline
                 openingSeconds=opening?openingSeconds+Mathf.Max(0,dt):0;
                 if(openingSeconds>=releaseDwellSeconds){Release("hand opened");armed=false;return;}
             }
-            if(fresh && closure<=openThreshold){armed=true;stable=0;if(Held)Release("hand opened");}
-            if(Held)
+            if(fresh && closure<=openThreshold){armed=true;stable=0;if(attached)Release("hand opened");}
+            if(attached)
             {
-                if(Held.transform.position.y-Held.InitialPosition.y>=Held.liftedHeight)LiftVerified=true;
+                if(attached.transform.position.y-attached.InitialPosition.y>=attached.liftedHeight)LiftVerified=true;
                 Status=LiftVerified?"HOLD / lifted: open glove to drop naturally":"HOLD: lift at least 0.12 m; open glove to release";return;
             }
+            if (ReadSimulatedHold()) return;
             Candidate=null;float nearest=.4f;
-            foreach(var target in targets)if(target && !target.Held && !target.Delivered && Time.unscaledTime-target.ReleasedAt>.4f)
+            foreach(var target in targets)if(target && target.Mode == UnderwaterGraspTarget.DriveMode.Attach &&
+                !target.Held && !target.Delivered && Time.unscaledTime-target.ReleasedAt>.4f)
             {
                 float d=Vector3.Distance(PalmPoint,target.Shape.ClosestPoint(PalmPoint));
                 if(d<nearest){nearest=d;Candidate=target;}
@@ -124,6 +133,19 @@ namespace UnderwaterBaseline
             stable=close?stable+dt:0;
             Status=!armed?"OPEN hand before grasp":"APPROACH "+Candidate.targetId+" | thumb/finger "+ThumbGap.ToString("F2")+"/"+FingerGap.ToString("F2")+" m | "+(opposing?"opposed lower-side contacts ready":"insert below / align opposing digits");
             if(stable>=stableSeconds)TryAttach(Candidate);
+        }
+        bool ReadSimulatedHold()
+        {
+            var previous = simulatedHold;
+            simulatedHold = targets.FirstOrDefault(t => t && t.Mode == UnderwaterGraspTarget.DriveMode.MuJoCo && t.Held);
+            if (simulatedHold != previous) LiftVerified = false;
+            if (!simulatedHold) return false;
+            Candidate = null;
+            stable = 0;
+            if (simulatedHold.transform.position.y - simulatedHold.InitialPosition.y >= simulatedHold.liftedHeight)
+                LiftVerified = true;
+            Status = LiftVerified ? "MuJoCo contact / lifted" : "MuJoCo contact: " + simulatedHold.targetId;
+            return true;
         }
         bool EnvelopeContacts(UnderwaterGraspTarget target)
         {
@@ -147,15 +169,15 @@ namespace UnderwaterBaseline
         }
         void TryAttach(UnderwaterGraspTarget target)
         {
-            Held=target;LiftVerified=false;armed=false;target.Attach(arm.Wrist);
+            attached=target;simulatedHold=null;LiftVerified=false;armed=false;target.Attach(arm.Wrist);
             peakHeldCommand=Closure;openingSeconds=0;
             target.IgnoreRobotContacts(arm.GetComponentsInChildren<Collider>());
             if(arm.WholeArmContact)arm.WholeArmContact.Rebuild();arm.Contact.Pulse();Log("attach",target,false);
         }
         public void Release(string reason)
         {
-            if(!Held)return;var target=Held;bool success=reason=="hand opened" && LiftVerified && deliveryZone && Vector3.Distance(target.transform.position,deliveryZone.position)<.4f;
-            target.Release();Held=null;if(success)target.MarkDelivered();
+            if(!attached)return;var target=attached;bool success=reason=="hand opened" && LiftVerified && deliveryZone && Vector3.Distance(target.transform.position,deliveryZone.position)<.4f;
+            target.Release();attached=null;if(success)target.MarkDelivered();
             stable=openingSeconds=0;stableCandidate=null;
             if(arm.WholeArmContact)arm.WholeArmContact.Rebuild();Log("release: "+reason,target,success);
             Status=success?"DELIVERED: "+target.targetId:"RELEASED: "+reason;
@@ -166,6 +188,6 @@ namespace UnderwaterBaseline
             string dir=Application.isEditor?"Logs/GraspTask":Path.Combine(Application.persistentDataPath,"GraspTask");Directory.CreateDirectory(dir);
             File.AppendAllText(Path.Combine(dir,"events.jsonl"),JsonUtility.ToJson(new Entry{time=DateTime.UtcNow.ToString("O"),action=action,target=target.targetId,delivered=delivered,position=target.transform.position,closure=Closure})+"\n");
         }
-        void OnDisable(){if(Held)Release("task disabled");}
+        void OnDisable(){if(attached)Release("task disabled");simulatedHold=null;}
     }
 }

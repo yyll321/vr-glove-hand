@@ -1,0 +1,31 @@
+# WA100 物体运行时桥
+
+从工程根目录启动本机 MuJoCo 物体服务。
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path -LiteralPath 'Logs/MuJoCo/u1-runtime').Path
+& 'D:/软件/Miniconda3/python.exe' -B Sim/MuJoCo/object_bridge.py
+```
+
+打开 `UnderwaterRadarSurveyEditable`，选中一个海星或鱿鱼，在 `UnderwaterGraspTarget` 的 **Drive Mode** 切换为 **MuJoCo**，再进入 Play。两区均已接入。所有目标的默认值为 **Attach**。保留 Attach 的目标继续使用原有抓取条件、挂载和释放流程。
+
+服务绑定本机 UDP `127.0.0.1:5560`。Unity 使用同一个客户端 socket 发送状态并接收回包。目标由当前活动区域决定，只有选为 MuJoCo 的物体进入这次会话。手套继续使用原端口与既有映射。
+
+## 数据
+
+- Unity 按 50 Hz 读取六个实际 `ArticulationBody.jointPosition` 坐标。顺序为拇指对掌、拇指屈伸、食指、中指、无名指、小指。对掌取负，角度单位为弧度。报文同时包含实际腕位姿和掌座位姿，以保留场景的安装偏移。
+- 报文位姿为 Unity 世界坐标，位置用米，四元数按 `x/y/z/w` 命名。服务把它转换为 MuJoCo 坐标。按场景掌座的平均缩放调整碰撞代理，五个耦合轴沿用模型的 1:1 关系。场景手套驱动始终留在 Unity。
+- MuJoCo 以 1 ms 步进返回每个物体的位姿和五路法向力。按物体判断持有状态时，拇指和至少一根其他手指的法向力分别需达到 0.1 N。物体保持原场景父节点，Unity 刚体为 kinematic，局部碰撞关闭。
+- 停止收到有效回包 200 ms 后，Unity 保持最后物体位姿，报告一次断流。日志分别记录 `mujoco_sim_time_s`、`unity_rx_utc_us` 和同机的 `sender_to_unity_rx_ms`。
+
+本轮使用现有目标的 BoxCollider 尺寸与刚体质量建自由体，支撑平面取初始目标底部高度，接触沿用 U3 指垫。海星和鱿鱼在这里是刚性碰撞代理。持有标记反映指尖接触，提升高度和滑动由物体动力学决定。
+
+## 本机验收
+
+主场景 Play 使用隔离的 HandDriver 回放输入。池区与海底各通过 18 项检查，出方向实测 50.08 Hz 与 50.94 Hz。回包驱动目标分别下落 0.2581 m、0.2365 m，并转动 28.461°、25.953°。杀掉独立 MuJoCo 进程后，两个区域的物体都在半空无可测位移或转角，Unity 只报告一次断流，回放手套仍能改变关节实测角。
+
+新服务另用 U3b 的六轴实回读和掌座轨迹重放了 35 mm ABS。确认对指接触带起方块，最高 31.05 mm，连续 0.78 s 高于初始位置 5 mm 且有对指接触，随后滑落。该轨迹无法维持 120 mm 抬升，实际手套对场景动物的抓取尚未验证。
+
+默认 Attach 的遥操作回归通过 74 项。额外的 UnderwaterRigChecks 在原版和新版均通过 33 项，两区各有一项相同的腕位置收敛失败。
+
+本地报告在 `Logs/MuJoCo/ObjectBridge`。原 Attach 回归位于 `Logs/TeleopAcceptance/mujoco-object-attach/results.json`。

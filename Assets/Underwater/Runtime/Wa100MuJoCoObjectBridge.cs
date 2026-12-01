@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using UnityEngine;
+
+namespace UnderwaterBaseline
+{
+    [DefaultExecutionOrder(240)]
+    [DisallowMultipleComponent]
+    public sealed class Wa100MuJoCoObjectBridge : MonoBehaviour
+    {
+        public const int Port = 5560;
+        public const double TimeoutSeconds = 0.2;
+        const string Protocol = "wa100-objects-v1";
+        const double SendPeriod = 1.0 / 50;
+        const int MaxPacketBytes = 8192;
+        static readonly string[] ActiveNames =
+        {
+            "Thumb_J1_Yaw", "Thumb_J2", "Index_Finger_J1",
+            "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1"
+        };
+
+        [SerializeField] UnderwaterGraspTask[] tasks;
+
+        [Serializable] sealed class WirePose
+        {
+            public Vector3 position;
+            public Quaternion quaternion;
+
+            public void Read(Transform source)
+            {
+                position = source.position;
+                quaternion = source.rotation;
+            }
+
+            public bool Valid => Finite(position) && Mathf.Abs(Quaternion.Dot(quaternion, quaternion) - 1f) < 0.01f;
+        }
+
+        [Serializable] sealed class ObjectRegistration
+        {
+            public string id;
+            public WirePose pose = new WirePose();
+            public Vector3 size_m, center_m;
+            public float mass_kg;
+        }
+
+        [Serializable] sealed class HandFrame
+        {
+            public string protocol = Protocol, session;
+            public int sequence;
+            public float[] qpos = new float[ActiveNames.Length];
+            public WirePose wrist = new WirePose(), palm = new WirePose();
+            public float floor_y_m, hand_scale;
+            public ObjectRegistration[] objects;
+        }
+
+        [Serializable] sealed class ObjectState
+        {
+            public string id;
+            public WirePose pose;
+            // Thumb, index, middle, ring, little. Per object, newtons.
+            public float[] contact_n;
+        }
+
+        [Serializable] sealed class ObjectFrame
+        {
+            public string protocol, session;
+            public double sim_time;
+            public long sent_utc_us;
+            public ObjectState[] objects;
+        }
+
+        readonly List<UnderwaterGraspTarget> selection = new List<UnderwaterGraspTarget>();
+        readonly ArticulationBody[] joints = new ArticulationBody[ActiveNames.Length];
+        UnderwaterGraspTask boundTask;
+        UnderwaterGraspTarget[] boundTargets;
+        Transform palm;
+        HandFrame outgoing;
+        UdpClient socket;
+        IPEndPoint from;
+        double nextSend, lastReceived, nextTimingLog, lastSimTime;
+        bool timedOut;
+
+        void LateUpdate()
+        {
+            var task = ActiveTask();
+            selection.Clear();
+            if (task && task.targets != null)
+                foreach (var target in task.targets)
+                    if (target && target.isActiveAndEnabled && target.Mode == UnderwaterGraspTarget.DriveMode.MuJoCo)
+                        selection.Add(target);
+
+            if (!SameSelection(task)) Bind(task);
+            if (socket == null) return;
+
+            ReceiveObjectPoses();
+            if (!timedOut && Time.realtimeSinceStartupAsDouble - lastReceived >= TimeoutSeconds)
+            {
+                timedOut = true;
+                Debug.LogWarning("[WA100 MuJoCo objects] No object frame for 200 ms. Holding last object pose.", this);
+            }
+        }
+
+        // Read actual joint coordinates on physics ticks. Pace the stream
+        // independently because the scene can select a different physics rate.
+        void FixedUpdate()
+        {
+            if (socket == null || !boundTask || !boundTask.arm || !boundTask.arm.Motor ||
+                boundTask.arm.Motor.InSeabed != boundTask.arm.SeabedArea) return;
+            double tick = Time.fixedUnscaledTimeAsDouble;
+            if (tick < nextSend) return;
+            SendHandPose();
+            nextSend = Math.Max(nextSend + SendPeriod, tick);
+        }
+
+        UnderwaterGraspTask ActiveTask()
+        {
+            if (tasks == null) return null;
+            foreach (var task in tasks)
+                if (task && task.isActiveAndEnabled && task.arm && task.arm.Motor &&
+                    task.arm.Motor.InSeabed == task.arm.SeabedArea)
+                    return task;
+            return null;
+        }
+
+        bool SameSelection(UnderwaterGraspTask task)
+        {
+            if (boundTask != task || boundTargets == null || boundTargets.Length != selection.Count) return false;
+            for (int i = 0; i < selection.Count; i++)
+                if (boundTargets[i] != selection[i]) return false;
+            return true;
+        }
+
+        void Bind(UnderwaterGraspTask task)
+        {
+            CloseSocket();
+            boundTask = task;
+            boundTargets = selection.ToArray();
+            if (boundTargets.Length == 0) return;
+
+            if (!task.glove || !task.arm.Wrist || task.glove.JointMappings == null)
+            {
+                Debug.LogError("[WA100 MuJoCo objects] Missing scene wrist or WA100 bindings.", this);
+                return;
+            }
+            for (int i = 0; i < ActiveNames.Length; i++)
+            {
+                var binding = Array.Find(task.glove.JointMappings, m => m != null && m.JointName == ActiveNames[i]);
+                if (binding == null || !binding.Joint || binding.Joint.dofCount != 1)
+                {
+                    Debug.LogError("[WA100 MuJoCo objects] Missing hinge " + ActiveNames[i], this);
+                    return;
+                }
+                joints[i] = binding.Joint;
+            }
+            palm = null;
+            foreach (var body in task.glove.GetComponentsInChildren<ArticulationBody>(true))
+                if (body.name == "base_link") { palm = body.transform; break; }
+            if (!palm)
+            {
+                Debug.LogError("[WA100 MuJoCo objects] Missing WA100 base_link.", this);
+                return;
+            }
+
+            var palmScale = palm.lossyScale;
+            outgoing = new HandFrame
+            {
+                session = Guid.NewGuid().ToString("N"),
+                objects = new ObjectRegistration[boundTargets.Length],
+                floor_y_m = float.PositiveInfinity,
+                hand_scale = (Mathf.Abs(palmScale.x) + Mathf.Abs(palmScale.y) + Mathf.Abs(palmScale.z)) / 3
+            };
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < boundTargets.Length; i++)
+            {
+                var target = boundTargets[i];
+                if (string.IsNullOrWhiteSpace(target.targetId) || !ids.Add(target.targetId))
+                {
+                    Debug.LogError("[WA100 MuJoCo objects] Each participating target needs a unique targetId.", this);
+                    return;
+                }
+                var scale = target.Shape.transform.lossyScale;
+                var size = Vector3.Scale(target.Shape.size,
+                    new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+                var center = Vector3.Scale(target.Shape.center, scale);
+                outgoing.objects[i] = new ObjectRegistration
+                {
+                    id = target.targetId, size_m = size, center_m = center, mass_kg = target.Body.mass
+                };
+                outgoing.floor_y_m = Mathf.Min(outgoing.floor_y_m, target.InitialPosition.y + center.y - size.y * 0.5f);
+            }
+
+            try
+            {
+                socket = new UdpClient(AddressFamily.InterNetwork);
+                socket.Connect(IPAddress.Loopback, Port);
+                socket.Client.Blocking = false;
+            }
+            catch (SocketException e)
+            {
+                CloseSocket();
+                Debug.LogError("[WA100 MuJoCo objects] Cannot open UDP: " + e.Message, this);
+                return;
+            }
+            nextSend = Time.fixedUnscaledTimeAsDouble;
+            nextTimingLog = 0;
+            lastReceived = Time.realtimeSinceStartupAsDouble;
+            lastSimTime = double.NegativeInfinity;
+            timedOut = false;
+        }
+
+        void SendHandPose()
+        {
+            for (int i = 0; i < joints.Length; i++)
+            {
+                float angle = joints[i].jointPosition[0];
+                if (!float.IsFinite(angle)) return;
+                // Reduced-space revolute coordinates are already in radians.
+                // Thumb_J3 is a coupled axis and is not transmitted.
+                outgoing.qpos[i] = i == 0 ? -angle : angle;
+            }
+            outgoing.wrist.Read(boundTask.arm.Wrist);
+            outgoing.palm.Read(palm);
+            for (int i = 0; i < boundTargets.Length; i++)
+                outgoing.objects[i].pose.Read(boundTargets[i].transform);
+            outgoing.sequence++;
+            var bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(outgoing));
+            try { socket.Send(bytes, bytes.Length); }
+            catch (SocketException) { /* UDP silence is handled by the pose watchdog. */ }
+        }
+
+        void ReceiveObjectPoses()
+        {
+            ObjectFrame latest = null;
+            double receivedAt = 0;
+            long receivedUtcUs = 0;
+            double minimumSimTime = timedOut ? double.NegativeInfinity : lastSimTime;
+            try
+            {
+                for (int i = 0; i < 32 && socket.Client.Poll(0, SelectMode.SelectRead); i++)
+                {
+                    var bytes = socket.Receive(ref from);
+                    var packetAt = Time.realtimeSinceStartupAsDouble;
+                    var packetUtcUs = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
+                    var frame = Decode(bytes, minimumSimTime);
+                    if (frame == null) continue;
+                    latest = frame;
+                    minimumSimTime = frame.sim_time;
+                    receivedAt = packetAt;
+                    receivedUtcUs = packetUtcUs;
+                }
+            }
+            catch (SocketException) { /* A closed peer may produce an ICMP error on Windows. */ }
+            if (latest == null) return;
+            for (int i = 0; i < boundTargets.Length; i++)
+            {
+                var state = latest.objects[i];
+                boundTargets[i].ApplyMuJoCoPose(new Pose(state.pose.position, state.pose.quaternion.normalized),
+                    state.contact_n, receivedAt);
+            }
+            lastSimTime = latest.sim_time;
+            lastReceived = receivedAt;
+            if (timedOut || receivedAt >= nextTimingLog)
+            {
+                var travel = latest.sent_utc_us > 0
+                    ? FormattableString.Invariant($"{(receivedUtcUs - latest.sent_utc_us) / 1000.0:F3}")
+                    : "unavailable";
+                Debug.Log(FormattableString.Invariant(
+                    $"[WA100 MuJoCo objects] mujoco_sim_time_s={lastSimTime:F6} unity_rx_utc_us={receivedUtcUs} sender_to_unity_rx_ms={travel}"), this);
+                nextTimingLog = receivedAt + 1;
+            }
+            timedOut = false;
+        }
+
+        ObjectFrame Decode(byte[] bytes, double minimumSimTime)
+        {
+            if (bytes.Length == 0 || bytes.Length > MaxPacketBytes) return null;
+            var frame = new ObjectFrame { sim_time = -1 };
+            try { JsonUtility.FromJsonOverwrite(Encoding.UTF8.GetString(bytes), frame); }
+            catch (ArgumentException) { return null; }
+
+            if (frame.protocol != Protocol || frame.session != outgoing.session ||
+                !double.IsFinite(frame.sim_time) || frame.sim_time < 0 || frame.sim_time <= minimumSimTime ||
+                frame.objects == null || frame.objects.Length != boundTargets.Length) return null;
+            for (int i = 0; i < boundTargets.Length; i++)
+            {
+                var state = frame.objects[i];
+                if (state == null || state.id != boundTargets[i].targetId || state.pose == null || !state.pose.Valid)
+                    return null;
+                if (state.contact_n == null) continue;
+                if (state.contact_n.Length != 5) return null;
+                foreach (float force in state.contact_n)
+                    if (!float.IsFinite(force) || force < 0) return null;
+            }
+            return frame;
+        }
+
+        static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
+        void CloseSocket()
+        {
+            socket?.Dispose();
+            socket = null;
+        }
+
+        void OnDisable()
+        {
+            CloseSocket();
+            boundTargets = null;
+            boundTask = null;
+        }
+    }
+}
