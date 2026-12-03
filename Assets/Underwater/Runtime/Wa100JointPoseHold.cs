@@ -34,6 +34,7 @@ namespace UnderwaterBaseline
         readonly Collider[] nearby=new Collider[96];
         readonly Dictionary<Transform,Pose> predicted=new Dictionary<Transform,Pose>();
         Transform[] predictionLinks;
+        IndexPinchPreview pinchPreview;
         sealed class State
         {
             public Wa100UdexRealArticulationMapper.JointMapping mapping;
@@ -42,6 +43,78 @@ namespace UnderwaterBaseline
             public Collider[] shapes;
             public Transform[] descendants;
             public float accepted;
+        }
+        sealed class IndexPinchPreview
+        {
+            // Distal STL witness check on the WA100 flange-mounted hand.
+            // Thumb_J3 and Index_Finger_J2 follow their active axes 1:1.
+            public static readonly string[] JointNames =
+            {
+                "Thumb_J1_Yaw", "Thumb_J1_Pitch", "Thumb_J2", "Thumb_J3", "Index_Finger_J1", "Index_Finger_J2"
+            };
+            public const int IndexProximalJoint = 4;
+            public static readonly float[] Angles = { -79.7f, 0f, 39.7f, -39.7f, 64.44f, 64.44f };
+            public readonly State[] joints = new State[JointNames.Length];
+            public readonly float[] initial = new float[JointNames.Length];
+            public readonly float[] next = new float[JointNames.Length];
+            public bool held;
+            public bool Reached(float[] goals)
+            {
+                for (int i = 0; i < joints.Length; i++)
+                    if (Mathf.Abs(joints[i].accepted - goals[i]) > .05f) return false;
+                return true;
+            }
+        }
+        public bool IndexPinchPreviewReached => pinchPreview != null && pinchPreview.held &&
+            pinchPreview.Reached(IndexPinchPreview.Angles);
+
+        public bool SetIndexPinchPreview(bool held)
+        {
+            if (!held)
+            {
+                if (pinchPreview != null) pinchPreview.held = false;
+                return true;
+            }
+            if (!isActiveAndEnabled) return false;
+            Initialize();
+            if (pinchPreview != null)
+            {
+                pinchPreview.held = true;
+                return true;
+            }
+            var preview = new IndexPinchPreview { held = true };
+            for (int i = 0; i < preview.joints.Length; i++)
+            {
+                var joint = joints.Find(s => s.mapping.JointName == IndexPinchPreview.JointNames[i]);
+                float angle = IndexPinchPreview.Angles[i];
+                if (joint == null || angle < joint.mapping.LowerLimitDegrees || angle > joint.mapping.UpperLimitDegrees)
+                    return false;
+                preview.joints[i] = joint;
+                preview.initial[i] = joint.accepted;
+            }
+            pinchPreview = preview;
+            return true;
+        }
+
+        void PrepareIndexPinchStep(float dt)
+        {
+            var preview = pinchPreview;
+            if (preview == null) return;
+            // Fresh input can resume the normal slew-limited drive immediately.
+            // With no fresh input, return to the pose from before the preview.
+            if (!preview.held && (FreshCommand || preview.Reached(preview.initial)))
+            {
+                pinchPreview = null;
+                return;
+            }
+            var goals = preview.held ? IndexPinchPreview.Angles : preview.initial;
+            float span = 0;
+            for (int i = 0; i < goals.Length; i++)
+                span = Mathf.Max(span, Mathf.Abs(goals[i] - preview.joints[i].accepted));
+            float step = Mathf.Min(maximumCommandSpeed, maximumOpeningSpeed) * dt;
+            float fraction = span > .0001f ? Mathf.Clamp01(step / span) : 1f;
+            for (int i = 0; i < goals.Length; i++)
+                preview.next[i] = Mathf.Lerp(preview.joints[i].accepted, goals[i], fraction);
         }
         void Start(){Initialize();}
         public void Initialize()
@@ -73,6 +146,7 @@ namespace UnderwaterBaseline
             Physics.SyncTransforms();predicted.Clear();
             if(predictionLinks!=null)foreach(var link in predictionLinks)if(link)predicted[link]=new Pose(link.position,link.rotation);
             FreshCommand=TestCommands || mapper && mapper.enabled && (mapper.MatchHandDriverAngles?mapper.HasFreshFrame:mapper.Network && DateTime.TryParse(mapper.Network.LastPacketUtc,out var packet) && (DateTime.UtcNow-packet.ToUniversalTime()).TotalSeconds<1);
+            PrepareIndexPinchStep(dt);
             MaximumHoldError=0;BlockedClosingEffort=0;BlockingSurface="";float requestedSum=0,acceptedSum=0,commandSum=0;int count=0;
             foreach(var s in joints)
             {
@@ -84,6 +158,8 @@ namespace UnderwaterBaseline
                     requestedSum+=Mathf.Clamp01(requested/closingLimit);
                     commandSum+=Mathf.Clamp01((TestCommands?requested:FreshCommand?m.RequestedTarget:s.accepted)/closingLimit);count++;
                 }
+                int pinchIndex = pinchPreview != null ? Array.IndexOf(pinchPreview.joints, s) : -1;
+                if (pinchIndex >= 0) requested = pinchPreview.next[pinchIndex];
                 bool opening=Mathf.Abs(requested)<Mathf.Abs(s.accepted);
                 float speed=opening?maximumOpeningSpeed:maximumCommandSpeed;
                 float step=Mathf.Clamp(requested-s.accepted,-speed*dt,speed*dt);
@@ -92,7 +168,7 @@ namespace UnderwaterBaseline
                 // moving the joint's allowed window. Sand is excluded explicitly.
                 float actual=ReadAngle(m);
                 float next=s.accepted+step;
-                if(Mathf.Abs(step)>.0001f && WouldWorsenContact(s,next-actual))
+                if(Mathf.Abs(step)>.0001f && WouldWorsenContact(s,next-actual,pinchIndex))
                 {
                     next=s.accepted;BlockedCommands++;if(contact)contact.Pulse();
                     if(FreshCommand && !string.IsNullOrEmpty(BlockingSurface) && Mathf.Abs(closingLimit)>.001f)
@@ -119,7 +195,7 @@ namespace UnderwaterBaseline
             }
             RequestedClosure=count>0?requestedSum/count:0;AcceptedClosure=count>0?acceptedSum/count:0;CommandClosure=count>0?commandSum/count:0;
         }
-        bool WouldWorsenContact(State state,float deltaDegrees)
+        bool WouldWorsenContact(State state,float deltaDegrees,int pinchIndex)
         {
             BlockingSurface="";
             var body=state.mapping.Joint;
@@ -129,10 +205,22 @@ namespace UnderwaterBaseline
             // Faster servo commands still inspect the swept angular path in small
             // increments; speed increases must not jump through thin obstacles.
             int steps=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(deltaDegrees)/.4f));
+            // Self contact between the two preview digits is opt-in.
+            var opposing = pinchIndex < 0 ? null : pinchPreview.joints[
+                pinchIndex < IndexPinchPreview.IndexProximalJoint ? IndexPinchPreview.IndexProximalJoint : 0].shapes;
             foreach(var c in state.shapes)if(c && c.enabled && !c.isTrigger)
             {
                 var pose=predicted[c.transform];
                 Vector3 centre=pose.position+pose.rotation*(Quaternion.Inverse(c.transform.rotation)*(c.bounds.center-c.transform.position));
+                if (opposing != null)
+                    foreach (var other in opposing)
+                        if (other && other.enabled && !other.isTrigger &&
+                            SweptContact(c, pose, other, predicted[other.transform], pivot, axis, deltaDegrees, steps))
+                        {
+                            BlockingPoint = other.ClosestPoint(centre);
+                            BlockingSurface = other.name;
+                            return true;
+                        }
                 float travel=Mathf.Abs(deltaDegrees)*Mathf.Deg2Rad*(Vector3.Distance(pivot,centre)+c.bounds.extents.magnitude);
                 int count=Physics.OverlapSphereNonAlloc(centre,c.bounds.extents.magnitude+travel+.002f,nearby,blockedLayers,QueryTriggerInteraction.Ignore);
                 if(count==nearby.Length)return true;
@@ -145,16 +233,29 @@ namespace UnderwaterBaseline
                     // command guard, even after parenting it under the wrist.
                     bool target=other.GetComponentInParent<UnderwaterGraspTarget>();
                     if(!target && (other.transform.IsChildOf(transform) || Physics.GetIgnoreCollision(c,other)))continue;
-                    Physics.ComputePenetration(c,pose.position,pose.rotation,other,other.transform.position,other.transform.rotation,out _,out float before);
-                    for(int sample=1;sample<=steps;sample++)
+                    if (SweptContact(c, pose, other, new Pose(other.transform.position, other.transform.rotation),
+                        pivot, axis, deltaDegrees, steps))
                     {
-                        var turn=Quaternion.AngleAxis(deltaDegrees*sample/steps,axis);
-                        Vector3 p=pivot+turn*(pose.position-pivot);Quaternion q=turn*pose.rotation;
-                        if(Physics.ComputePenetration(c,p,q,other,other.transform.position,other.transform.rotation,out _,out float after) &&
-                           after>Mathf.Max(penetrationTolerance,before))
-                        {BlockingPoint=other is MeshCollider mesh && !mesh.convex?other.bounds.ClosestPoint(centre):other.ClosestPoint(centre);BlockingSurface=other.name;return true;}
+                        BlockingPoint=other is MeshCollider mesh && !mesh.convex?other.bounds.ClosestPoint(centre):other.ClosestPoint(centre);
+                        BlockingSurface=other.name;
+                        return true;
                     }
                 }
+            }
+            return false;
+        }
+        bool SweptContact(Collider shape, Pose pose, Collider other, Pose otherPose, Vector3 pivot,
+            Vector3 axis, float deltaDegrees, int steps)
+        {
+            Physics.ComputePenetration(shape, pose.position, pose.rotation, other, otherPose.position,
+                otherPose.rotation, out _, out float before);
+            for (int sample = 1; sample <= steps; sample++)
+            {
+                var turn = Quaternion.AngleAxis(deltaDegrees * sample / steps, axis);
+                Vector3 p = pivot + turn * (pose.position - pivot);
+                if (Physics.ComputePenetration(shape, p, turn * pose.rotation, other, otherPose.position,
+                    otherPose.rotation, out _, out float after) && after > Mathf.Max(penetrationTolerance, before))
+                    return true;
             }
             return false;
         }
@@ -179,6 +280,7 @@ namespace UnderwaterBaseline
         void RestoreDrives()
         {
             foreach(var s in joints)if(s.mapping.Joint){Wa100UdexRealArticulationMapper.SetDrive(s.mapping,s.original);SetLock(s.mapping,s.originalLock);}
+            pinchPreview = null;
             joints.Clear();boundMappings=null;
         }
     }
