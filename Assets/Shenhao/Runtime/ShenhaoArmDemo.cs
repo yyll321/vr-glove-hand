@@ -1,5 +1,8 @@
 using System;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace Shenhao
 {
@@ -13,6 +16,8 @@ namespace Shenhao
         Vector2 scroll;
         string csvPath;
         bool cartesian;
+        bool keyboardJogActive;
+        string gripRequestError;
 
         internal static float SidebarFraction => Mathf.Clamp(442f / Mathf.Max(1, Screen.width), 0.29f, 0.55f);
 
@@ -25,30 +30,82 @@ namespace Shenhao
 
         void Update()
         {
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = Keyboard.current;
+#endif
+            bool stop = false;
+            Vector3 axes = Vector3.zero;
+            float wrist = 0;
+#if ENABLE_INPUT_SYSTEM
+            if (keyboard != null)
+            {
+                stop = keyboard.escapeKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame;
+                axes = new Vector3(
+                    Axis(Pressed(keyboard.dKey), Pressed(keyboard.aKey)),
+                    Axis(Pressed(keyboard.wKey), Pressed(keyboard.sKey)),
+                    Axis(Pressed(keyboard.eKey), Pressed(keyboard.qKey)));
+                wrist = Axis(Pressed(keyboard.xKey), Pressed(keyboard.zKey));
+            }
+#endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-            if (controller.IsArmed && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space)))
+#if ENABLE_INPUT_SYSTEM
+            // Both input backends can be enabled. Read one sample, with a fallback for the Game view.
+            if (axes == Vector3.zero && wrist == 0)
+#endif
+            {
+                axes = new Vector3(
+                    Axis(Pressed(KeyCode.D), Pressed(KeyCode.A)),
+                    Axis(Pressed(KeyCode.W), Pressed(KeyCode.S)),
+                    Axis(Pressed(KeyCode.E), Pressed(KeyCode.Q)));
+                wrist = Axis(Pressed(KeyCode.X), Pressed(KeyCode.Z));
+            }
+            stop |= Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space);
+#endif
+            if (controller.IsArmed && stop)
             {
                 controller.StopMotion();
+                ReleaseKeyboardJog();
                 return;
             }
-            if (!controller.IsArmed || controller.ProbeActive || !Application.isFocused)
+            if (!controller.IsArmed || controller.ProbeActive || !Application.isFocused ||
+                (axes == Vector3.zero && wrist == 0))
+            {
+                ReleaseKeyboardJog();
                 return;
-            float j1 = Axis(KeyCode.D, KeyCode.A);
-            float j2 = Axis(KeyCode.W, KeyCode.S);
-            float j3 = Axis(KeyCode.E, KeyCode.Q);
-            float wrist = Axis(KeyCode.X, KeyCode.Z);
-            if (j1 == 0 && j2 == 0 && j3 == 0 && wrist == 0)
-                controller.ReleaseArmMotion();
-            else if (cartesian)
-                controller.RequestCartesianVelocity(new Vector3(j2, j1, j3) * 0.012f, wrist * 4);
+            }
+            Vector3 velocity = cartesian ? new Vector3(axes.y, axes.x, axes.z) * 0.012f : axes * 6;
+            bool accepted;
+            if (cartesian)
+                accepted = keyboardJogActive ? controller.RequestCartesianVelocity(velocity, wrist * 4)
+                    : controller.PulseCartesianVelocity(velocity, wrist * 4);
             else
-                controller.RequestJointVelocity(new Vector3(j1, j2, j3) * 6, wrist * 4);
-#endif
+                accepted = keyboardJogActive ? controller.RequestJointVelocity(velocity, wrist * 4)
+                    : controller.PulseJointVelocity(velocity, wrist * 4);
+            if (accepted)
+                keyboardJogActive = true;
+            else
+                ReleaseKeyboardJog();
         }
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-        static int Axis(KeyCode positive, KeyCode negative) => (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
+        static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
+
+#if ENABLE_INPUT_SYSTEM
+        static bool Pressed(UnityEngine.InputSystem.Controls.KeyControl key) => key.isPressed || key.wasPressedThisFrame;
 #endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        static bool Pressed(KeyCode key) => Input.GetKey(key) || Input.GetKeyDown(key);
+#endif
+
+        void ReleaseKeyboardJog()
+        {
+            if (!keyboardJogActive)
+                return;
+            keyboardJogActive = false;
+            if (controller != null)
+                controller.ReleaseArmMotion();
+        }
+
+        void OnDisable() => ReleaseKeyboardJog();
 
         void OnGUI()
         {
@@ -126,9 +183,17 @@ namespace Shenhao
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             cartesian = GUILayout.Toolbar(cartesian ? 1 : 0, new[] { "关节速度", "末端速度" }) == 1;
+
+            GUILayout.BeginHorizontal();
+            GUI.enabled = controller.IsArmed && !controller.ProbeActive && !keyboardJogActive;
+            if (GUILayout.Button("点动 J1 −")) controller.PulseJointVelocity(Vector3.left * 6, 0);
+            if (GUILayout.Button("点动 J1 +")) controller.PulseJointVelocity(Vector3.right * 6, 0);
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+
             GUILayout.Label(cartesian ? "W/S → X　A/D → Y　Q/E → Z　Z/X → 腕部输入" :
                 "A/D → J1　W/S → J2　Q/E → J3　Z/X → J4", hintStyle);
-            GUILayout.Label("按住点动，松开归零。Esc / Space 停用。", hintStyle);
+            GUILayout.Label("在 Game 内按键。Esc / Space 停用。", hintStyle);
         }
 
         void DrawFeedback()
@@ -145,6 +210,14 @@ namespace Shenhao
             GUILayout.Label(controller.HasFreshFeedback
                 ? $"已收 {controller.FeedbackCount} 帧　距最近 {FormatMs(controller.FeedbackAgeMs)}　包间隔 {FormatMs(controller.FeedbackIntervalMs)}"
                 : controller.FeedbackCount > 0 ? "反馈已过期" : "等待反馈", hintStyle);
+            if (controller.MotionFrameCount > 0)
+            {
+                JointValues last = controller.LastMotion;
+                string units = controller.LastMotionMode == CommandMode.CartesianVelocity
+                    ? $"末端 X {last.J1:F3} m/s　夹爪增量 {last.J5:F2}°"
+                    : $"J1 {last.J1:F1}°/s　J5 {last.J5:F1}°/s";
+                GUILayout.Label($"已发 {controller.MotionFrameCount} 帧运动指令 · 最近 {units}", hintStyle);
+            }
         }
 
         void DrawJointRow(string name, JointValues values)
@@ -162,31 +235,53 @@ namespace Shenhao
             GUILayout.Label("夹爪与手套", sectionStyle);
             GUILayout.BeginHorizontal();
             GUI.enabled = controller.IsArmed && !controller.ProbeActive && !controller.FollowingGlove;
-            if (GUILayout.Button("打开")) controller.RequestGripper(false);
-            if (GUILayout.Button("闭合")) controller.RequestGripper(true);
-            GUI.enabled = controller.IsArmed && !controller.ProbeActive && glove.HasCalibration;
+            if (GUILayout.Button("打开")) RequestGripper(false);
+            if (GUILayout.Button("闭合")) RequestGripper(true);
+            GUI.enabled = controller.IsArmed && !controller.ProbeActive &&
+                (controller.FollowingGlove || (glove.HasFreshFrame && glove.HasCalibration));
             if (GUILayout.Button(controller.FollowingGlove ? "关闭跟手" : "开启跟手"))
+            {
+                gripRequestError = null;
                 controller.FollowGlove(!controller.FollowingGlove);
+            }
             GUI.enabled = true;
             GUILayout.EndHorizontal();
-            GUILayout.Label(controller.GripStatus, hintStyle);
-
-            if (glove.Receiver == null && GUILayout.Button("接入手套接收器 · UDP 5555"))
-            {
-                glove.Receiver = FindObjectOfType<Network>();
-                if (glove.Receiver == null)
-                    glove.Receiver = gameObject.AddComponent<Network>();
-            }
+            string angle = controller.FeedbackCount > 0 ? $"{controller.Latest.Position.J5:F1}°" : "—";
+            GUILayout.Label($"J5 实测 {angle} · {gripRequestError ?? controller.GripStatus}", hintStyle);
 
             GUILayout.BeginHorizontal();
-            GUI.enabled = glove.Receiver != null && !controller.FollowingGlove;
+            if (GUILayout.Button(glove.ReceiverPort == 5555 && glove.HasSource ? "重试 UDP 5555" : "接收 UDP 5555"))
+                SelectGlovePort(5555);
+            if (GUILayout.Button(glove.ReceiverPort == 15555 && glove.HasSource ? "重试 UDP 15555" : "改用 UDP 15555"))
+                SelectGlovePort(15555);
+            GUILayout.EndHorizontal();
+            GUILayout.Label(glove.ReceiverStatus, hintStyle);
+            if (glove.ReceiverPort == 15555)
+                GUILayout.Label("HandDriver 的输出端口也设为 15555。", hintStyle);
+
+            GUILayout.BeginHorizontal();
+            GUI.enabled = glove.HasFreshFrame && !controller.FollowingGlove;
             if (GUILayout.Button("记录张手")) glove.CalibrateOpen();
+            GUI.enabled = glove.HasFreshFrame && glove.HasOpenCalibration && !controller.FollowingGlove;
             if (GUILayout.Button("记录握拳")) glove.CalibrateFist();
+            GUI.enabled = glove.HasOpenCalibration && !controller.FollowingGlove;
             if (GUILayout.Button("清除标定")) glove.ClearCalibration();
             GUI.enabled = true;
             GUILayout.EndHorizontal();
-            if (glove.Receiver != null)
+            if (glove.HasSource || glove.HasOpenCalibration)
                 GUILayout.Label(glove.Status, hintStyle);
+        }
+
+        void RequestGripper(bool close)
+        {
+            gripRequestError = controller.RequestGripper(close) ? null : "指令未接受，确认已使能且反馈正常";
+        }
+
+        void SelectGlovePort(int port)
+        {
+            if (controller.FollowingGlove)
+                controller.FollowGlove(false);
+            glove.ConnectReceiver(port);
         }
 
         void DrawLatency()

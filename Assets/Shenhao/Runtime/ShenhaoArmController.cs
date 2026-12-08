@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using UnityEngine;
 
@@ -29,6 +30,8 @@ namespace Shenhao
         [SerializeField, Min(0.1f)] float gripperTolerance = 2;
         [SerializeField, Min(0.1f)] float gripperSpeedLimit = 24;
         [SerializeField, Min(0.01f)] float gripperStepLimit = 2;
+        [SerializeField, Tooltip("Fast grip jogging for the local MuJoCo sandbox. Turn off for a loopback tunnel to hardware.")]
+        bool useSandboxGripProfile = true;
 
         [Header("J1 latency probe")]
         [SerializeField, Range(0.5f, 5)] float probeCommand = 3;
@@ -38,12 +41,14 @@ namespace Shenhao
 
         const double SendInterval = 1.0 / 30.0;
         const double StationaryTolerance = 0.10;
+        const double JogPulseSeconds = 0.20;
         readonly ShenhaoLatency latency = new ShenhaoLatency();
         ShenhaoUdp udp;
         Action<Feedback> receiveFeedback;
         double nextSend;
         double lastFeedbackAt;
         double lastRequestAt = double.NegativeInfinity;
+        double jogPulseUntil = double.NegativeInfinity;
         double lastMotionAt = double.NegativeInfinity;
         double stableStart;
         double stableBaseline;
@@ -52,6 +57,7 @@ namespace Shenhao
         int probeDirection;
         double probeSentAt;
         bool outputWasMoving;
+        bool sandboxGripProfile;
         bool manualGrip;
         float manualGripTarget;
         Vector3 requestedAxes;
@@ -62,6 +68,9 @@ namespace Shenhao
         public ShenhaoLatency Latency => latency;
         public Feedback Latest { get; private set; }
         public long FeedbackCount { get; private set; }
+        public long MotionFrameCount { get; private set; }
+        public JointValues LastMotion { get; private set; }
+        public CommandMode LastMotionMode { get; private set; }
         public double FeedbackAgeMs => FeedbackCount > 0 ? (ShenhaoUdp.Now - lastFeedbackAt) * 1000 : double.NaN;
         public double FeedbackIntervalMs { get; private set; } = double.NaN;
         public bool HasFreshFeedback => FeedbackCount > 0 && ShenhaoUdp.Now - lastFeedbackAt <= feedbackTimeout;
@@ -92,6 +101,8 @@ namespace Shenhao
             try
             {
                 udp = new ShenhaoUdp(armIPv4, commandPort, feedbackPort, feedbackBindIPv4);
+                sandboxGripProfile = useSandboxGripProfile && IPAddress.TryParse(armIPv4, out var address) &&
+                    IPAddress.IsLoopback(address);
                 Status = "已监听，等待机械臂反馈";
                 return true;
             }
@@ -133,6 +144,24 @@ namespace Shenhao
             => RequestMotion(CommandMode.CartesianVelocity, Vector3.ClampMagnitude(metresPerSecond, cartesianSpeedLimit),
                 Mathf.Clamp(wristInputDegrees, -jointCommandLimit, jointCommandLimit));
 
+        // A brief intentional tap should reach at least one planner tick, even if Update
+        // sees the press and release between the periodic UDP sends.
+        public bool PulseJointVelocity(Vector3 degreesPerSecond, float wristDegreesPerSecond)
+            => QueueJogPulse(RequestJointVelocity(degreesPerSecond, wristDegreesPerSecond));
+
+        public bool PulseCartesianVelocity(Vector3 metresPerSecond, float wristInputDegrees)
+            => QueueJogPulse(RequestCartesianVelocity(metresPerSecond, wristInputDegrees));
+
+        bool QueueJogPulse(bool accepted)
+        {
+            if (!accepted)
+                return false;
+            double now = ShenhaoUdp.Now;
+            jogPulseUntil = now + JogPulseSeconds;
+            nextSend = Math.Min(nextSend, now);
+            return true;
+        }
+
         bool RequestMotion(CommandMode mode, Vector3 axes, float wrist)
         {
             if (!IsArmed || ProbeActive || !HasFreshFeedback ||
@@ -153,6 +182,7 @@ namespace Shenhao
                 return;
             FollowingGlove = enable;
             manualGrip = false;
+            GripStatus = enable ? "跟手已开启 · 等待手套姿态" : "跟手已关闭";
         }
 
         public bool RequestGripper(bool close)
@@ -163,7 +193,11 @@ namespace Shenhao
             if (!IsArmed || ProbeActive || FollowingGlove || !HasFreshFeedback || !Finite(target))
                 return false;
             manualGripTarget = Mathf.Clamp(target, Mathf.Min(openDegrees, closedDegrees), Mathf.Max(openDegrees, closedDegrees));
-            manualGrip = true;
+            float actual = Latest.Position.J5;
+            manualGrip = Mathf.Abs(manualGripTarget - actual) > gripperTolerance;
+            GripStatus = manualGrip ? $"J5 {actual:F1}° → {manualGripTarget:F1}°" : $"J5 已在目标角 {manualGripTarget:F1}°";
+            if (manualGrip)
+                nextSend = Math.Min(nextSend, ShenhaoUdp.Now);
             return true;
         }
 
@@ -217,6 +251,7 @@ namespace Shenhao
             manualGrip = false;
             GripStatus = "保持";
             ReleaseArmMotion();
+            jogPulseUntil = double.NegativeInfinity;
             if (ProbeActive)
                 latency.Cancel(reason);
             probeDirection = 0;
@@ -237,6 +272,9 @@ namespace Shenhao
             udp?.Dispose();
             udp = null;
             FeedbackCount = 0;
+            MotionFrameCount = 0;
+            LastMotion = default;
+            LastMotionMode = CommandMode.JointVelocity;
             FeedbackIntervalMs = double.NaN;
             Latest = default;
             stableFrames = 0;
@@ -363,7 +401,6 @@ namespace Shenhao
                 target = manualGripTarget;
             else
             {
-                GripStatus = "保持";
                 return 0;
             }
 
@@ -374,13 +411,19 @@ namespace Shenhao
                 GripStatus = $"到位 · {target:F1}°";
                 return 0;
             }
-            GripStatus = $"目标 {target:F1}° · 误差 {error:+0.0;-0.0}°";
+            GripStatus = $"J5 {Latest.Position.J5:F1}° → {target:F1}° · 余差 {Mathf.Abs(error):F1}°";
             if (mode == CommandMode.CartesianVelocity)
                 return Mathf.Clamp(error * 0.20f, -gripperStepLimit, gripperStepLimit);
+
+            // The planner turns this field into an angle increment at each 10 ms tick.
+            // The nominal hardware setting advances just 0.24 degrees per tick. The
+            // local simulator can use a larger lead without changing the wire format.
+            if (sandboxGripProfile)
+                return Mathf.Clamp(error * 45f, -900f, 900f);
             return Mathf.Clamp(error * 1.8f, -gripperSpeedLimit, gripperSpeedLimit);
         }
 
-        bool AxisRequestActive(double now) => now - lastRequestAt <= requestTimeout &&
+        bool AxisRequestActive(double now) => (now - lastRequestAt <= requestTimeout || now < jogPulseUntil) &&
             (requestedAxes != Vector3.zero || requestedWrist != 0);
 
         void SendNeutral()
@@ -394,7 +437,15 @@ namespace Shenhao
         bool Send(CommandMode mode, JointValues values, out double sentAt)
         {
             if (udp.TrySend(mode, values, out sentAt, out string error))
+            {
+                if (values.J1 != 0 || values.J2 != 0 || values.J3 != 0 || values.J4 != 0 || values.J5 != 0)
+                {
+                    MotionFrameCount++;
+                    LastMotion = values;
+                    LastMotionMode = mode;
+                }
                 return true;
+            }
             Status = $"发送失败 · {error}";
             return false;
         }
