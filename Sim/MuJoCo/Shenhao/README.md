@@ -2,6 +2,8 @@
 
 使用 MuJoCo 模拟原 ROS 1 工作空间的四轴机械臂和第五路电动夹爪。Windows 可以直接调试原上位机 UDP 协议，ROS 1 环境也可以使用原版 `planner` 驱动模拟关节。默认监听本机回环地址，触觉关闭。
 
+使用 Unity 控制、接入 UdexReal 手套、测量运动反馈时延或切换实机，请见 [Unity 对接教程](Unity-对接教程.md)。
+
 ## 启动
 
 从 `vr-glove-hand` 根目录运行以下 PowerShell 命令。当前电脑可直接使用已有的 Miniconda、MuJoCo 和原项目文件。
