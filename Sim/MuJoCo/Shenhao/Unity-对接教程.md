@@ -4,13 +4,13 @@ Unity 通过原项目的 UDP 协议控制机械臂。Unity 发送关节或末端
 
 ## 1. 本机启动沙箱和 Unity
 
-1. 从 `vr-glove-hand` 根目录运行以下 PowerShell 命令。窗口显示 `Shenhao sandbox ready` 后，保持 MuJoCo 和终端运行。
+1. 从 `vr-glove-hand` 根目录，在 PowerShell 直接启动已有的 Miniconda Python。终端显示 `Shenhao sandbox ready` 后，保持 MuJoCo 和终端运行。
 
    ```powershell
-   & '.\Sim\MuJoCo\Shenhao\Start-Sandbox.ps1' -NoPanel
+   & 'D:\软件\Miniconda3\python.exe' -B '.\Sim\MuJoCo\Shenhao\sandbox.py'
    ```
 
-   `-NoPanel` 让 Unity 独占 UDP `14551` 反馈端口。仅需要 Unity 画面时，也可以加 `-Headless`。原 Catkin 工作空间移到其他路径时，传入 `-Source '工作空间路径'`。沙箱的 Python、模型路径和独立测试见 [沙箱说明](./README.md)。
+   这条命令只启动 MuJoCo，UDP `14551` 反馈端口留给 Unity。仅需要 Unity 画面时，在命令末尾加 `--headless`。原 Catkin 工作空间移到其他路径时，传入 `--source '工作空间路径'`。Python 装在其他目录时，替换第一段路径。沙箱的模型、可选启动脚本和独立测试见 [沙箱说明](./README.md)。
 
 2. 使用 Unity 2022.3.15f1c1 打开 `vr-glove-hand`。在菜单点 **Tools > Shenhao > Open Sandbox Demo**，也可在 Project 视图中打开 `Assets/Shenhao/Scenes/ShenhaoSandbox.unity`。按 **Play**，打开 **Game** 视图。
 3. 演示面板默认监听 `14551`，目标为 `127.0.0.1:14550`。确认显示「已收到机械臂反馈，待使能」，且「已收 … 帧」持续增长。若没有反馈，点 **开始监听** 或 **零指令探测**。探测会发送一帧全零指令，供 `auto` 模式记录 Unity 的来源 IP。该指令会停止同一目标上的现有运动，使用前先确认 Unity 是唯一操作者。
@@ -118,7 +118,8 @@ public sealed class MyShenhaoJog : MonoBehaviour
 
 | 现象 | 排查 |
 | --- | --- |
-| `14551` 绑定失败或连接失败 | 关掉沙箱自带的 Tk 控制面板，按 `-NoPanel` 重启。关闭另一份正在 Play 的 Unity、独立 UDP 测试端或已占该端口的进程 |
+| PowerShell 显示 `PSSecurityException` 或「禁止运行脚本」 | 用第 1 节的 `python.exe` 命令启动沙箱。该命令不加载 `.ps1`，无需调整系统执行策略 |
+| `14551` 绑定失败或连接失败 | 关掉沙箱自带的 Tk 控制面板，用第 1 节的命令重启。关闭另一份正在 Play 的 Unity、独立 UDP 测试端或已占该端口的进程 |
 | 一直等待机械臂反馈 | 看沙箱是否打印 `ready`。检查 IPv4、端口、网卡和防火墙。远端用 `fixed` 时，将反馈目标填成 Unity 的 IP。用 `auto` 时确认独占控制并发全零探测 |
 | 有反馈，键盘不动 | 点击 Game 视图并点 **使能控制**。检查是否失焦、反馈过期或启用了仅新 Input System。先试关节模式的 J1 |
 | 手套读取不到或标定失败 | 核对输出目标为 Unity IP 的 UDP `5555`，复用一个 `Network` 接收器。确认角色名和左右手，先完全张开再完整握拳 |

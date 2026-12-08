@@ -14,6 +14,12 @@
 
 启动后会打开 MuJoCo 和控制台面板。控制台选「关节」或「末端」，设定输入后按住发送，松开会发送一次全零空闲指令。MuJoCo 窗口按 `R` 可复位。机械臂在全伸直零位附近时，末端可先用小幅负 `X` 指令缩回，再尝试横向移动。
 
+PowerShell 提示禁止运行 `.ps1` 时，可在同一目录直接启动 MuJoCo。接入 Unity 时也可使用这条命令，它把反馈端口留给 Unity。
+
+```powershell
+& 'D:\软件\Miniconda3\python.exe' -B '.\Sim\MuJoCo\Shenhao\sandbox.py'
+```
+
 原项目另存时加 `-Source '完整路径'`。脚本接受 Catkin 根目录，也接受其外层同名目录。其他电脑可用 Python 3.11 或更高版本安装 `requirements.txt`，再通过 `-Python` 指定解释器。`-Headless` 可关闭查看器和面板，`-NoPanel` 仅关闭面板，适合接入上位机。窗口显示的角度是仿真反馈当前值，电流读数来自模型估算。
 
 ## UDP 接口
