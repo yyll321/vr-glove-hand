@@ -2,13 +2,13 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
-import re
 import socket
 import time
 import tkinter as tk
 from tkinter import ttk
+
+from handdriver_packet import parse_packet
 
 SETUP_SECONDS = 4.0
 SAMPLE_SECONDS = 3.0
@@ -35,37 +35,6 @@ FOCUSED_POSES = (
     ("index_hover", "拇食指尖对着，留约 1 cm。其余三指伸展，手腕放稳。"),
     ("index_pinch", "顺着上一姿态轻轻靠拢，让拇食指尖刚好接触。手腕保持原位。"),
 )
-ANGLE_CHANNEL = re.compile(r"[rl]\d{1,3}")
-
-
-def parse_packet(datagram):
-    """Take each role from one packet, including fields that may be absent next time."""
-    try:
-        roles = json.loads(datagram)
-    except (ValueError, UnicodeError):
-        return
-    if not isinstance(roles, dict):
-        return
-    for role, packet in roles.items():
-        if not isinstance(packet, dict) or not isinstance(packet.get("Parameter"), list):
-            continue
-        values = {}
-        for entry in packet["Parameter"]:
-            if not isinstance(entry, dict):
-                continue
-            name, raw = entry.get("Name"), entry.get("Value")
-            if not isinstance(name, str) or not ANGLE_CHANNEL.fullmatch(name) or isinstance(raw, bool):
-                continue
-            try:
-                value = float(raw)
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if math.isfinite(value):
-                values[name] = value
-        if values:
-            yield role, values
-
-
 class Capture:
     def __init__(self, root, listener, output, side, repeats, focused):
         self.root, self.listener, self.output = root, listener, output

@@ -8,6 +8,7 @@ namespace UnderwaterBaseline.Editor
 {
     public sealed class Wa100GloveAnchorWindow : EditorWindow
     {
+        const string ProfileKey = "Underwater.WA100.GloveAnchorProfile";
         Wa100UdexRealArticulationMapper selected;
         string status;
         MessageType severity;
@@ -22,7 +23,7 @@ namespace UnderwaterBaseline.Editor
         {
             if (!EditorApplication.isPlaying)
             {
-                EditorGUILayout.HelpBox("进入 Play 后选择场景中的 WA100，再导入本次采样的 profile.json。", MessageType.Info);
+                EditorGUILayout.HelpBox("进入 Play 后选择 WA100。已导入的文件会保留到本次 Unity 编辑器会话结束。", MessageType.Info);
                 return;
             }
 
@@ -40,29 +41,25 @@ namespace UnderwaterBaseline.Editor
             selected = tasks[choice].glove;
             EditorGUILayout.LabelField("连续角度", selected.UsesCalibratedGloveAngles ? "本次标定" : "原手套映射");
             EditorGUILayout.LabelField("拇食锚点", selected.CalibratedIndexPinchActive ? "已识别"
-                : selected.UsesCalibratedIndexPinch ? "等待动作" : "手动预览");
+                : selected.UsesCalibratedIndexPinch ? "等待动作" : "自动触发未启用");
             EditorGUILayout.LabelField("手套数据", selected.HasFreshFrame ? selected.ResolvedCharacterName : "等待完整数据");
-            EditorGUILayout.LabelField("导入后保持五指张开约 1 秒，采集本次的零位。");
+            EditorGUILayout.LabelField("保持五指张开，启用后约 1 秒完成零位标定。");
+
+            string remembered = SessionState.GetString(ProfileKey, "");
+            if (!string.IsNullOrEmpty(remembered))
+            {
+                EditorGUILayout.LabelField(new GUIContent("已记住的标定"),
+                    new GUIContent(Path.GetFileName(remembered), remembered));
+                using (new EditorGUI.DisabledScope(!File.Exists(remembered)))
+                    if (GUILayout.Button("启用已选标定并校零")) LoadProfile(remembered);
+            }
 
             if (GUILayout.Button("导入手套标定"))
             {
                 string root = Path.GetFullPath("Logs/MuJoCo/ObjectBridge/GloveAnchorsLive");
                 string path = EditorUtility.OpenFilePanel("选择采集会话中的 profile.json",
                     Directory.Exists(root) ? root : Application.dataPath, "json");
-                if (!string.IsNullOrEmpty(path))
-                {
-                    try
-                    {
-                        bool loaded = selected.TrySetGloveAnchorProfile(File.ReadAllText(path), out var error);
-                        status = loaded ? "本次 Play 已加载标定。" : error;
-                        severity = loaded ? MessageType.Info : MessageType.Warning;
-                    }
-                    catch (IOException e)
-                    {
-                        status = e.Message;
-                        severity = MessageType.Error;
-                    }
-                }
+                if (!string.IsNullOrEmpty(path)) LoadProfile(path);
             }
             if (GUILayout.Button("恢复场景映射"))
             {
@@ -73,6 +70,29 @@ namespace UnderwaterBaseline.Editor
             if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, severity);
             if (selected.SamplingCalibratedGloveNeutral)
                 EditorGUILayout.HelpBox("请保持五指自然张开，正在采集零位。", MessageType.Info);
+        }
+
+        void LoadProfile(string path)
+        {
+            try
+            {
+                if (selected.TrySetGloveAnchorProfile(File.ReadAllText(path), out var error))
+                {
+                    SessionState.SetString(ProfileKey, path);
+                    status = "本次 Play 已启用标定。";
+                    severity = MessageType.Info;
+                }
+                else
+                {
+                    status = error;
+                    severity = MessageType.Warning;
+                }
+            }
+            catch (IOException e)
+            {
+                status = e.Message;
+                severity = MessageType.Error;
+            }
         }
 
         void OnInspectorUpdate() => Repaint();
