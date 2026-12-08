@@ -57,7 +57,7 @@ namespace UnderwaterBaseline
             public readonly State[] joints = new State[JointNames.Length];
             public readonly float[] initial = new float[JointNames.Length];
             public readonly float[] next = new float[JointNames.Length];
-            public bool held;
+            public bool held, restoreInitialOnRelease;
             public bool Reached(float[] goals)
             {
                 for (int i = 0; i < joints.Length; i++)
@@ -77,12 +77,16 @@ namespace UnderwaterBaseline
             }
             if (!isActiveAndEnabled) return false;
             Initialize();
-            if (pinchPreview != null)
-            {
-                pinchPreview.held = true;
-                return true;
-            }
-            var preview = new IndexPinchPreview { held = true };
+            if (!BindIndexPinchPreview()) return false;
+            pinchPreview.held = true;
+            pinchPreview.restoreInitialOnRelease = true;
+            return true;
+        }
+
+        bool BindIndexPinchPreview()
+        {
+            if (pinchPreview != null) return true;
+            var preview = new IndexPinchPreview();
             for (int i = 0; i < preview.joints.Length; i++)
             {
                 var joint = joints.Find(s => s.mapping.JointName == IndexPinchPreview.JointNames[i]);
@@ -98,16 +102,19 @@ namespace UnderwaterBaseline
 
         void PrepareIndexPinchStep(float dt)
         {
+            bool trackedPinch = FreshCommand && mapper && mapper.isActiveAndEnabled && mapper.CalibratedIndexPinchActive;
+            if (trackedPinch && !BindIndexPinchPreview()) return;
             var preview = pinchPreview;
             if (preview == null) return;
+            bool held = preview.held || trackedPinch;
             // Fresh input can resume the normal slew-limited drive immediately.
             // With no fresh input, return to the pose from before the preview.
-            if (!preview.held && (FreshCommand || preview.Reached(preview.initial)))
+            if (!held && (FreshCommand || !preview.restoreInitialOnRelease || preview.Reached(preview.initial)))
             {
                 pinchPreview = null;
                 return;
             }
-            var goals = preview.held ? IndexPinchPreview.Angles : preview.initial;
+            var goals = held ? IndexPinchPreview.Angles : preview.initial;
             float span = 0;
             for (int i = 0; i < goals.Length; i++)
                 span = Mathf.Max(span, Mathf.Abs(goals[i] - preview.joints[i].accepted));

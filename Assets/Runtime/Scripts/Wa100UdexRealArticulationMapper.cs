@@ -60,6 +60,41 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
     public string LastInputUtc;
     public bool HasFreshFrame {get;private set;}
     string[] frameKeys;float[] frameValues;
+    Wa100GloveAnchorMapping gloveAnchorMapping;
+    bool gloveAnchorFrameFresh;
+
+    public bool UsesCalibratedGloveAngles => MatchHandDriverAngles && gloveAnchorMapping?.UsesContinuousMapping == true;
+    public bool UsesCalibratedIndexPinch => MatchHandDriverAngles && gloveAnchorMapping?.UsesIndexPinch == true;
+    public bool SamplingCalibratedGloveNeutral => MatchHandDriverAngles && gloveAnchorMapping?.SamplingNeutral == true;
+    public bool CalibratedIndexPinchActive => MatchHandDriverAngles && HasFreshFrame && gloveAnchorFrameFresh &&
+        gloveAnchorMapping?.IndexPinchActive == true && ResolvedCharacterName == gloveAnchorMapping.Role;
+
+    public bool TrySetGloveAnchorProfile(string json, out string error)
+    {
+        if (!MatchHandDriverAngles)
+        {
+            error = "请选择使用 HandDriver 角度的 WA100。";
+            return false;
+        }
+        if (!Wa100GloveAnchorMapping.TryCreate(json, out var candidate, out error)) return false;
+        if (!string.IsNullOrEmpty(CharacterName) && CharacterName != candidate.Role)
+        {
+            error = "标定角色与当前 WA100 配置的手套角色不同。";
+            return false;
+        }
+        gloveAnchorMapping = candidate;
+        ResolvedCharacterName = candidate.Role;
+        HasFreshFrame = gloveAnchorFrameFresh = false;
+        return true;
+    }
+
+    public void ClearGloveAnchorProfile()
+    {
+        if (gloveAnchorMapping == null) return;
+        gloveAnchorMapping = null;
+        gloveAnchorFrameFresh = false;
+        ReconnectHandDriverRole();
+    }
 
     private void Reset()
     {
@@ -248,6 +283,24 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
 
     bool TryLoadHandDriverFrame()
     {
+        if (gloveAnchorMapping != null)
+        {
+            gloveAnchorFrameFresh = gloveAnchorMapping.TryRead(Network, out var calibratedUtc);
+            if (UsesCalibratedGloveAngles)
+            {
+                HasFreshFrame = gloveAnchorFrameFresh;
+                if (!HasFreshFrame)
+                {
+                    LastStatus = SamplingCalibratedGloveNeutral
+                        ? "Holding pose: sampling the open glove reference"
+                        : "Holding pose: waiting for a fresh frame from the calibrated glove";
+                    return false;
+                }
+                ResolvedCharacterName = gloveAnchorMapping.Role;
+                LastInputUtc = calibratedUtc;
+                return true;
+            }
+        }
         if (frameKeys == null)
         {
             var keys = new System.Collections.Generic.List<string>();
@@ -284,8 +337,18 @@ public class Wa100UdexRealArticulationMapper : MonoBehaviour
         return true;
     }
 
-    float MappedTarget(JointMapping mapping) => Mathf.Clamp(mapping.Enabled ? CalculateTarget(mapping) : 0f,
-        mapping.LowerLimitDegrees, mapping.UpperLimitDegrees);
+    float MappedTarget(JointMapping mapping)
+    {
+        float target = 0f;
+        if (mapping.Enabled)
+        {
+            if (UsesCalibratedGloveAngles && gloveAnchorMapping.TryGetTarget(mapping.JointName, out float calibrated))
+                target = calibrated;
+            else
+                target = CalculateTarget(mapping);
+        }
+        return Mathf.Clamp(target, mapping.LowerLimitDegrees, mapping.UpperLimitDegrees);
+    }
 
     public void EnsureMappings()
     {
