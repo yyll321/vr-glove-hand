@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
-using TouchSocket.Core;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Xml;
 
 namespace Shenhao
 {
@@ -17,6 +19,9 @@ namespace Shenhao
         const int MaximumPacketsPerPoll = 64;
 
         readonly Dictionary<string, Frame> roles = new Dictionary<string, Frame>(StringComparer.Ordinal);
+        readonly DataContractJsonSerializer decoder = new DataContractJsonSerializer(
+            typeof(Dictionary<string, HandDriverRole>),
+            new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true, MaxItemsInObjectGraph = 8192 });
         readonly byte[] buffer = new byte[65535];
         EndPoint remote = new IPEndPoint(IPAddress.Any, 0);
         Socket receiver;
@@ -58,7 +63,7 @@ namespace Shenhao
                     int length = receiver.ReceiveFrom(buffer, ref remote);
                     PacketCount++;
                     LastReceivedUtc = DateTime.UtcNow;
-                    ReadPacket(Encoding.UTF8.GetString(buffer, 0, length), LastReceivedUtc);
+                    ReadPacket(length, LastReceivedUtc);
                 }
                 catch (SocketException exception)
                 {
@@ -69,34 +74,34 @@ namespace Shenhao
             }
         }
 
-        void ReadPacket(string json, DateTime receivedUtc)
+        void ReadPacket(int length, DateTime receivedUtc)
         {
             // HandDriver packs one dictionary per role with a Parameter array of Name/Value pairs.
-            Dictionary<string, object> decoded;
-            try { decoded = JsonFastConverter.JsonFrom(json); }
-            catch (Exception) { return; }
+            Dictionary<string, HandDriverRole> decoded;
+            try
+            {
+                using (var payload = new MemoryStream(buffer, 0, length, writable: false))
+                    decoded = (Dictionary<string, HandDriverRole>)decoder.ReadObject(payload);
+            }
+            catch (SerializationException) { return; }
+            catch (XmlException) { return; }
+            catch (FormatException) { return; }
             if (decoded == null)
                 return;
 
             foreach (var entry in decoded)
             {
-                if (string.IsNullOrWhiteSpace(entry.Key) ||
-                    !(entry.Value is Dictionary<string, object> role) ||
-                    !role.TryGetValue("Parameter", out object parameters) ||
-                    !(parameters is List<object> values))
+                if (string.IsNullOrWhiteSpace(entry.Key) || entry.Value?.Parameters == null)
                     continue;
                 LastRole = entry.Key;
                 var readings = new Dictionary<string, float>(StringComparer.Ordinal);
-                foreach (object item in values)
+                foreach (HandDriverChannel pair in entry.Value.Parameters)
                 {
-                    if (!(item is Dictionary<string, object> pair) ||
-                        !pair.TryGetValue("Name", out object key) || !(key is string channel) ||
-                        !pair.TryGetValue("Value", out object value) ||
-                        !float.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
-                            NumberStyles.Float, CultureInfo.InvariantCulture, out float angle) ||
+                    if (string.IsNullOrEmpty(pair?.Name) ||
+                        !float.TryParse(pair.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float angle) ||
                         float.IsNaN(angle) || float.IsInfinity(angle))
                         continue;
-                    readings[channel] = angle;
+                    readings[pair.Name] = angle;
                 }
 
                 if (!roles.ContainsKey(entry.Key) && roles.Count >= MaximumRoles)
@@ -147,6 +152,20 @@ namespace Shenhao
         {
             receiver?.Dispose();
             receiver = null;
+        }
+
+        [DataContract]
+        sealed class HandDriverRole
+        {
+            [DataMember(Name = "Parameter")]
+            public HandDriverChannel[] Parameters { get; set; }
+        }
+
+        [DataContract]
+        sealed class HandDriverChannel
+        {
+            [DataMember] public string Name { get; set; }
+            [DataMember] public string Value { get; set; }
         }
 
         readonly struct Frame

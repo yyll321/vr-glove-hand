@@ -5,6 +5,16 @@ using UnityEngine;
 
 namespace Shenhao
 {
+    internal interface IShenhaoSharedGloveReceiver
+    {
+        MonoBehaviour Component { get; }
+        int Port { get; }
+        long PacketCount { get; }
+        string LastRole { get; }
+        string LastPacketUtc { get; }
+        bool TryGetSnapshot(string role, string[] channels, out float[] values, out string resolvedRole, out string utc);
+    }
+
     [DisallowMultipleComponent]
     [AddComponentMenu("Shenhao/Glove Input")]
     public sealed class ShenhaoGloveInput : MonoBehaviour
@@ -15,7 +25,7 @@ namespace Shenhao
         private const int MinimumCalibratedFingers = 3;
 
         [Tooltip("Assign the existing HandDriver Network component (usually UDP 5555).")]
-        public global::Network Receiver;
+        public MonoBehaviour Receiver;
         [Tooltip("Exact HandDriver character/role name. Blank pins the first fresh complete role.")]
         public string Role = string.Empty;
         public bool LeftHand;
@@ -31,7 +41,9 @@ namespace Shenhao
         private bool gestureKnown;
         private bool fistGesture;
         private string pinnedRole;
-        private global::Network[] sharedReceivers = Array.Empty<global::Network>();
+        internal static Func<IShenhaoSharedGloveReceiver[]> DiscoverSharedReceivers = null;
+        private IShenhaoSharedGloveReceiver[] sharedReceivers = Array.Empty<IShenhaoSharedGloveReceiver>();
+        private IShenhaoSharedGloveReceiver sharedReceiver;
         private ShenhaoHandDriverUdp ownedReceiver;
         private double nextStatusUpdate;
         private string connectionError;
@@ -40,7 +52,7 @@ namespace Shenhao
         public string Status { get; private set; } = "等待手套数据。";
         public string ReceiverStatus { get; private set; } = "手套 UDP 5555 · 未接入";
         public int ReceiverPort { get; private set; } = DefaultPort;
-        public bool HasSource => ownedReceiver != null || IsSharedReceiver(Receiver, ReceiverPort);
+        public bool HasSource => ownedReceiver != null || IsSharedReceiver(sharedReceiver, ReceiverPort);
         public bool HasFreshFrame { get; private set; }
         public float Closure { get; private set; }
         public bool HasOpenCalibration => openAngles != null && CalibrationMatchesInput();
@@ -50,9 +62,7 @@ namespace Shenhao
 
         private void Awake()
         {
-            if (Receiver != null)
-                ReceiverPort = Receiver.Port;
-            AttachSharedReceiver(Receiver);
+            AttachSharedReceiver(Receiver, usePreferredPort: true);
             RefreshReceiverStatus();
         }
 
@@ -84,7 +94,7 @@ namespace Shenhao
         {
             if (port < 1 || port > ushort.MaxValue)
                 return false;
-            global::Network previous = Receiver;
+            MonoBehaviour previous = Receiver;
             bool sameSource = port == ReceiverPort && HasSource;
             ReceiverPort = port;
             connectionError = null;
@@ -117,26 +127,41 @@ namespace Shenhao
         {
             ReleaseOwnedReceiver();
             Receiver = null;
-            sharedReceivers = Array.Empty<global::Network>();
+            sharedReceiver = null;
+            sharedReceivers = Array.Empty<IShenhaoSharedGloveReceiver>();
             connectionError = null;
             ClearCalibration();
             RefreshReceiverStatus();
         }
 
-        private void AttachSharedReceiver(global::Network preferred)
+        private void AttachSharedReceiver(MonoBehaviour preferred, bool usePreferredPort = false)
         {
-            sharedReceivers = FindObjectsOfType<global::Network>();
-            Receiver = IsSharedReceiver(preferred, ReceiverPort) ? preferred : null;
-            foreach (global::Network candidate in sharedReceivers)
+            sharedReceivers = DiscoverSharedReceivers?.Invoke() ?? Array.Empty<IShenhaoSharedGloveReceiver>();
+            sharedReceiver = null;
+            if (preferred != null)
+            {
+                foreach (IShenhaoSharedGloveReceiver candidate in sharedReceivers)
+                {
+                    if (candidate.Component != preferred || !preferred.isActiveAndEnabled)
+                        continue;
+                    if (usePreferredPort)
+                        ReceiverPort = candidate.Port;
+                    if (candidate.Port == ReceiverPort)
+                        sharedReceiver = candidate;
+                    break;
+                }
+            }
+            foreach (IShenhaoSharedGloveReceiver candidate in sharedReceivers)
             {
                 if (IsSharedReceiver(candidate, ReceiverPort) &&
-                    (Receiver == null || candidate.ReceivedPacketCount > Receiver.ReceivedPacketCount))
-                    Receiver = candidate;
+                    (sharedReceiver == null || candidate.PacketCount > sharedReceiver.PacketCount))
+                    sharedReceiver = candidate;
             }
+            Receiver = sharedReceiver?.Component;
         }
 
-        private static bool IsSharedReceiver(global::Network receiver, int port) =>
-            receiver != null && receiver.isActiveAndEnabled && receiver.Port == port;
+        private static bool IsSharedReceiver(IShenhaoSharedGloveReceiver receiver, int port) =>
+            receiver != null && receiver.Component != null && receiver.Component.isActiveAndEnabled && receiver.Port == port;
 
         private void ReleaseOwnedReceiver()
         {
@@ -280,25 +305,26 @@ namespace Shenhao
             if (ownedReceiver != null)
                 return ownedReceiver.TryGetSnapshot(RequestedRole, LeftHand, out angles, out role, out stamp);
 
-            global::Network selected = Receiver;
+            IShenhaoSharedGloveReceiver selected = sharedReceiver;
             ConsiderSnapshot(selected, ref angles, ref role, ref stamp, ref selected);
-            foreach (global::Network other in sharedReceivers)
+            foreach (IShenhaoSharedGloveReceiver other in sharedReceivers)
             {
-                if (other != Receiver)
+                if (other != sharedReceiver)
                     ConsiderSnapshot(other, ref angles, ref role, ref stamp, ref selected);
             }
             if (angles == null)
                 return false;
-            Receiver = selected;
+            sharedReceiver = selected;
+            Receiver = selected.Component;
             return true;
         }
 
-        private void ConsiderSnapshot(global::Network candidate, ref float[] angles, ref string role,
-            ref DateTime stamp, ref global::Network selected)
+        private void ConsiderSnapshot(IShenhaoSharedGloveReceiver candidate, ref float[] angles, ref string role,
+            ref DateTime stamp, ref IShenhaoSharedGloveReceiver selected)
         {
             string[] channels = LeftHand ? ShenhaoHandDriverUdp.LeftChannels : ShenhaoHandDriverUdp.RightChannels;
             if (!IsSharedReceiver(candidate, ReceiverPort) ||
-                !candidate.TryGetAngleSnapshot(RequestedRole, channels, out float[] values, out string resolvedRole, out string utc) ||
+                !candidate.TryGetSnapshot(RequestedRole, channels, out float[] values, out string resolvedRole, out string utc) ||
                 !TryParseUtc(utc, out DateTime time) || time <= stamp)
                 return;
             angles = values;
@@ -354,21 +380,21 @@ namespace Shenhao
             else
             {
                 source = $"手套 UDP {ReceiverPort} · 复用 {Receiver.gameObject.name}";
-                seenRole = Receiver.LastRoleName;
-                TryParseUtc(Receiver.LastPacketUtc, out lastPacket);
-                count = Receiver.ReceivedPacketCount;
+                seenRole = sharedReceiver.LastRole;
+                TryParseUtc(sharedReceiver.LastPacketUtc, out lastPacket);
+                count = sharedReceiver.PacketCount;
             }
 
             if (HasFreshFrame)
-                ReceiverStatus = $"{source} · 已收 {count} 包 · {role} 数据就绪";
+                ReceiverStatus = $"{source} · {role} 数据就绪";
             else if (count == 0)
                 ReceiverStatus = $"{source} · 尚未收包，请确认 HandDriver 目标端口为 {ReceiverPort}";
             else if (!IsFresh(lastPacket))
-                ReceiverStatus = $"{source} · 已收 {count} 包 · 数据已断流";
+                ReceiverStatus = $"{source} · 数据已断流";
             else if (!string.IsNullOrEmpty(RequestedRole) && role == null)
-                ReceiverStatus = $"{source} · 已收 {count} 包 · 等待角色 {RequestedRole} 的完整帧";
+                ReceiverStatus = $"{source} · 等待角色 {RequestedRole} 的完整帧";
             else
-                ReceiverStatus = $"{source} · 已收 {count} 包 · {seenRole ?? "未识别角色"}，等待{(LeftHand ? "左" : "右")}手完整帧";
+                ReceiverStatus = $"{source} · {seenRole ?? "未识别角色"}，等待{(LeftHand ? "左" : "右")}手完整帧";
         }
     }
 }

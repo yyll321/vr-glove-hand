@@ -176,6 +176,15 @@ namespace Shenhao
 
         public void ReleaseArmMotion() => lastRequestAt = double.NegativeInfinity;
 
+        // Used when handing off an input source, releasing an XR grip, or losing tracking.
+        // Leave the glove and any independent manual gripper request active.
+        public void CancelArmJog()
+        {
+            ReleaseArmMotion();
+            jogPulseUntil = double.NegativeInfinity;
+            nextSend = Math.Min(nextSend, ShenhaoUdp.Now);
+        }
+
         public void FollowGlove(bool enable)
         {
             if (ProbeActive)
@@ -250,8 +259,7 @@ namespace Shenhao
             FollowingGlove = false;
             manualGrip = false;
             GripStatus = "保持";
-            ReleaseArmMotion();
-            jogPulseUntil = double.NegativeInfinity;
+            CancelArmJog();
             if (ProbeActive)
                 latency.Cancel(reason);
             probeDirection = 0;
