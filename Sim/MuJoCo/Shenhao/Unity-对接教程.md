@@ -1,5 +1,7 @@
 # Unity 对接 Shenhao 机械臂
 
+在 `UnderwaterRadarSurveyEditable` 联调显控网页、PICO 位姿和夹爪时，见[显控与水下场景对接](显控与水下场景对接.md)。
+
 ## 简化版使用流程
 
 如果 Unity 面板显示 **反馈已连接**，可直接从第 3 步继续。

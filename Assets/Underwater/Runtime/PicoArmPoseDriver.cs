@@ -44,6 +44,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
     public Vector3 LastContactNormal { get; private set; } = Vector3.up;
 
     bool engaged;
+    bool externalFeedbackMode;
     bool ownsArm;
     bool[] previousEnabled;
     Vector3 controllerAnchor;
@@ -120,6 +121,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
 
     void LateUpdate()
     {
+        if (externalFeedbackMode) return;
         bool pico = Motor != null && Motor.XrActive && Motor.InSeabed==SeabedArea;
         if (!pico)
         {
@@ -161,6 +163,26 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
             nextDiagnostic = Time.unscaledTime + 2;
             Debug.Log($"[UEM Arm] device={device.name} grip={grip}/{analogGrip:F2} frames={AppliedPoseCount} wrist={Wrist.position:F3} error={PositionError:F3} status={Status}");
         }
+    }
+
+    public void SetExternalFeedbackMode(bool enabled)
+    {
+        if (externalFeedbackMode == enabled) return;
+        externalFeedbackMode = enabled;
+        engaged = false;
+        ControllerTracked = GripHeld = false;
+        GripValue = 0;
+        System.Array.Clear(jointVelocity, 0, jointVelocity.Length);
+        toolVelocity = Vector3.zero;
+        if (enabled) TakeOwnership();
+    }
+
+    public void ApplyExternalJointFeedback(Vector4 relativeAngles)
+    {
+        if (!externalFeedbackMode || !initialized) return;
+        for (int i = 0; i < 4; i++)
+            Joints[i].localRotation = neutral[i] * Quaternion.AngleAxis(relativeAngles[i], Axis(i));
+        Status = "跟随机械臂关节反馈";
     }
 
     // The same path is exercised by the editor's rig regression check.
@@ -468,6 +490,7 @@ public sealed class PicoArmPoseDriver : MonoBehaviour
     void OnDisable()
     {
         engaged = false;
+        externalFeedbackMode = false;
         ReleaseOwnership();
     }
 }

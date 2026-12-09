@@ -106138,10 +106138,116 @@ MonoBehaviour:
   tasks:
   - {fileID: 1561189705}
   - {fileID: 1529186323}
+--- !u!1 &801209510145600000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 801209510145600001}
+  - component: {fileID: 801209510145600002}
+  - component: {fileID: 801209510145600003}
+  - component: {fileID: 801209510145600004}
+  m_Layer: 0
+  m_Name: Shenhao Manipulator Link
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &801209510145600001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801209510145600000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &801209510145600002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801209510145600000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f69655d12c245118cc7023f53a72d8f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  armIPv4: 127.0.0.1
+  feedbackBindIPv4: 127.0.0.1
+  commandPort: 14560
+  feedbackPort: 14561
+  connectOnStart: 0
+  feedbackTimeout: 0.3
+  jointCommandLimit: 5
+  cartesianSpeedLimit: 0.05
+  requestTimeout: 0.16
+  glove: {fileID: 801209510145600003}
+  openDegrees: 0
+  closedDegrees: 400
+  invertGloveMapping: 0
+  gripperTolerance: 2
+  gripperSpeedLimit: 24
+  gripperStepLimit: 2
+  useSandboxGripProfile: 1
+  probeCommand: 3
+  probePulse: 0.24
+  probeThreshold: 0.6
+  probeTimeout: 1.5
+--- !u!114 &801209510145600003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801209510145600000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08379feb8f05421b88f1608276de04f3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  Receiver: {fileID: 922479317}
+  Role:
+  LeftHand: 0
+  MaximumSampleAge: 0.25
+  OpenThreshold: 0.35
+  FistThreshold: 0.65
+--- !u!114 &801209510145600004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801209510145600000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa88afa12e344b4a80b6e7be5cdf3dcc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  motor: {fileID: 6760376107593058603}
+  poolArm: {fileID: 8596229464055433145}
+  seabedArm: {fileID: 8596229464787903006}
+  positionScale: 0.65
+  maximumOffsetMetres: 0.12
+  trackingYaw: 0
+  invertWrist: 0
+  previewJointSigns: {x: 1, y: 1, z: 1, w: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 801209510145600001}
   - {fileID: 6511396122149456040}
   - {fileID: 1953521959}
   - {fileID: 1797422982}
