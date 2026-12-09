@@ -1,0 +1,15 @@
+<launch>
+  <arg name="windows_ip" />
+  <include file="$(find remote_communicator)/launch/remote_communicator.launch">
+    <arg name="command_bind_host" value="0.0.0.0" />
+    <arg name="command_port" value="14550" />
+    <arg name="feedback_mode" value="fixed" />
+    <arg name="feedback_host" value="$(arg windows_ip)" />
+    <arg name="feedback_port" value="14551" />
+    <arg name="feedback_arm" value="5" />
+    <arg name="feedback_joint_count" value="5" />
+    <arg name="feedback_rate" value="30.0" />
+    <arg name="discovery_enabled" value="false" />
+    <arg name="tactile_enabled" value="false" />
+  </include>
+</launch>
