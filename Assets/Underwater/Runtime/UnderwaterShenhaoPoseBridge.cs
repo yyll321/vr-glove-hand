@@ -12,8 +12,9 @@ namespace UnderwaterBaseline
         [SerializeField] UnderwaterMotor motor;
         [SerializeField] PicoArmPoseDriver poolArm;
         [SerializeField] PicoArmPoseDriver seabedArm;
-        [SerializeField, Range(0.1f, 1.5f)] float positionScale = 0.65f;
-        [SerializeField, Range(0.02f, 0.25f)] float maximumOffsetMetres = 0.12f;
+        [SerializeField, Range(0.005f, 1.5f)] float positionScale = 0.065f;
+        [SerializeField, Range(0.001f, 0.25f)] float maximumOffsetMetres = 0.012f;
+        [SerializeField, Range(0.5f, 180f)] float maximumTranslationJointOffset = 4f;
         [SerializeField, Range(-180f, 180f)] float trackingYaw;
         [SerializeField] bool invertWrist;
         [SerializeField] Vector4 previewJointSigns = Vector4.one;
@@ -86,6 +87,7 @@ namespace UnderwaterBaseline
         {
             pose.PositionScale = positionScale;
             pose.MaximumOffsetMetres = maximumOffsetMetres;
+            pose.MaximumTranslationJointOffset = maximumTranslationJointOffset;
             pose.ControllerYaw = trackingYaw;
             pose.RollSign = invertWrist ? -1f : 1f;
             bool valid = pose.Read(tracked, position, rotation, grip, arm.Latest.Position,

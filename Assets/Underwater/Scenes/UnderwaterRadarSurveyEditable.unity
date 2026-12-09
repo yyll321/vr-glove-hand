@@ -106238,8 +106238,9 @@ MonoBehaviour:
   motor: {fileID: 6760376107593058603}
   poolArm: {fileID: 8596229464055433145}
   seabedArm: {fileID: 8596229464787903006}
-  positionScale: 0.65
-  maximumOffsetMetres: 0.12
+  positionScale: 0.065
+  maximumOffsetMetres: 0.012
+  maximumTranslationJointOffset: 4
   trackingYaw: 0
   invertWrist: 0
   previewJointSigns: {x: 1, y: 1, z: 1, w: 1}

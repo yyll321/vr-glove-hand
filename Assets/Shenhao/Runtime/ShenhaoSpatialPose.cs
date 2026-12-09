@@ -15,6 +15,7 @@ namespace Shenhao
         Vector3 lastHand;
         Quaternion rotationAnchor;
         Vector3 tipAnchor;
+        Vector3 jointAnchor;
         float wristAnchor;
         bool waitForRelease = true;
         bool engaged;
@@ -22,6 +23,7 @@ namespace Shenhao
         public float PositionScale { get; set; } = 0.65f;
         public float MaximumOffsetMetres { get; set; } = 0.12f;
         public float MaximumJointCommand { get; set; } = 5f;
+        public float MaximumTranslationJointOffset { get; set; } = 180f;
         public float MaximumWristOffset { get; set; } = 40f;
         public float ControllerYaw { get; set; }
         public float RollSign { get; set; } = 1f;
@@ -72,6 +74,7 @@ namespace Shenhao
                 handAnchor = lastHand = position;
                 rotationAnchor = rotation.normalized;
                 tipAnchor = TargetMetres = FeedbackMetres;
+                jointAnchor = actual;
                 wristAnchor = TargetWrist = feedback.J4;
                 Status = "已记录起点 · 移动或扭转手柄";
                 return true;
@@ -102,12 +105,27 @@ namespace Shenhao
                 Status = "目标不可达 · 等待回到工作范围";
                 return false;
             }
-            Vector3 error = targetJoints - actual;
+            // Near the upright pose, even millimetres of tip travel can demand a large base rotation.
+            // Scale the coupled joint offsets together to limit the motion from this grip anchor.
+            Vector3 fromAnchor = JointDelta(jointAnchor, targetJoints);
+            float largestOffset = Mathf.Max(Mathf.Abs(fromAnchor.x), Mathf.Max(Mathf.Abs(fromAnchor.y), Mathf.Abs(fromAnchor.z)));
+            if (largestOffset > MaximumTranslationJointOffset)
+            {
+                targetJoints = jointAnchor + fromAnchor * (MaximumTranslationJointOffset / largestOffset);
+                TargetMetres = Forward(targetJoints);
+                Status = "跟随中 · 单次握持关节幅度已限幅";
+            }
+            else
+                Status = (requested - TargetMetres).sqrMagnitude > 1e-7f ? "跟随中 · 目标已限在工作空间内" : "跟随手柄位姿";
+
+            Vector3 error = JointDelta(actual, targetJoints);
             axisVelocity = Vector3.ClampMagnitude(new Vector3(Drive(error.x), Drive(error.y), Drive(error.z)), MaximumJointCommand);
             wristVelocity = Mathf.Clamp(Drive(TargetWrist - feedback.J4), -MaximumJointCommand, MaximumJointCommand);
-            Status = (requested - TargetMetres).sqrMagnitude > 1e-7f ? "跟随中 · 目标已限在工作空间内" : "跟随手柄位姿";
             return true;
         }
+
+        static Vector3 JointDelta(Vector3 from, Vector3 to) => new Vector3(Mathf.DeltaAngle(from.x, to.x),
+            Mathf.DeltaAngle(from.y, to.y), Mathf.DeltaAngle(from.z, to.z));
 
         static float Drive(float error) => Mathf.Abs(error) <= 0.35f ? 0f : 0.52f * error;
 
