@@ -281,7 +281,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
-    parser.add_argument("--replay", type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--replay", type=Path)
+    source.add_argument("--standalone-live", action="store_true",
+                        help="Bench only. Own the raw HandDriver input while Unity is stopped.")
     parser.add_argument("--take", type=int, default=2)
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--duration", type=float)

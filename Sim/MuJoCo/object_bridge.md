@@ -1,4 +1,21 @@
-# WA100 物体运行时桥
+# WA100 手与物体运行时桥
+
+## Unity 和 MuJoCo 共用一份物理状态
+
+从工程根目录运行 `Tools/Start-Wa100HandDriverMuJoCo.ps1`。服务只使用本机 UDP 5560。在 `UnderwaterRadarSurveyEditable` 进入 Play，打开 **Tools → Underwater → WA100 → Glove Anchor Mapping**。
+
+1. 选择带「当前操作区」标记的 WA100，点「启用已选标定并校零」。自然张开手，等校零提示消失并出现角色号。
+2. 对照面板里的对掌和屈伸两行，分别做只移动拇指根和只弯拇指指节的动作。
+3. 点「同步当前区的 WA100 与物体」。Unity 收到第一帧后切换到纯显示关节和物体。MuJoCo 查看窗口读取服务里的同一个模型和状态。
+4. 「结束 MuJoCo 同步」恢复该区本次 Play 开始同步前的物体模式。也可退出 Play。
+
+手套原始角度仍由 Unity 的既有接收器在 5555 接收。Unity 用当前标定的同一映射发送六路期望弧度和腕姿，MuJoCo 以 1 ms 求解 11 轴与物体，50 Hz 回传同一步的实际关节角、掌座、物体位姿和指尖力。Unity 手模型按回传状态显示，拇指对掌和远节依照 U1 换符号，Pitch 保持 0°。腕部仍由场景给定位姿，MuJoCo 负责手指和任务物体间的接触。场景动物按原 BoxCollider 代理建模。
+
+状态同时记录手套报文进 Unity、Unity 发命令、MuJoCo 发状态和 Unity 应用的时间。这里的延迟从 HandDriver 报文到达 Unity 开始计量。手套超过 200 ms 未更新时，MuJoCo 保持手指姿态。Unity 超过 200 ms 未收到后端回包时固定手和物体的最后显示状态。
+
+单独排查手套时，可显式用 `-Replay` 回放，或退出 Unity Play 后用 `-StandaloneLive` 临时占用手套口。
+
+## 旧版物体模式
 
 从工程根目录启动本机 MuJoCo 物体服务。
 
@@ -11,7 +28,7 @@ $env:PYTHONPATH = (Resolve-Path -LiteralPath 'Logs/MuJoCo/u1-runtime').Path
 
 服务绑定本机 UDP `127.0.0.1:5560`。Unity 使用同一个客户端 socket 发送状态并接收回包。目标由当前活动区域决定，只有选为 MuJoCo 的物体进入这次会话。手套继续使用原端口与既有映射。
 
-## 数据
+### 数据
 
 - Unity 按 50 Hz 读取六个实际 `ArticulationBody.jointPosition` 坐标。顺序为拇指对掌、拇指屈伸、食指、中指、无名指、小指。对掌取负，角度单位为弧度。报文同时保留实际腕位姿和 `base_link` 位姿。`palm_flange_position_m` 将掌壳已有的局部安装法兰偏置（横向 −4.8 mm、沿手轴 +62.6 mm）转到 Unity 世界坐标，作为 MuJoCo 掌座原点。
 - `thumb_mount_offset_m` 记录拇指根相对法兰的位置，使用已换算为场景米的掌座局部坐标。服务在建立会话时使用它放置拇指。已有的旧报文缺省这两项时沿用原坐标。
@@ -21,7 +38,7 @@ $env:PYTHONPATH = (Resolve-Path -LiteralPath 'Logs/MuJoCo/u1-runtime').Path
 
 本轮使用现有目标的 BoxCollider 尺寸与刚体质量建自由体，支撑平面取初始目标底部高度，接触沿用 U3 指垫。海星和鱿鱼在这里是刚性碰撞代理。持有标记反映指尖接触，提升高度和滑动由物体动力学决定。
 
-## 本机验收
+### 旧版验收
 
 主场景 Play 使用隔离的 HandDriver 回放输入。池区与海底各通过 18 项检查，出方向实测 50.08 Hz 与 50.94 Hz。回包驱动目标分别下落 0.2581 m、0.2365 m，并转动 28.461°、25.953°。杀掉独立 MuJoCo 进程后，两个区域的物体都在半空无可测位移或转角，Unity 只报告一次断流，回放手套仍能改变关节实测角。
 

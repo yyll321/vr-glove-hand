@@ -1,7 +1,8 @@
 param(
     [string]$Profile,
     [string]$Python,
-    [int]$Port = 5555,
+    [int]$Port,
+    [switch]$StandaloneLive,
     [switch]$Replay,
     [string]$Capture,
     [int]$Take = 2,
@@ -22,7 +23,12 @@ if (!$Python) {
         (Get-Command python -ErrorAction Stop).Source
     }
 }
-if (!$Profile) {
+if ($StandaloneLive -and ($Replay -or $Capture)) { throw 'Choose standalone live input or replay.' }
+$standalone = $StandaloneLive -or $Replay -or $Capture
+if (!$standalone -and ($Profile -or $Admittance -or $ForwardPort -or $Report)) {
+    throw 'These options require -Replay, -Capture, or -StandaloneLive. Unity loads the profile in shared mode.'
+}
+if ($standalone -and !$Profile) {
     $sessions = Join-Path $project 'Logs/MuJoCo/ObjectBridge/GloveAnchorsLive'
     if (Test-Path -LiteralPath $sessions) {
         $profiles = Get-ChildItem -LiteralPath $sessions -Recurse -File -Filter 'profile.json' |
@@ -41,17 +47,25 @@ if (!$Profile) {
     }
     if (!$Profile) { throw 'Supply -Profile with a profile.json that passed continuous mapping validation.' }
 }
-$Profile = (Resolve-Path -LiteralPath $Profile).Path
-$cli = @((Join-Path $project 'Sim/MuJoCo/handdriver_mujoco.py'), '--profile', $Profile, '--port', $Port)
-if ($Replay -or $Capture) {
-    if (!$Capture) { $Capture = Join-Path (Split-Path -Parent $Profile) 'capture.jsonl' }
-    $cli += @('--replay', (Resolve-Path -LiteralPath $Capture).Path, '--take', $Take)
+if ($standalone) {
+    $Profile = (Resolve-Path -LiteralPath $Profile).Path
+    if (!$Port) { $Port = 5555 }
+    $cli = @((Join-Path $project 'Sim/MuJoCo/handdriver_mujoco.py'), '--profile', $Profile, '--port', $Port)
+    if ($StandaloneLive) { $cli += '--standalone-live' }
+    if ($Replay -or $Capture) {
+        if (!$Capture) { $Capture = Join-Path (Split-Path -Parent $Profile) 'capture.jsonl' }
+        $cli += @('--replay', (Resolve-Path -LiteralPath $Capture).Path, '--take', $Take)
+    }
+    if ($Headless) { $cli += '--headless' }
+    if ($Admittance) { $cli += '--admittance' }
+    if ($ForwardPort) { $cli += @('--forward-port', $ForwardPort) }
+    if ($Report) { $cli += @('--report', $Report) }
+} else {
+    if (!$Port) { $Port = 5560 }
+    $cli = @((Join-Path $project 'Sim/MuJoCo/object_bridge.py'), '--port', $Port)
+    if (!$Headless) { $cli += '--viewer' }
 }
-if ($Headless) { $cli += '--headless' }
-if ($Admittance) { $cli += '--admittance' }
-if ($ForwardPort) { $cli += @('--forward-port', $ForwardPort) }
 if ($Duration) { $cli += @('--duration', $Duration) }
-if ($Report) { $cli += @('--report', $Report) }
 
 $previousPythonPath = $env:PYTHONPATH
 $runtime = Join-Path $project 'Logs/MuJoCo/u1-runtime'

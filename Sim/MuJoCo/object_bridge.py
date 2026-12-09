@@ -1,6 +1,7 @@
-"""Prescribe the Unity hand and return only free-body poses over loopback UDP."""
+"""Run the scene's WA100 and free objects over loopback UDP."""
 
 import argparse
+from contextlib import nullcontext
 from dataclasses import dataclass
 import json
 import socket
@@ -11,6 +12,7 @@ import mujoco as mj
 import numpy as np
 
 from u3_scene import build_scene
+from u2_bridge import CLOSE_RAD_S, OPEN_RAD_S, WATCHDOG_S
 from underwater import PADS, SLIDING_FRICTION, vec
 from verify_wa100 import MODEL, read_mesh_assets
 
@@ -22,6 +24,8 @@ SEND_EVERY_STEPS = 20
 MAX_PACKET_BYTES = 8192
 ACTIVE = ("Thumb_J1", "Thumb_J2", "Index_Finger_J1", "Middle_Finger_J1",
           "Ring_Finger_J1", "Little_Finger_J1")
+HINGES = (ACTIVE[0], ACTIVE[1], "Thumb_J3",
+          *(f"{finger}_Finger_J{axis}" for finger in ("Index", "Middle", "Ring", "Little") for axis in (1, 2)))
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,9 @@ class HandSample:
     hand_scale: float = 1.0
     flange_position: np.ndarray | None = None
     thumb_mount: np.ndarray | None = None
+    targets: np.ndarray | None = None
+    glove_rx_us: int = 0
+    unity_tx_us: int = 0
 
 
 def components(value, keys):
@@ -84,6 +91,13 @@ def pose_to_unity(position, quat):
     return {"position": position_to_unity(position), "quaternion": dict(x=y, y=-z, z=-x, w=w)}
 
 
+def hand_angles(values):
+    angles = np.asarray(values, dtype=float)
+    if angles.shape != (len(ACTIVE),) or not np.isfinite(angles).all() or np.any(np.abs(angles) > np.pi):
+        raise ValueError("Expected six finite hand angles in radians")
+    return angles
+
+
 def decode(packet):
     if not 0 < len(packet) <= MAX_PACKET_BYTES:
         raise ValueError("Packet length")
@@ -93,9 +107,16 @@ def decode(packet):
     session, seq = frame["session"], frame["sequence"]
     if not isinstance(session, str) or not 0 < len(session) <= 64 or type(seq) is not int or seq < 1:
         raise ValueError("Session or sequence")
-    angles = np.asarray(frame["qpos"], dtype=float)
-    if angles.shape != (len(ACTIVE),) or not np.isfinite(angles).all() or np.any(np.abs(angles) > np.pi):
-        raise ValueError("Expected six finite hand angles in radians")
+    angles = hand_angles(frame["qpos"])
+    authority = frame.get("hand_control", "unity")
+    if authority not in ("unity", "mujoco"):
+        raise ValueError("Hand control mode")
+    targets, glove_rx_us, unity_tx_us = None, 0, 0
+    if authority == "mujoco":
+        targets = hand_angles(frame["target_rad"])
+        glove_rx_us, unity_tx_us = (frame[key] for key in ("glove_rx_us", "unity_tx_us"))
+        if any(type(stamp) is not int or not 0 <= stamp < 2**63 for stamp in (glove_rx_us, unity_tx_us)):
+            raise ValueError("Timestamp")
     floor = float(frame["floor_y_m"])
     scale = float(frame.get("hand_scale", 1.0))
     if not np.isfinite(floor) or not 0.1 <= scale <= 5 or not 1 <= len(frame["objects"]) <= 8:
@@ -120,15 +141,17 @@ def decode(packet):
     return HandSample(session, seq, angles, pose_from_unity(frame["wrist"]), pose_from_unity(frame["palm"]),
                       floor, tuple(objects), scale,
                       position_from_unity(flange_position) if flange_position is not None else None,
-                      position_from_unity(thumb_mount) if thumb_mount is not None else None)
+                      position_from_unity(thumb_mount) if thumb_mount is not None else None,
+                      targets, glove_rx_us, unity_tx_us)
 
 
 class ObjectWorld:
     def __init__(self, template, assets, sample):
+        self.drives_hand = sample.targets is not None
         self.origin = sample.objects[0].pose.position.copy()
         self.origin[2] = sample.floor_height
         root = ET.fromstring(template)
-        root.set("model", "WA100_tracked_objects")
+        root.set("model", "WA100_scene_physics" if self.drives_hand else "WA100_tracked_objects")
         world = root.find("worldbody")
         carriage = world.find("body[@name='wrist_carriage']")
         palm = carriage.find("body[@name='base_link']")
@@ -148,10 +171,16 @@ class ObjectWorld:
             # Unity supplies this observed attachment in scene metres, including scale.
             palm.find("body[@name='Thumb_L1']").set("pos", vec(sample.thumb_mount))
         ET.SubElement(palm, "freejoint", name="tracked_palm")
-        for tag in ("keyframe", "actuator"):
-            element = root.find(tag)
-            if element is not None:
-                root.remove(element)
+        keyframe = root.find("keyframe")
+        if keyframe is not None:
+            root.remove(keyframe)
+        actuators = root.find("actuator")
+        if self.drives_hand:
+            for actuator in list(actuators):
+                if actuator.get("joint") not in ACTIVE:
+                    actuators.remove(actuator)
+        else:
+            root.remove(actuators)
 
         names = []
         for index, item in enumerate(sample.objects):
@@ -167,12 +196,10 @@ class ObjectWorld:
                           size=vec(item.size / 2), contype="2", conaffinity="3", condim="4",
                           friction=f"{SLIDING_FRICTION} 0.001 0")
 
-        # The CAD hand keeps its articulated kinematics and U3 pad locations.
-        # Only the free objects are integrated across samples. Every 1 ms the
-        # hand pose and velocity are prescribed from the Unity observations.
         self.model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), assets)
         self.data = mj.MjData(self.model)
         self.active = np.array([self.model.joint(name).qposadr[0] for name in ACTIVE])
+        self.hinges = np.array([self.model.joint(name).qposadr[0] for name in HINGES])
         self.couplings = self.model.jnt_qposadr[self.model.eq_obj1id], self.model.jnt_qposadr[self.model.eq_obj2id]
         self.hand_nq = self.model.joint(names[0]).qposadr[0]
         self.hand_nv = self.model.joint(names[0]).dofadr[0]
@@ -180,15 +207,30 @@ class ObjectWorld:
         self.object_geom = {self.model.geom(name).id: i for i, name in enumerate(names)}
         self.object_ids = [item.id for item in sample.objects]
         self.pad_geom = {self.model.geom("pad_" + finger).id: i for i, finger in enumerate(PADS)}
-        # Numerical inertia of the prescribed hand, within the contact solve
-        # only. Object masses are taken unchanged from the Unity registration.
-        self.model.dof_armature[:self.hand_nv] = [5] * 3 + [0.25] * 3 + [0.04] * (self.hand_nv - 6)
+        # The wrist is prescribed in both modes. In the legacy mode all hand
+        # joints were also prescribed and used numerical armature for contact.
+        self.model.dof_armature[:6] = [5] * 3 + [0.25] * 3
+        if not self.drives_hand:
+            self.model.dof_armature[6:self.hand_nv] = 0.04
         self.previous = self.model.qpos0.copy()
         self.reference = self.previous.copy()
         self.velocity = np.zeros(self.model.nv)
         self.goal = self.hand_reference(sample)
         self.previous[:self.hand_nq] = self.goal
         self.data.qpos[:] = self.previous
+        self.mount_offset = np.zeros(3)
+        if sample.flange_position is not None:
+            w, x, y, z = sample.palm.quaternion
+            mj.mju_rotVecQuat(self.mount_offset, sample.palm.position - sample.flange_position,
+                             np.array([w, -x, -y, -z]))
+        self.tracking = False
+        self.latest = sample
+        if self.drives_hand:
+            if self.model.nu != len(ACTIVE) or self.model.neq != 5:
+                raise ValueError("Expected six finger actuators and five couplings")
+            self.actuators = np.array([self.model.actuator("drive_" + name).id for name in ACTIVE])
+            self.limits = self.model.actuator_ctrlrange[self.actuators].T
+            self.data.ctrl[self.actuators] = np.clip(self.data.qpos[self.active], *self.limits)
         self.steps = 0
         self.progress = SEND_EVERY_STEPS
         self.start = self.goal
@@ -206,6 +248,7 @@ class ObjectWorld:
         return qpos[:self.hand_nq]
 
     def set_hand(self, sample):
+        self.latest = sample
         self.start = self.previous[:self.hand_nq].copy()
         self.goal = self.hand_reference(sample)
         if np.dot(self.start[3:7], self.goal[3:7]) < 0:
@@ -219,13 +262,41 @@ class ObjectWorld:
         hand[:] = self.start + ratio * (self.goal - self.start)
         hand[3:7] /= np.linalg.norm(hand[3:7])
         mj.mj_differentiatePos(self.model, self.velocity, STEP_S, self.previous, self.reference)
-        self.data.qpos[:self.hand_nq] = hand
-        self.data.qvel[:self.hand_nv] = self.velocity[:self.hand_nv]
+        # Preserve wrist velocity in contact. Only the legacy mode overwrites
+        # finger positions. In shared physics mode the hinges react to forces.
+        nq, nv = (7, 6) if self.drives_hand else (self.hand_nq, self.hand_nv)
+        self.data.qpos[:nq] = hand[:nq]
+        self.data.qvel[:nv] = self.velocity[:nv]
         self.previous[:self.hand_nq] = hand
+        held = None
+        if self.drives_hand:
+            age_us = time.time_ns() // 1000 - self.latest.glove_rx_us
+            self.tracking = 0 <= age_us < WATCHDOG_S * 1_000_000
+            if self.tracking:
+                target = np.clip(self.latest.targets, *self.limits)
+                delta = target - self.data.ctrl[self.actuators]
+                self.data.ctrl[self.actuators] += np.clip(delta, -OPEN_RAD_S * STEP_S, CLOSE_RAD_S * STEP_S)
+            else:
+                held = self.data.qpos[7:self.hand_nq].copy()
+                self.data.qvel[6:self.hand_nv] = 0
+                self.data.ctrl[self.actuators] = np.clip(self.data.qpos[self.active], *self.limits)
         mj.mj_step(self.model, self.data)
+        if held is not None:
+            self.data.qpos[7:self.hand_nq] = held
+            self.data.qvel[6:self.hand_nv] = 0
         self.steps += 1
         if np.any(self.data.warning.number) or not np.isfinite(self.data.qpos).all():
             raise RuntimeError("MuJoCo warning or non-finite object simulation")
+
+    def hand_state(self):
+        quat = self.data.qpos[3:7]
+        offset = np.empty(3)
+        mj.mju_rotVecQuat(offset, self.mount_offset, quat)
+        return {"hand_qpos_rad": self.data.qpos[self.hinges].tolist(),
+                "palm": pose_to_unity(self.data.qpos[:3] + self.origin + offset, quat),
+                "sim_step": self.steps, "sequence": self.latest.sequence,
+                "glove_rx_us": self.latest.glove_rx_us, "unity_tx_us": self.latest.unity_tx_us,
+                "tracking": self.tracking}
 
     def object_states(self):
         forces = np.zeros((len(self.object_ids), len(self.pad_geom)))
@@ -249,64 +320,98 @@ class ObjectWorld:
         return states
 
 
-def serve(duration=None):
+def open_viewer(world):
+    from mujoco import viewer
+
+    window = viewer.launch_passive(world.model, world.data)
+    with window.lock():
+        window.cam.lookat[:] = (world.data.qpos[:3] + world.data.qpos[world.object_qpos[0]:][:3]) * 0.5
+        window.cam.distance = max(0.48, float(np.linalg.norm(world.data.qpos[:3])))
+        window.cam.elevation = -25
+    return window
+
+
+def serve(duration=None, port=PORT, show_viewer=False):
     # Reuse the U3 geometry. This reads/builds the template without stepping it.
     template = build_scene().xml
     _, assets = read_mesh_assets(ET.parse(MODEL).getroot())
-    world = peer = session = None
+    world = peer = session = viewer = None
     last_sequence = 0
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as relay:
-        relay.bind(("127.0.0.1", PORT))
+        relay.bind(("127.0.0.1", port))
         relay.setblocking(False)
-        print(f"WA100 object service listening on 127.0.0.1:{PORT}", flush=True)
+        print(f"WA100 scene service listening on 127.0.0.1:{port}", flush=True)
         started = deadline = time.monotonic()
-        while duration is None or time.monotonic() - started < duration:
-            for _ in range(32):
-                try:
-                    packet, source = relay.recvfrom(MAX_PACKET_BYTES + 1)
-                except (BlockingIOError, ConnectionResetError):
-                    break
-                try:
-                    sample = decode(packet)
-                except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
-                    continue
-                if (source, sample.session) != (peer, session):
-                    world = ObjectWorld(template, assets, sample)
-                    peer, session = source, sample.session
-                    last_sequence = 0
-                    deadline = time.monotonic()
-                    print(f"Registered {len(world.object_ids)} object(s) for {session}", flush=True)
-                if sample.sequence > last_sequence:
-                    last_sequence = sample.sequence
-                    world.set_hand(sample)
-
-            now = time.monotonic()
-            if world is None:
-                time.sleep(STEP_S)
-                continue
-            # Nip unbounded catch-up if the host was suspended.
-            deadline = max(deadline, now - 0.020)
-            while deadline <= now:
-                world.step()
-                deadline += STEP_S
-                if world.steps % SEND_EVERY_STEPS == 0:
-                    response = {"protocol": PROTOCOL, "session": session, "sim_time": world.data.time,
-                                "objects": world.object_states(), "sent_utc_us": time.time_ns() // 1000}
+        try:
+            while duration is None or time.monotonic() - started < duration:
+                for _ in range(32):
                     try:
-                        relay.sendto(json.dumps(response, allow_nan=False, separators=(",", ":")).encode(), peer)
+                        packet, source = relay.recvfrom(MAX_PACKET_BYTES + 1)
                     except (BlockingIOError, ConnectionResetError):
-                        pass
-            time.sleep(max(0, min(STEP_S, deadline - time.monotonic())))
+                        break
+                    try:
+                        sample = decode(packet)
+                    except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+                        continue
+                    if (source, sample.session) != (peer, session):
+                        if viewer is not None:
+                            viewer.close()
+                            viewer = None
+                        world = ObjectWorld(template, assets, sample)
+                        if show_viewer:
+                            viewer = open_viewer(world)
+                        peer, session = source, sample.session
+                        last_sequence = 0
+                        deadline = time.monotonic()
+                        mode = "MuJoCo hand" if world.drives_hand else "Unity hand"
+                        print(f"Registered {len(world.object_ids)} object(s) with {mode} for {session}", flush=True)
+                    if sample.sequence > last_sequence and world.drives_hand == (sample.targets is not None):
+                        last_sequence = sample.sequence
+                        world.set_hand(sample)
+
+                now = time.monotonic()
+                if world is None:
+                    time.sleep(STEP_S)
+                    continue
+                redraw = False
+                deadline = max(deadline, now - 0.020)
+                visible = viewer is not None and viewer.is_running()
+                with viewer.lock() if visible else nullcontext():
+                    while deadline <= now:
+                        world.step()
+                        deadline += STEP_S
+                        if world.steps % SEND_EVERY_STEPS != 0:
+                            continue
+                        if world.drives_hand:
+                            # Calculate viewer transforms and contact forces at the returned qpos.
+                            mj.mj_forward(world.model, world.data)
+                        response = {"protocol": PROTOCOL, "session": session, "sim_time": world.data.time,
+                                    "objects": world.object_states(), "sent_utc_us": time.time_ns() // 1000}
+                        if world.drives_hand:
+                            response.update(world.hand_state())
+                        try:
+                            relay.sendto(json.dumps(response, allow_nan=False, separators=(",", ":")).encode(), peer)
+                        except (BlockingIOError, ConnectionResetError):
+                            pass
+                        redraw = True
+                if visible and redraw:
+                    viewer.sync()
+                time.sleep(max(0, min(STEP_S, deadline - time.monotonic())))
+        finally:
+            if viewer is not None:
+                viewer.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--duration", type=float, help="Exit after this many wall-clock seconds")
+    parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--viewer", action="store_true", help="Display the same physics state sent to Unity")
     args = parser.parse_args()
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be positive")
     try:
-        serve(args.duration)
+        serve(args.duration, args.port, args.viewer)
     except KeyboardInterrupt:
         pass
 

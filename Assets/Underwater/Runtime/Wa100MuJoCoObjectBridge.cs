@@ -23,8 +23,20 @@ namespace UnderwaterBaseline
             "Thumb_J1_Yaw", "Thumb_J2", "Index_Finger_J1",
             "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1"
         };
+        static readonly int[] ActiveStateIndices = { 0, 1, 3, 5, 7, 9 };
 
         [SerializeField] UnderwaterGraspTask[] tasks;
+        [SerializeField] bool sharedHandRequested;
+        public bool SharedHandRequested { get => sharedHandRequested; set => sharedHandRequested = value; }
+        public bool SharedHandVisible => handView?.Active == true;
+        public bool SharedHandFeedbackFresh => SharedHandVisible && !timedOut;
+        public bool TrackingGlove { get; private set; }
+        public long SimStep { get; private set; }
+        public float MaxDisplayErrorDegrees { get; private set; }
+        public double GloveToDisplayMs { get; private set; } = double.NaN;
+        public IReadOnlyList<float> RequestedUnityDegrees => requestedDegrees;
+        public IReadOnlyList<float> DisplayedUnityDegrees => displayedDegrees;
+        public UnderwaterGraspTask CurrentTask => ActiveTask();
 
         [Serializable] sealed class WirePose
         {
@@ -51,8 +63,11 @@ namespace UnderwaterBaseline
         [Serializable] sealed class HandFrame
         {
             public string protocol = Protocol, session;
+            public string hand_control = "unity";
             public int sequence;
             public float[] qpos = new float[ActiveNames.Length];
+            public float[] target_rad = new float[ActiveNames.Length];
+            public long glove_rx_us, unity_tx_us;
             public WirePose wrist = new WirePose(), palm = new WirePose();
             public Vector3 palm_flange_position_m, thumb_mount_offset_m;
             public float floor_y_m, hand_scale;
@@ -71,20 +86,28 @@ namespace UnderwaterBaseline
         {
             public string protocol, session;
             public double sim_time;
-            public long sent_utc_us;
+            public long sent_utc_us, sim_step, glove_rx_us, unity_tx_us;
+            public int sequence;
+            public bool tracking;
+            public WirePose palm;
+            public float[] hand_qpos_rad;
             public ObjectState[] objects;
         }
 
         readonly List<UnderwaterGraspTarget> selection = new List<UnderwaterGraspTarget>();
-        readonly ArticulationBody[] joints = new ArticulationBody[ActiveNames.Length];
+        readonly Wa100UdexRealArticulationMapper.JointMapping[] bindings =
+            new Wa100UdexRealArticulationMapper.JointMapping[ActiveNames.Length];
+        readonly float[] requestedDegrees = new float[ActiveNames.Length];
+        readonly float[] displayedDegrees = new float[Wa100MuJoCoHandView.JointNames.Length];
         UnderwaterGraspTask boundTask;
         UnderwaterGraspTarget[] boundTargets;
+        Wa100MuJoCoHandView handView;
         Transform palm;
         HandFrame outgoing;
         UdpClient socket;
         IPEndPoint from;
         double nextSend, lastReceived, nextTimingLog, lastSimTime;
-        bool timedOut;
+        bool timedOut, boundSharedHand;
 
         void LateUpdate()
         {
@@ -98,11 +121,24 @@ namespace UnderwaterBaseline
             if (!SameSelection(task)) Bind(task);
             if (socket == null) return;
 
+            if (boundSharedHand)
+            {
+                double tick = Time.realtimeSinceStartupAsDouble;
+                if (tick >= nextSend)
+                {
+                    SendHandPose();
+                    nextSend = Math.Max(nextSend + SendPeriod, tick);
+                }
+                handView.HoldPose();
+            }
             ReceiveObjectPoses();
             if (!timedOut && Time.realtimeSinceStartupAsDouble - lastReceived >= TimeoutSeconds)
             {
                 timedOut = true;
-                Debug.LogWarning("[WA100 MuJoCo objects] No object frame for 200 ms. Holding last object pose.", this);
+                TrackingGlove = false;
+                Debug.LogWarning(boundSharedHand
+                    ? "[WA100 MuJoCo] No shared pose for 200 ms. Holding last hand and object poses."
+                    : "[WA100 MuJoCo objects] No object frame for 200 ms. Holding last object pose.", this);
             }
         }
 
@@ -110,7 +146,7 @@ namespace UnderwaterBaseline
         // independently because the scene can select a different physics rate.
         void FixedUpdate()
         {
-            if (socket == null || !boundTask || !boundTask.arm || !boundTask.arm.Motor ||
+            if (boundSharedHand || socket == null || !boundTask || !boundTask.arm || !boundTask.arm.Motor ||
                 boundTask.arm.Motor.InSeabed != boundTask.arm.SeabedArea) return;
             double tick = Time.fixedUnscaledTimeAsDouble;
             if (tick < nextSend) return;
@@ -130,7 +166,8 @@ namespace UnderwaterBaseline
 
         bool SameSelection(UnderwaterGraspTask task)
         {
-            if (boundTask != task || boundTargets == null || boundTargets.Length != selection.Count) return false;
+            if (boundTask != task || boundSharedHand != sharedHandRequested ||
+                boundTargets == null || boundTargets.Length != selection.Count) return false;
             for (int i = 0; i < selection.Count; i++)
                 if (boundTargets[i] != selection[i]) return false;
             return true;
@@ -138,14 +175,22 @@ namespace UnderwaterBaseline
 
         void Bind(UnderwaterGraspTask task)
         {
-            CloseSocket();
+            CloseLink();
             boundTask = task;
+            boundSharedHand = sharedHandRequested;
             boundTargets = selection.ToArray();
             if (boundTargets.Length == 0) return;
 
             if (!task.glove || !task.arm.Wrist || task.glove.JointMappings == null)
             {
                 Debug.LogError("[WA100 MuJoCo objects] Missing scene wrist or WA100 bindings.", this);
+                return;
+            }
+            if (boundSharedHand && (!task.glove.MatchHandDriverAngles || !task.glove.isActiveAndEnabled ||
+                Array.Exists(task.targets, target => target && target.isActiveAndEnabled &&
+                    target.Mode != UnderwaterGraspTarget.DriveMode.MuJoCo)))
+            {
+                Debug.LogError("[WA100 MuJoCo] Shared mode needs the HandDriver mapper and all active task targets set to MuJoCo.", this);
                 return;
             }
             for (int i = 0; i < ActiveNames.Length; i++)
@@ -156,7 +201,7 @@ namespace UnderwaterBaseline
                     Debug.LogError("[WA100 MuJoCo objects] Missing hinge " + ActiveNames[i], this);
                     return;
                 }
-                joints[i] = binding.Joint;
+                bindings[i] = binding;
             }
             palm = null;
             foreach (var body in task.glove.GetComponentsInChildren<ArticulationBody>(true))
@@ -171,13 +216,14 @@ namespace UnderwaterBaseline
             outgoing = new HandFrame
             {
                 session = Guid.NewGuid().ToString("N"),
+                hand_control = boundSharedHand ? "mujoco" : "unity",
                 objects = new ObjectRegistration[boundTargets.Length],
                 floor_y_m = float.PositiveInfinity,
                 hand_scale = (Mathf.Abs(palmScale.x) + Mathf.Abs(palmScale.y) + Mathf.Abs(palmScale.z)) / 3,
                 // The thumb mount has a different scene offset from the four fingers.
                 // Express its pivot relative to the flange in scaled palm-local metres.
                 thumb_mount_offset_m = Quaternion.Inverse(palm.rotation) *
-                    (joints[0].transform.position - palm.TransformPoint(PalmFlangeOffset))
+                    (bindings[0].Joint.transform.position - palm.TransformPoint(PalmFlangeOffset))
             };
             var ids = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < boundTargets.Length; i++)
@@ -204,14 +250,15 @@ namespace UnderwaterBaseline
                 socket = new UdpClient(AddressFamily.InterNetwork);
                 socket.Connect(IPAddress.Loopback, Port);
                 socket.Client.Blocking = false;
+                if (boundSharedHand) handView = new Wa100MuJoCoHandView(task.glove, palm);
             }
-            catch (SocketException e)
+            catch (Exception e) when (e is SocketException || e is InvalidOperationException)
             {
-                CloseSocket();
-                Debug.LogError("[WA100 MuJoCo objects] Cannot open UDP: " + e.Message, this);
+                CloseLink();
+                Debug.LogError("[WA100 MuJoCo] Cannot start scene link: " + e.Message, this);
                 return;
             }
-            nextSend = Time.fixedUnscaledTimeAsDouble;
+            nextSend = boundSharedHand ? Time.realtimeSinceStartupAsDouble : Time.fixedUnscaledTimeAsDouble;
             nextTimingLog = 0;
             lastReceived = Time.realtimeSinceStartupAsDouble;
             lastSimTime = double.NegativeInfinity;
@@ -220,13 +267,32 @@ namespace UnderwaterBaseline
 
         void SendHandPose()
         {
-            for (int i = 0; i < joints.Length; i++)
+            if (!SharedHandVisible)
             {
-                float angle = joints[i].jointPosition[0];
-                if (!float.IsFinite(angle)) return;
-                // Reduced-space revolute coordinates are already in radians.
-                // Thumb_J3 is a coupled axis and is not transmitted.
-                outgoing.qpos[i] = i == 0 ? -angle : angle;
+                for (int i = 0; i < bindings.Length; i++)
+                {
+                    float angle = bindings[i].Joint.jointPosition[0];
+                    if (!float.IsFinite(angle)) return;
+                    // Reduced-space coordinates are already radians. Thumb_J3 follows via equality.
+                    outgoing.qpos[i] = i == 0 ? -angle : angle;
+                }
+            }
+            if (boundSharedHand)
+            {
+                outgoing.glove_rx_us = 0;
+                var mapper = boundTask.glove;
+                if (mapper.TryReadHandDriverTargets(bindings, requestedDegrees, out var received) &&
+                    DateTimeOffset.TryParse(received, out var stamp))
+                {
+                    for (int i = 0; i < bindings.Length; i++)
+                    {
+                        float command = requestedDegrees[i] * Mathf.Deg2Rad * (i == 0 ? -1 : 1);
+                        if (!float.IsFinite(command)) return;
+                        outgoing.target_rad[i] = command;
+                    }
+                    outgoing.glove_rx_us = (stamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10;
+                }
+                outgoing.unity_tx_us = UnixUs();
             }
             outgoing.wrist.Read(boundTask.arm.Wrist);
             outgoing.palm.Read(palm);
@@ -251,7 +317,7 @@ namespace UnderwaterBaseline
                 {
                     var bytes = socket.Receive(ref from);
                     var packetAt = Time.realtimeSinceStartupAsDouble;
-                    var packetUtcUs = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
+                    var packetUtcUs = UnixUs();
                     var frame = Decode(bytes, minimumSimTime);
                     if (frame == null) continue;
                     latest = frame;
@@ -262,6 +328,17 @@ namespace UnderwaterBaseline
             }
             catch (SocketException) { /* A closed peer may produce an ICMP error on Windows. */ }
             if (latest == null) return;
+            if (boundSharedHand)
+            {
+                MaxDisplayErrorDegrees = handView.Apply(new Pose(latest.palm.position, latest.palm.quaternion.normalized),
+                    latest.hand_qpos_rad, displayedDegrees);
+                SimStep = latest.sim_step;
+                TrackingGlove = latest.tracking;
+                GloveToDisplayMs = latest.tracking && latest.glove_rx_us > 0
+                    ? (UnixUs() - latest.glove_rx_us) / 1000.0 : double.NaN;
+                for (int i = 0; i < bindings.Length; i++)
+                    outgoing.qpos[i] = latest.hand_qpos_rad[ActiveStateIndices[i]];
+            }
             for (int i = 0; i < boundTargets.Length; i++)
             {
                 var state = latest.objects[i];
@@ -277,6 +354,9 @@ namespace UnderwaterBaseline
                     : "unavailable";
                 Debug.Log(FormattableString.Invariant(
                     $"[WA100 MuJoCo objects] mujoco_sim_time_s={lastSimTime:F6} unity_rx_utc_us={receivedUtcUs} sender_to_unity_rx_ms={travel}"), this);
+                if (boundSharedHand)
+                    Debug.Log(FormattableString.Invariant(
+                        $"[WA100 MuJoCo hand] step={SimStep} command_seq={latest.sequence} glove_rx_utc_us={latest.glove_rx_us} unity_tx_utc_us={latest.unity_tx_us} mujoco_tx_utc_us={latest.sent_utc_us} unity_rx_utc_us={receivedUtcUs} glove_to_apply_ms={GloveToDisplayMs:F2} readback_max_error_deg={MaxDisplayErrorDegrees:F6}"), this);
                 nextTimingLog = receivedAt + 1;
             }
             timedOut = false;
@@ -292,6 +372,15 @@ namespace UnderwaterBaseline
             if (frame.protocol != Protocol || frame.session != outgoing.session ||
                 !double.IsFinite(frame.sim_time) || frame.sim_time < 0 || frame.sim_time <= minimumSimTime ||
                 frame.objects == null || frame.objects.Length != boundTargets.Length) return null;
+            if (boundSharedHand)
+            {
+                if (frame.palm == null || !frame.palm.Valid || frame.sim_step < 1 ||
+                    frame.sequence < 1 || frame.sequence > outgoing.sequence ||
+                    frame.hand_qpos_rad == null || frame.hand_qpos_rad.Length != displayedDegrees.Length)
+                    return null;
+                foreach (float angle in frame.hand_qpos_rad)
+                    if (!float.IsFinite(angle) || Mathf.Abs(angle) > Mathf.PI) return null;
+            }
             for (int i = 0; i < boundTargets.Length; i++)
             {
                 var state = frame.objects[i];
@@ -306,16 +395,22 @@ namespace UnderwaterBaseline
         }
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+        static long UnixUs() => (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
 
-        void CloseSocket()
+        void CloseLink()
         {
             socket?.Dispose();
             socket = null;
+            handView?.Dispose();
+            handView = null;
+            TrackingGlove = false;
+            GloveToDisplayMs = double.NaN;
+            SimStep = 0;
         }
 
         void OnDisable()
         {
-            CloseSocket();
+            CloseLink();
             boundTargets = null;
             boundTask = null;
         }
