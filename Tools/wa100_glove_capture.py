@@ -35,14 +35,41 @@ FOCUSED_POSES = (
     ("index_hover", "拇食指尖对着，留约 1 cm。其余三指伸展，手腕放稳。"),
     ("index_pinch", "顺着上一姿态轻轻靠拢，让拇食指尖刚好接触。手腕保持原位。"),
 )
+WRISTS = (
+    ("level", "把手腕摆到与桌面平行。本组全部保持这个角度。"),
+    ("tilted", "现在只转一次，让手腕与桌面约成 30°。本组全部保持这个角度。"),
+)
+PAIRED_PHASES = (
+    ("open", "拇指和食指自然张开。"),
+    ("approach", "让拇指和食指慢慢靠近，留约 1 cm。"),
+    ("reference", "保持约 1 cm 的距离。"),
+    ("finish_approach", "再慢慢靠近。"),
+    ("terminal", "保持。"),
+    ("release", "慢慢张开。"),
+)
+PAIRED_STEP_SECONDS = 7.0
+PAIRED_SAMPLE_PERIOD = 1.0 / 20
+
+
+def paired_segments(repeats):
+    for wrist, prompt in WRISTS:
+        for take in range(1, repeats + 1):
+            pair = ("index_pinch", "index_hover") if take % 2 else ("index_hover", "index_pinch")
+            for pose in pair:
+                yield take, pose, wrist, prompt
+
+
 class Capture:
-    def __init__(self, root, listener, output, side, repeats, focused):
+    def __init__(self, root, listener, output, side, repeats, focused, paired=False):
         self.root, self.listener, self.output = root, listener, output
         self.side, self.repeats = side, repeats
-        self.poses = FOCUSED_POSES if focused else POSES
-        self.setup_seconds = 3.0 if focused else SETUP_SECONDS
+        poses = FOCUSED_POSES if focused else POSES
+        self.segments = list(paired_segments(repeats)) if paired else [
+            (take, pose, None, prompt) for take in range(1, repeats + 1) for pose, prompt in poses
+        ]
+        self.setup_seconds = PAIRED_STEP_SECONDS if paired else 3.0 if focused else SETUP_SECONDS
         self.sample_seconds = 2.5 if focused else SAMPLE_SECONDS
-        self.focused = focused
+        self.protocol = "paired" if paired else "focused" if focused else "full"
         self.started = time.monotonic()
         self.sources = {}
         self.selected = None
@@ -51,15 +78,18 @@ class Capture:
         self.phase = "waiting"
         self.last_status = ()
         self.phase_started = self.started
+        self.paired_phase = 0
+        self.next_sample = self.started
         self.frames_path = output / "capture.jsonl"
 
-        root.title("WA100 手套动作采集")
-        root.geometry("645x340")
+        root.title("WA100 拇食指配对试采" if paired else "WA100 手套动作采集")
+        root.geometry("755x400" if paired else "645x340")
         root.minsize(540, 305)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.columnconfigure(0, weight=1)
         style = ttk.Style(root)
         style.configure("Prompt.TLabel", font=("Microsoft YaHei UI", 17))
+        style.configure("Timer.TLabel", font=("Microsoft YaHei UI", 15))
         style.configure("Info.TLabel", font=("Microsoft YaHei UI", 10))
         frame = ttk.Frame(root, padding=18)
         frame.grid(sticky="nsew")
@@ -67,13 +97,17 @@ class Capture:
         self.connection = tk.StringVar()
         self.prompt = tk.StringVar()
         self.detail = tk.StringVar()
+        self.countdown = tk.StringVar()
         ttk.Label(frame, textvariable=self.connection, style="Info.TLabel").grid(row=0, sticky="w")
         self.picker = ttk.Combobox(frame, state="readonly", width=42)
         self.picker.grid(row=1, sticky="w", pady=(4, 12))
-        ttk.Label(frame, textvariable=self.prompt, style="Prompt.TLabel", wraplength=575).grid(row=2, sticky="w")
-        ttk.Label(frame, textvariable=self.detail, style="Info.TLabel", wraplength=575).grid(row=3, sticky="w", pady=12)
+        wrap = 680 if paired else 575
+        ttk.Label(frame, textvariable=self.prompt, style="Prompt.TLabel", wraplength=wrap).grid(row=2, sticky="w")
+        if paired:
+            ttk.Label(frame, textvariable=self.countdown, style="Timer.TLabel").grid(row=3, sticky="w", pady=(10, 0))
+        ttk.Label(frame, textvariable=self.detail, style="Info.TLabel", wraplength=wrap).grid(row=4, sticky="w", pady=12)
         controls = ttk.Frame(frame)
-        controls.grid(row=4, sticky="w")
+        controls.grid(row=5, sticky="w")
         self.action = ttk.Button(controls, text="开始采集", command=self.start, state="disabled")
         self.action.pack(side="left")
         self.retry = ttk.Button(controls, text="重采本段", command=self.repeat_pose, state="disabled")
@@ -81,7 +115,7 @@ class Capture:
         self.update()
 
     def start(self):
-        if self.phase == "paused":
+        if self.phase in ("paused", "wrist"):
             self.repeat_pose()
             return
         choices = tuple(self.sources)
@@ -90,10 +124,21 @@ class Capture:
             return
         self.selected = choices[choice]
         self.picker.configure(state="disabled")
-        self.repeat_pose()
+        if self.protocol == "paired":
+            self.confirm_wrist()
+        else:
+            self.repeat_pose()
+
+    def confirm_wrist(self):
+        self.phase = "wrist"
+        self.action.configure(text="手腕已摆好，开始这一组")
+        self.retry.configure(state="disabled")
+        self.root.bell()
 
     def repeat_pose(self):
         self.phase, self.phase_started = "prepare", time.monotonic()
+        self.paired_phase = 0
+        self.next_sample = self.phase_started
         self.samples.clear()
         self.root.bell()
         self.action.configure(state="disabled")
@@ -114,14 +159,25 @@ class Capture:
                 self.sources[source] = stamp, count
                 if self.phase != "sample" or source != self.selected:
                     continue
+                take, pose, wrist, _ = self.segments[self.index]
+                if wrist is not None:
+                    if stamp < self.next_sample:
+                        continue
+                    if stamp - self.next_sample >= PAIRED_SAMPLE_PERIOD:
+                        self.next_sample = stamp
+                    self.next_sample += PAIRED_SAMPLE_PERIOD
                 self.sequence += 1
-                self.samples.append({
+                sample = {
                     "sequence": self.sequence, "t_s": round(stamp - self.started, 6),
                     "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                     "role": role, "side": self.side,
-                    "take": 1 + self.index // len(self.poses), "pose": self.poses[self.index % len(self.poses)][0],
+                    "take": take, "pose": pose,
                     "raw": values,
-                })
+                }
+                if wrist is not None:
+                    sample.update(segment=self.index + 1, wrist=wrist, wrist_target_deg=0 if wrist == "level" else 30,
+                                  phase=PAIRED_PHASES[self.paired_phase][0], packet=json.loads(datagram))
+                self.samples.append(sample)
 
     def advance(self, now, fresh):
         if self.phase in ("prepare", "sample") and not fresh:
@@ -131,8 +187,18 @@ class Capture:
         if self.phase == "prepare" and now - self.phase_started >= self.setup_seconds:
             self.phase, self.phase_started = "sample", now
             self.root.bell()
-        if self.phase == "sample" and now - self.phase_started >= self.sample_seconds:
-            if len(self.samples) < MIN_SAMPLES:
+        if self.phase != "sample":
+            return
+        paired = self.protocol == "paired"
+        duration = PAIRED_STEP_SECONDS if paired else self.sample_seconds
+        if now - self.phase_started >= duration:
+            if paired and self.paired_phase + 1 < len(PAIRED_PHASES):
+                self.paired_phase += 1
+                self.phase_started = now
+                self.root.bell()
+                return
+            terminal_samples = [sample for sample in self.samples if sample.get("phase") == "terminal"]
+            if len(terminal_samples if paired else self.samples) < MIN_SAMPLES:
                 self.phase = "paused"
                 self.action.configure(text="继续本段", state="normal")
                 return
@@ -141,29 +207,36 @@ class Capture:
                     output.write(json.dumps(sample, separators=(",", ":")) + "\n")
             self.total += len(self.samples)
             self.samples.clear()
+            previous_wrist = self.segments[self.index][2]
             self.index += 1
-            if self.index == len(self.poses) * self.repeats:
+            if self.index == len(self.segments):
                 self.phase = "complete"
                 self.listener.close()
                 self.root.bell()
                 self.retry.configure(state="disabled")
+            elif paired and self.segments[self.index][2] != previous_wrist:
+                self.confirm_wrist()
             else:
                 self.repeat_pose()
 
     def save_status(self, fresh):
-        detail = (self.phase, self.selected, self.index, self.total, fresh, tuple(self.sources))
+        detail = (self.phase, self.selected, self.index, self.total, fresh, tuple(self.sources), self.paired_phase)
         if detail == self.last_status:
             return
-        pose = self.poses[self.index % len(self.poses)][0] if self.index < len(self.poses) * self.repeats else None
+        segment = self.segments[self.index] if self.index < len(self.segments) else None
         status = {
             "state": self.phase, "fresh": fresh, "side": self.side,
-            "protocol": "focused" if self.focused else "full",
+            "protocol": self.protocol,
             "role": self.selected[0] if self.selected else None,
             "sources": [{"role": role, "address": list(address),
                          "channel_count": self.sources[(role, address)][1]} for role, address in self.sources],
-            "pose": pose, "completed_segments": self.index, "segments": self.repeats * len(self.poses),
+            "pose": segment[1] if segment else None, "wrist": segment[2] if segment else None,
+            "phase": PAIRED_PHASES[self.paired_phase][0] if self.protocol == "paired" and self.phase == "sample" else None,
+            "completed_segments": self.index, "segments": len(self.segments),
             "samples": self.total, "capture": str(self.frames_path),
         }
+        if self.protocol == "paired":
+            status.update(step_seconds=PAIRED_STEP_SECONDS, sample_hz=1 / PAIRED_SAMPLE_PERIOD)
         (self.output / "status.json").write_text(json.dumps(status, indent=2), encoding="utf-8")
         self.last_status = detail
 
@@ -186,31 +259,51 @@ class Capture:
         fresh = now - last < FRESH_SECONDS
         self.connection.set(f"{side}  ·  已收到 {count} 个通道" if fresh else f"{side}  ·  等待手套 UDP 数据")
         self.advance(now, fresh)
-        if self.phase in ("waiting", "paused"):
+        self.countdown.set("")
+        if self.phase in ("waiting", "paused", "wrist"):
             self.action.configure(state="normal" if fresh else "disabled")
         if self.phase == "waiting":
             self.prompt.set("戴好手套，五指自然张开。")
-            self.detail.set(f"连接 HandDriver 后点开始。共 {self.repeats} 轮，"
+            self.detail.set(f"下一步请只按大字做动作。每条计时指令至少 {PAIRED_STEP_SECONDS:g} 秒。"
+                            if self.protocol == "paired" else
+                            f"连接 HandDriver 后点开始。共 {self.repeats} 轮，"
                             f"每段准备 {self.setup_seconds:g} 秒、保持 {self.sample_seconds:g} 秒。")
         elif self.phase == "complete":
             self.prompt.set("采集完成，可以放松。")
             self.detail.set(f"已保存 {self.total} 帧。请在对话里回复“采好了”。")
         else:
-            _, prompt = self.poses[self.index % len(self.poses)]
+            take, pose, wrist, prompt = self.segments[self.index]
             self.prompt.set(prompt)
             if self.phase == "paused":
-                self.detail.set("当前段有效帧不足。连接稳定后点继续本段。")
+                self.prompt.set("本段暂停。等手套连接恢复后，点「继续本段」。")
+                self.detail.set(f"已完成 {self.index}/{len(self.segments)} 段")
+            elif self.phase == "wrist":
+                self.detail.set("这一页由你确认后才会开始计时。采集期间只照大字做。")
+            elif wrist is not None:
+                touch = pose == "index_pinch"
+                goal = "拇指和食指指尖刚好碰到" if touch else "拇指和食指指尖留 1–3 mm"
+                if self.phase == "prepare":
+                    duration = self.setup_seconds
+                    self.prompt.set(f"本段做{'轻触' if touch else '悬停'}。现在先张开拇指和食指。")
+                else:
+                    duration = PAIRED_STEP_SECONDS
+                    phase, cue = PAIRED_PHASES[self.paired_phase]
+                    self.prompt.set({"finish_approach": f"继续靠近，直到{goal}。",
+                                     "terminal": f"保持{goal}。"}.get(phase, cue))
+                remaining = max(0.0, duration - (now - self.phase_started))
+                self.countdown.set(f"{remaining:.1f} 秒")
+                wrist_label = "平放 0°" if wrist == "level" else "本组固定约 30°"
+                self.detail.set(f"第 {self.index + 1}/{len(self.segments)} 段   ·   手腕 {wrist_label}")
             else:
                 preparing = self.phase == "prepare"
                 duration = self.setup_seconds if preparing else self.sample_seconds
                 remaining = max(0.0, duration - (now - self.phase_started))
                 message = "准备动作" if preparing else "保持姿态"
-                self.detail.set(f"第 {1 + self.index // len(self.poses)}/{self.repeats} 轮  "
-                                f"动作 {1 + self.index % len(self.poses)}/{len(self.poses)}  "
-                                f"·  {message}  {remaining:.1f} 秒")
+                self.detail.set(f"第 {take}/{self.repeats} 轮  "
+                                f"动作 {self.index + 1}/{len(self.segments)}  ·  {message}  {remaining:.1f} 秒")
         self.save_status(fresh and self.phase != "complete")
         if self.phase != "complete":
-            self.root.after(25, self.update)
+            self.root.after(10 if self.protocol == "paired" else 25, self.update)
 
     def close(self):
         if self.phase != "complete":
@@ -226,7 +319,9 @@ def main():
     parser.add_argument("--port", default=5555, type=int)
     parser.add_argument("--side", default="r", choices=("r", "l"))
     parser.add_argument("--repeats", default=3, type=int, choices=(2, 3))
-    parser.add_argument("--focused", action="store_true", help="Collect partial thumb motions and paired index poses.")
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument("--focused", action="store_true", help="Collect partial thumb motions and paired index poses.")
+    protocol.add_argument("--paired", action="store_true", help="Record full thumb–index approach, touch/hover and release.")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / "capture.jsonl").exists():
@@ -238,7 +333,7 @@ def main():
             listener.bind((args.host, args.port))
             listener.setblocking(False)
             root = tk.Tk()
-            capture = Capture(root, listener, args.output, args.side, args.repeats, args.focused)
+            capture = Capture(root, listener, args.output, args.side, args.repeats, args.focused, args.paired)
             root.mainloop()
     except (OSError, tk.TclError) as exc:
         (args.output / "error.txt").write_text(str(exc), encoding="utf-8")
