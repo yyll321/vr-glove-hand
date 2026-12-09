@@ -106240,6 +106240,7 @@ MonoBehaviour:
   seabedArm: {fileID: 8596229464787903006}
   positionScale: 0.065
   maximumOffsetMetres: 0.012
+  lateralVerticalScale: 2
   maximumTranslationJointOffset: 4
   trackingYaw: 0
   invertWrist: 0

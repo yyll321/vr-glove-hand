@@ -10,6 +10,8 @@ namespace Shenhao
         const float Upper = 0.414f;
         const float Lower = 0.2667f;
         const float Lateral = 0.001f;
+        const float JointErrorTolerance = 0.35f;
+        const float FineTranslationTolerance = 0.10f;
 
         Vector3 handAnchor;
         Vector3 lastHand;
@@ -22,6 +24,7 @@ namespace Shenhao
 
         public float PositionScale { get; set; } = 0.65f;
         public float MaximumOffsetMetres { get; set; } = 0.12f;
+        public float LateralVerticalScale { get; set; } = 1f;
         public float MaximumJointCommand { get; set; } = 5f;
         public float MaximumTranslationJointOffset { get; set; } = 180f;
         public float MaximumWristOffset { get; set; } = 40f;
@@ -88,12 +91,23 @@ namespace Shenhao
             }
             lastHand = position;
 
-            Vector3 offset = Quaternion.AngleAxis(ControllerYaw, Vector3.up) * (position - handAnchor);
-            float distance = offset.magnitude;
-            offset *= distance > 0.003f ? (distance - 0.003f) / distance : 0f;
+            Vector3 handOffset = position - handAnchor;
+            float distance = handOffset.magnitude;
+            float verticalShare = 0f;
+            float lateralVerticalShare = 0f;
+            float gain = 0f;
+            if (distance > 0.003f)
+            {
+                verticalShare = Mathf.Abs(handOffset.y) / distance;
+                lateralVerticalShare = new Vector2(handOffset.x, handOffset.y).magnitude / distance;
+                gain = PositionScale * (distance - 0.003f) / distance;
+            }
+            Vector3 offset = Vector3.ClampMagnitude(handOffset * gain, MaximumOffsetMetres);
+            offset.x *= LateralVerticalScale;
+            offset.y *= LateralVerticalScale;
+            offset = Quaternion.AngleAxis(ControllerYaw, Vector3.up) * offset;
             // Unity tracking space: right/up/forward. Arm URDF: forward/left/up.
-            RequestedOffset = Vector3.ClampMagnitude(new Vector3(offset.z, -offset.x, offset.y) * PositionScale,
-                MaximumOffsetMetres);
+            RequestedOffset = new Vector3(offset.z, -offset.x, offset.y);
             Vector3 requested = tipAnchor + RequestedOffset;
             TargetMetres = ProjectReachable(requested);
             Quaternion delta = Quaternion.Inverse(rotationAnchor) * rotation.normalized;
@@ -105,13 +119,14 @@ namespace Shenhao
                 Status = "目标不可达 · 等待回到工作范围";
                 return false;
             }
-            // Near the upright pose, even millimetres of tip travel can demand a large base rotation.
-            // Scale the coupled joint offsets together to limit the motion from this grip anchor.
+            // Keep the yaw limit near the upright pose. Give shoulder and elbow room for the vertical travel.
             Vector3 fromAnchor = JointDelta(jointAnchor, targetJoints);
-            float largestOffset = Mathf.Max(Mathf.Abs(fromAnchor.x), Mathf.Max(Mathf.Abs(fromAnchor.y), Mathf.Abs(fromAnchor.z)));
-            if (largestOffset > MaximumTranslationJointOffset)
+            float bendLimit = MaximumTranslationJointOffset * Mathf.Lerp(1f, LateralVerticalScale, verticalShare);
+            float offsetRatio = Mathf.Max(Mathf.Abs(fromAnchor.x) / MaximumTranslationJointOffset,
+                Mathf.Max(Mathf.Abs(fromAnchor.y), Mathf.Abs(fromAnchor.z)) / bendLimit);
+            if (offsetRatio > 1f)
             {
-                targetJoints = jointAnchor + fromAnchor * (MaximumTranslationJointOffset / largestOffset);
+                targetJoints = jointAnchor + fromAnchor / offsetRatio;
                 TargetMetres = Forward(targetJoints);
                 Status = "跟随中 · 单次握持关节幅度已限幅";
             }
@@ -119,7 +134,11 @@ namespace Shenhao
                 Status = (requested - TargetMetres).sqrMagnitude > 1e-7f ? "跟随中 · 目标已限在工作空间内" : "跟随手柄位姿";
 
             Vector3 error = JointDelta(actual, targetJoints);
-            axisVelocity = Vector3.ClampMagnitude(new Vector3(Drive(error.x), Drive(error.y), Drive(error.z)), MaximumJointCommand);
+            // A coarse angle tolerance leaves different tip errors along the two translation directions.
+            float precisionBlend = lateralVerticalShare * Mathf.Clamp01(LateralVerticalScale - 1f);
+            float translationTolerance = Mathf.Lerp(JointErrorTolerance, FineTranslationTolerance, precisionBlend);
+            axisVelocity = Vector3.ClampMagnitude(new Vector3(Drive(error.x, translationTolerance),
+                Drive(error.y, translationTolerance), Drive(error.z, translationTolerance)), MaximumJointCommand);
             wristVelocity = Mathf.Clamp(Drive(TargetWrist - feedback.J4), -MaximumJointCommand, MaximumJointCommand);
             return true;
         }
@@ -127,7 +146,8 @@ namespace Shenhao
         static Vector3 JointDelta(Vector3 from, Vector3 to) => new Vector3(Mathf.DeltaAngle(from.x, to.x),
             Mathf.DeltaAngle(from.y, to.y), Mathf.DeltaAngle(from.z, to.z));
 
-        static float Drive(float error) => Mathf.Abs(error) <= 0.35f ? 0f : 0.52f * error;
+        static float Drive(float error, float tolerance = JointErrorTolerance)
+            => Mathf.Abs(error) <= tolerance ? 0f : 0.52f * error;
 
         public static Vector3 Forward(Vector3 degrees)
         {

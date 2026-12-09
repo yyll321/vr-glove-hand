@@ -14,6 +14,7 @@ namespace UnderwaterBaseline
         [SerializeField] PicoArmPoseDriver seabedArm;
         [SerializeField, Range(0.005f, 1.5f)] float positionScale = 0.065f;
         [SerializeField, Range(0.001f, 0.25f)] float maximumOffsetMetres = 0.012f;
+        [SerializeField, Range(0.25f, 4f)] float lateralVerticalScale = 2f;
         [SerializeField, Range(0.5f, 180f)] float maximumTranslationJointOffset = 4f;
         [SerializeField, Range(-180f, 180f)] float trackingYaw;
         [SerializeField] bool invertWrist;
@@ -87,6 +88,7 @@ namespace UnderwaterBaseline
         {
             pose.PositionScale = positionScale;
             pose.MaximumOffsetMetres = maximumOffsetMetres;
+            pose.LateralVerticalScale = lateralVerticalScale;
             pose.MaximumTranslationJointOffset = maximumTranslationJointOffset;
             pose.ControllerYaw = trackingYaw;
             pose.RollSign = invertWrist ? -1f : 1f;
