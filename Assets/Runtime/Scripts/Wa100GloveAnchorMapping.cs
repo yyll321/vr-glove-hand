@@ -12,6 +12,7 @@ public sealed class Wa100GloveAnchorMapping
     const double EnterSeconds = .12;
     const double ExitSeconds = .08;
     const double NeutralSeconds = 1;
+    const double OppositionNeutralSettleSeconds = 2;
 
     [Serializable] sealed class Row { public float[] values; }
     [Serializable] sealed class FreeMapping
@@ -19,6 +20,49 @@ public sealed class Wa100GloveAnchorMapping
         public float[] neutral, closedShift;
         public Row[] axes;
         public Row[] fingerThumbCoupling;
+        public OppositionRange oppositionRange;
+    }
+    [Serializable] sealed class OppositionRange
+    {
+        public bool enabled;
+        public float openDeadbandDegrees, fullInputDegrees;
+        public float flexionStartDegrees, flexionEndDegrees, flexionLeakDegrees;
+        public float matchRadius;
+        public float[] matchScale;
+        public Row[] isolatedFlexion, combinedThumb;
+
+        public bool Valid(int channelCount) => float.IsFinite(openDeadbandDegrees) && float.IsFinite(fullInputDegrees) &&
+            float.IsFinite(flexionStartDegrees) && float.IsFinite(flexionEndDegrees) && float.IsFinite(flexionLeakDegrees) &&
+            openDeadbandDegrees >= 0 && openDeadbandDegrees < fullInputDegrees && fullInputDegrees <= TravelDegrees &&
+            flexionStartDegrees >= 0 && flexionStartDegrees < flexionEndDegrees && flexionEndDegrees <= TravelDegrees &&
+            flexionLeakDegrees >= 0 && flexionLeakDegrees <= TravelDegrees &&
+            float.IsFinite(matchRadius) && matchRadius > 0 && VectorOk(matchScale, channelCount) &&
+            RowsOk(isolatedFlexion, channelCount) && RowsOk(combinedThumb, channelCount);
+
+        public void Match(float[] relativeInput, out float isolated, out float combined)
+        {
+            float flexDistance = NearestDistance(relativeInput, isolatedFlexion, matchScale);
+            float bothDistance = NearestDistance(relativeInput, combinedThumb, matchScale);
+            float margin = (bothDistance - flexDistance) / Mathf.Max(1e-8f, bothDistance + flexDistance);
+            isolated = Confidence(flexDistance, margin);
+            combined = Confidence(bothDistance, -margin);
+        }
+
+        float Confidence(float distance, float margin)
+            => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f * matchRadius, matchRadius, distance)) *
+               Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.15f, .35f, margin));
+
+        public float Evaluate(float baseIntent, float flexion, float isolated, float combined)
+        {
+            float bend = Mathf.InverseLerp(flexionStartDegrees, flexionEndDegrees, flexion * TravelDegrees);
+            float bendWeight = Mathf.SmoothStep(0f, 1f, bend);
+            float degrees = baseIntent * TravelDegrees;
+            float expanded = Mathf.InverseLerp(openDeadbandDegrees, fullInputDegrees, degrees);
+            // Keep the old response in combined motions. Subtract cross-talk only for a matching isolated bend.
+            float motion = Mathf.Lerp(expanded, baseIntent, Mathf.Max(bendWeight, combined));
+            float corrected = Mathf.InverseLerp(openDeadbandDegrees, fullInputDegrees, degrees - bendWeight * flexionLeakDegrees);
+            return Mathf.Lerp(motion, corrected, isolated);
+        }
     }
     [Serializable] sealed class Pinch
     {
@@ -41,9 +85,10 @@ public sealed class Wa100GloveAnchorMapping
     readonly float[] delta;
     readonly List<float[]> neutralSamples = new List<float[]>();
     float[] liveNeutral;
-    double neutralSince;
+    double neutralSince = double.NaN;
     double lastFrame = double.NaN, transitionSince = double.NaN;
     bool indexPinchActive;
+    float oppositionOutput;
 
     Wa100GloveAnchorMapping(Profile profile)
     {
@@ -94,6 +139,7 @@ public sealed class Wa100GloveAnchorMapping
         var pinch = profile.indexPinch;
         if ((profile.continuousReady && (free == null || !VectorOk(free.neutral, count) ||
              !VectorOk(free.closedShift, count) || !RowsOk(free.axes, count) || free.axes.Length != 6 ||
+             (free.oppositionRange?.enabled == true && !free.oppositionRange.Valid(count)) ||
              (free.fingerThumbCoupling != null &&
               (!RowsOk(free.fingerThumbCoupling, 2) || free.fingerThumbCoupling.Length != 4)))) ||
             (profile.indexPinchReady && (pinch == null || !VectorOk(pinch.scale, count) ||
@@ -121,7 +167,7 @@ public sealed class Wa100GloveAnchorMapping
             !DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var stamp))
         {
             ResetPinch();
-            neutralSamples.Clear();
+            ResetNeutralSampling();
             return false;
         }
         stamp = stamp.ToUniversalTime();
@@ -129,7 +175,7 @@ public sealed class Wa100GloveAnchorMapping
         if (age < 0 || age >= MaxPacketAgeSeconds)
         {
             ResetPinch();
-            neutralSamples.Clear();
+            ResetNeutralSampling();
             return false;
         }
 
@@ -138,7 +184,7 @@ public sealed class Wa100GloveAnchorMapping
         if (double.IsNaN(lastFrame) || frame < lastFrame || frame - lastFrame >= MaxPacketAgeSeconds)
         {
             ResetPinch();
-            neutralSamples.Clear();
+            ResetNeutralSampling();
         }
         lastFrame = frame;
         if (SamplingNeutral && !SampleNeutral(raw, frame)) return false;
@@ -149,9 +195,12 @@ public sealed class Wa100GloveAnchorMapping
 
     bool SampleNeutral(float[] raw, double frame)
     {
-        if (neutralSamples.Count == 0) neutralSince = frame;
+        if (double.IsNaN(neutralSince)) neutralSince = frame;
+        double settle = profile.free.oppositionRange?.enabled == true ? OppositionNeutralSettleSeconds : 0;
+        double elapsed = frame - neutralSince;
+        if (elapsed < settle) return false;
         neutralSamples.Add(raw);
-        if (frame - neutralSince < NeutralSeconds || neutralSamples.Count < 12) return false;
+        if (elapsed < settle + NeutralSeconds || neutralSamples.Count < 12) return false;
         var column = new float[neutralSamples.Count];
         liveNeutral = new float[raw.Length];
         for (int i = 0; i < raw.Length; i++)
@@ -160,8 +209,14 @@ public sealed class Wa100GloveAnchorMapping
             Array.Sort(column);
             liveNeutral[i] = .5f * (column[(column.Length - 1) / 2] + column[column.Length / 2]);
         }
-        neutralSamples.Clear();
+        ResetNeutralSampling();
         return true;
+    }
+
+    void ResetNeutralSampling()
+    {
+        neutralSamples.Clear();
+        neutralSince = double.NaN;
     }
 
     void ApplyFreeMapping(float[] raw)
@@ -169,6 +224,9 @@ public sealed class Wa100GloveAnchorMapping
         var free = profile.free;
         for (int i = 0; i < raw.Length; i++)
             delta[i] = raw[i] - (liveNeutral == null ? 0f : liveNeutral[i]) - free.neutral[i];
+        var range = free.oppositionRange;
+        float isolated = 0f, combined = 0f;
+        if (range?.enabled == true) range.Match(delta, out isolated, out combined);
         float closure = 0f;
         for (int i = 2; i < intent.Length; i++)
         {
@@ -177,6 +235,8 @@ public sealed class Wa100GloveAnchorMapping
         }
         for (int i = 0; i < delta.Length; i++) delta[i] -= closure * free.closedShift[i];
         for (int i = 0; i < 2; i++) intent[i] = Mathf.Clamp01(Dot(free.axes[i].values, delta));
+        // Keep the profile's original thumb intents for the other axes' interference compensation.
+        oppositionOutput = range?.enabled == true ? range.Evaluate(intent[0], intent[1], isolated, combined) : intent[0];
         if (free.fingerThumbCoupling == null) return;
         for (int i = 0; i < free.fingerThumbCoupling.Length; i++)
         {
@@ -240,7 +300,7 @@ public sealed class Wa100GloveAnchorMapping
         if (!UsesContinuousMapping) return false;
         switch (joint)
         {
-            case "Thumb_J1_Yaw": degrees = -intent[0]; break;
+            case "Thumb_J1_Yaw": degrees = -oppositionOutput; break;
             case "Thumb_J1_Pitch": break;
             case "Thumb_J2": degrees = intent[1]; break;
             case "Thumb_J3": degrees = -intent[1]; break;

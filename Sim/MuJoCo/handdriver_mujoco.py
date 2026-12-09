@@ -54,6 +54,26 @@ def load_profile(path):
             or not all(len(row) == 2 for row in coupling)
             or not all(math.isfinite(value) for row in vectors + axes + coupling for value in row)):
         raise ValueError("The profile's mapping coefficients are invalid.")
+    travel = free.get("oppositionRange")
+    if travel is not None and not isinstance(travel, dict):
+        raise ValueError("Invalid opposition travel calibration.")
+    if travel and travel.get("enabled"):
+        open_floor, full, flex_start, flex_end, flex_leak = (
+            travel[key] for key in ("openDeadbandDegrees", "fullInputDegrees", "flexionStartDegrees",
+                                    "flexionEndDegrees", "flexionLeakDegrees"))
+        max_degrees = math.degrees(MAX_ANGLE_RAD) + 1e-5
+        if not (0 <= open_floor < full <= max_degrees and 0 <= flex_start < flex_end <= max_degrees
+                and 0 <= flex_leak <= max_degrees):
+            raise ValueError("Invalid opposition travel calibration.")
+        match = [travel["matchScale"]]
+        for label in ("isolatedFlexion", "combinedThumb"):
+            if not travel[label]:
+                raise ValueError("Missing thumb motion references.")
+            match.extend(row["values"] for row in travel[label])
+        radius = travel["matchRadius"]
+        if (not math.isfinite(radius) or radius <= 0 or
+                not all(len(row) == len(channels) and all(map(math.isfinite, row)) for row in match)):
+            raise ValueError("Invalid thumb motion references.")
     return profile
 
 
@@ -61,6 +81,7 @@ class GloveInput:
     def __init__(self, profile):
         self.profile = profile
         self.neutral = None if profile.get("useLiveNeutral") else np.zeros(len(profile["channels"]))
+        self.neutral_settle_s = 2.0 if (profile["free"].get("oppositionRange") or {}).get("enabled") else 0.0
         self.neutral_samples = []
         self.neutral_start = None
         self.last_stamp = -math.inf
@@ -91,8 +112,11 @@ class GloveInput:
             if self.neutral is None:
                 if self.neutral_start is None:
                     self.neutral_start = stamp
+                elapsed = stamp - self.neutral_start
+                if elapsed < self.neutral_settle_s:
+                    return None
                 self.neutral_samples.append(raw)
-                if stamp - self.neutral_start < NEUTRAL_SECONDS or len(self.neutral_samples) < NEUTRAL_MIN_PACKETS:
+                if elapsed < self.neutral_settle_s + NEUTRAL_SECONDS or len(self.neutral_samples) < NEUTRAL_MIN_PACKETS:
                     return None
                 self.neutral = np.array([median(values) for values in zip(*self.neutral_samples)])
                 self.neutral_samples.clear()
@@ -311,7 +335,7 @@ def main():
             ingress = open_ingress(args.port)
         except OSError as exc:
             parser.error(f"Cannot listen on 127.0.0.1:{args.port}. Close the other receiver or use another HandDriver port. {exc}")
-        print(f"Listening on 127.0.0.1:{args.port}. Hold the glove open for one second.", flush=True)
+        print(f"Listening on 127.0.0.1:{args.port}. Hold the glove open until the open-hand reference is ready.", flush=True)
     with ingress:
         report = run(profile, args, replay, ingress)
     if args.report:

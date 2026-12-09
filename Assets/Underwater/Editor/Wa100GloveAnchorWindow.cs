@@ -59,7 +59,7 @@ namespace UnderwaterBaseline.Editor
             EditorGUILayout.LabelField("拇食锚点", selected.CalibratedIndexPinchActive ? "已识别"
                 : selected.UsesCalibratedIndexPinch ? "等待动作" : "自动触发未启用");
             EditorGUILayout.LabelField("手套数据", selected.HasFreshFrame ? selected.ResolvedCharacterName : "等待完整数据");
-            EditorGUILayout.LabelField("保持五指张开，启用后约 1 秒完成零位标定。");
+            EditorGUILayout.LabelField("启用后保持五指自然张开，等校零提示消失。");
 
             string remembered = SessionState.GetString(ProfileKey, "");
             if (!string.IsNullOrEmpty(remembered))

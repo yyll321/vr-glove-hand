@@ -9,6 +9,7 @@ from statistics import median
 
 FINGER_SUFFIXES = ((4, 5, 6), (8, 9, 10), (12, 13, 14), (16, 17, 18))
 THUMB_SUFFIXES = (0, 1, 2, 3, 20)
+TRAVEL_DEGREES = 89.95438
 POSES = ("open", "opposition", "thumb_flex", "thumb_both", "four_close", "fist",
          "index_hover", "index_pinch", "middle_hover", "middle_pinch")
 FOCUSED_POSES = ("open", "opposition", "thumb_flex", "thumb_both", "four_close", "index_hover", "index_pinch")
@@ -186,7 +187,34 @@ def evaluate_free(model, raw, correct_fingers=True):
     if correct_fingers and "fingerThumbCoupling" in model:
         fingers = [clip(value - dot(coupling["values"], thumb))
                    for value, coupling in zip(fingers, model["fingerThumbCoupling"])]
+    travel = model.get("oppositionRange")
+    if travel and travel.get("enabled"):
+        thumb[0] = evaluate_opposition_range(travel, delta, *thumb)
     return thumb + fingers
+
+
+def smooth_unit(value):
+    value = clip(value)
+    return value * value * (3 - 2 * value)
+
+
+def evaluate_opposition_range(travel, delta, opposition, flexion):
+    start, end = travel["flexionStartDegrees"], travel["flexionEndDegrees"]
+    bend = smooth_unit((flexion * TRAVEL_DEGREES - start) / (end - start))
+    scale = travel["matchScale"]
+    isolated = min(distance(delta, row["values"], scale) for row in travel["isolatedFlexion"])
+    combined = min(distance(delta, row["values"], scale) for row in travel["combinedThumb"])
+    margin = (combined - isolated) / max(1e-8, combined + isolated)
+    radius = travel["matchRadius"]
+    flex_weight = smooth_unit(2 - isolated / radius) * smooth_unit((margin - .15) / .20)
+    combined_weight = smooth_unit(2 - combined / radius) * smooth_unit((-margin - .15) / .20)
+    reported = opposition * TRAVEL_DEGREES
+    zero, full = travel["openDeadbandDegrees"], travel["fullInputDegrees"]
+    expanded = clip((reported - zero) / (full - zero))
+    weight = max(bend, combined_weight)
+    normal = expanded * (1 - weight) + opposition * weight
+    corrected = clip((reported - bend * travel["flexionLeakDegrees"] - zero) / (full - zero))
+    return normal * (1 - flex_weight) + corrected * flex_weight
 
 
 def anchor_score(anchor, row):
