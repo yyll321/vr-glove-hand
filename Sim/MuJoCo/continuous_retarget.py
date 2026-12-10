@@ -15,9 +15,11 @@ MIN_EMPTY_APERTURE_M = 0.006  # Scene-world clearance for both the pads and dist
 # Leave room for the index to lead its servo reference under gravity.
 INDEX_CLOSURE_ALLOWANCE_RAD = np.deg2rad(4.0)
 INDEX_TRACKING_RESERVE_RAD = np.deg2rad(2.0)
-# Three-axis sweep with the thumb seated at its CAD origin. The guide
-# contributes minimum closing angles as the fingers approach.
-GUIDE_RAD = np.deg2rad([84.0, 40.0, 50.0])
+# Keep the approach used by the previous mapping. Near a deliberate pinch,
+# turn the thumb farther across the palm and extend its tip to face the index.
+APPROACH_RAD = np.deg2rad([84.0, 40.0, 50.0])
+GUIDE_RAD = np.deg2rad([86.0, 28.5, 58.0])
+ALIGN_PROGRESS = 0.75
 APPROACH_FILTER_SECONDS = 0.06
 RELEASE_CONFIRM_US = 120_000
 
@@ -54,6 +56,7 @@ class ContinuousRetarget:
         self.target = None
         self.index_allowance = INDEX_CLOSURE_ALLOWANCE_RAD
         self.progress = 0.0
+        self.alignment = 0.0
         self.approaching = False
         self.motion = 0.0
         self.open_since_us = None
@@ -139,9 +142,11 @@ class ContinuousRetarget:
         else:
             self.progress = self.motion
         self.approaching = self.progress > 0.05 and self.progress >= previous
+        self.alignment = smooth_unit((self.progress - ALIGN_PROGRESS) / (1 - ALIGN_PROGRESS))
         request = base.copy()
         request[2] = index_target
-        request[:3] = np.maximum(request[:3], self.progress * GUIDE_RAD)
+        approach = np.maximum(request[:3], self.progress * APPROACH_RAD)
+        request[:3] = approach + self.alignment * (GUIDE_RAD - approach)
         return request
 
     def gaps(self, data):
@@ -189,6 +194,10 @@ class ContinuousRetarget:
         if not self.has_clearance(start):
             return self.limit_aperture(request, current)
         goal = np.maximum(request, start)
+        if self.alignment > 0.0:
+            # The tip moves toward the index by extending the distal thumb
+            # even though the hand is still closing overall.
+            goal[1] = request[1]
         return goal if self.has_clearance(goal) else self.bisect_clearance(start, goal)
 
     def limit_step(self, command, current):

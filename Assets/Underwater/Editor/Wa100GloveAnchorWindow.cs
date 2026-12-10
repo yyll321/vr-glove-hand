@@ -145,6 +145,9 @@ namespace UnderwaterBaseline.Editor
             if (bridge.RetargetStatus == "tracking" && bridge.SharedHandFeedbackFresh && bridge.TrackingGlove)
                 EditorGUILayout.LabelField("捏合进度 / 指垫与网格间隙",
                     $"{bridge.PinchProgress:P0} / {bridge.PadGapMetres * 1000f:F1} mm / {bridge.DistalGapMetres * 1000f:F1} mm");
+            if (bridge.HasPinchTrial && bridge.SharedHandFeedbackFresh)
+                EditorGUILayout.LabelField("试件拇指 / 食指 / 抬升",
+                    $"{bridge.TrialThumbNewtons:F2} N / {bridge.TrialIndexNewtons:F2} N / {bridge.TrialLiftMetres * 1000f:F0} mm");
         }
 
         void StartPreview(Wa100MuJoCoObjectBridge bridge, UnderwaterGraspTask activeTask, bool continuous)

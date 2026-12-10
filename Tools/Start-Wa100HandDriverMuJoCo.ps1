@@ -4,6 +4,7 @@ param(
     [int]$Port,
     [switch]$StandaloneLive,
     [switch]$ContinuousRetarget,
+    [switch]$PinchTrial,
     [switch]$Replay,
     [string]$Capture,
     [int]$Take = 2,
@@ -27,6 +28,7 @@ if (!$Python) {
 if ($StandaloneLive -and ($Replay -or $Capture)) { throw 'Choose standalone live input or replay.' }
 $standalone = $StandaloneLive -or $Replay -or $Capture
 if ($standalone -and $ContinuousRetarget) { throw '-ContinuousRetarget uses the shared Unity and MuJoCo scene.' }
+if ($PinchTrial -and !$ContinuousRetarget) { throw '-PinchTrial requires -ContinuousRetarget.' }
 if (!$standalone -and (($Profile -and !$ContinuousRetarget) -or $Admittance -or $ForwardPort -or $Report)) {
     throw 'Use -ContinuousRetarget to load a profile in shared mode. Admittance, forwarding, and reports require standalone mode.'
 }
@@ -72,6 +74,7 @@ if ($standalone) {
     if (!$Port) { $Port = 5560 }
     $cli = @((Join-Path $project 'Sim/MuJoCo/object_bridge.py'), '--port', $Port)
     if ($ContinuousRetarget) { $cli += @('--retarget-profile', (Resolve-Path -LiteralPath $Profile).Path) }
+    if ($PinchTrial) { $cli += '--pinch-trial' }
     if (!$Headless) { $cli += '--viewer' }
 }
 if ($Duration) { $cli += @('--duration', $Duration) }

@@ -43,6 +43,10 @@ namespace UnderwaterBaseline
         public float PinchProgress { get; private set; }
         public float PadGapMetres { get; private set; }
         public float DistalGapMetres { get; private set; }
+        public bool HasPinchTrial => pinchTrialView;
+        public float TrialLiftMetres { get; private set; }
+        public float TrialThumbNewtons { get; private set; }
+        public float TrialIndexNewtons { get; private set; }
 
         [Serializable] sealed class WirePose
         {
@@ -89,6 +93,20 @@ namespace UnderwaterBaseline
             public float[] contact_n;
         }
 
+        [Serializable] sealed class PinchTrialState
+        {
+            public WirePose pose;
+            public Vector3 waist_size_m, rim_size_m;
+            public float lift_m, thumb_n, index_n;
+
+            public bool Valid => pose != null && pose.Valid && ValidSize(waist_size_m) && ValidSize(rim_size_m) &&
+                float.IsFinite(lift_m) && float.IsFinite(thumb_n) && thumb_n >= 0 &&
+                float.IsFinite(index_n) && index_n >= 0;
+
+            static bool ValidSize(Vector3 size) => Finite(size) && size.x > 0 && size.y > 0 && size.z > 0 &&
+                size.x < 1 && size.y < 1 && size.z < 1;
+        }
+
         [Serializable] sealed class ObjectFrame
         {
             public string protocol, session, retarget_status;
@@ -103,6 +121,7 @@ namespace UnderwaterBaseline
             public bool has_thumb_root;
             public Vector3 thumb_root_position_m;
             public ObjectState[] objects;
+            public PinchTrialState pinch_trial;
         }
 
         readonly List<UnderwaterGraspTarget> selection = new List<UnderwaterGraspTarget>();
@@ -114,6 +133,8 @@ namespace UnderwaterBaseline
         UnderwaterGraspTarget[] boundTargets;
         Wa100UdexRealArticulationMapper pausedMapper;
         Wa100MuJoCoHandView handView;
+        GameObject pinchTrialView;
+        readonly Transform[] trialPieces = new Transform[3];
         Transform palm;
         HandFrame outgoing;
         UdpClient socket;
@@ -385,6 +406,7 @@ namespace UnderwaterBaseline
                     if (latest.hand_target_rad != null)
                         for (int i = 0; i < bindings.Length; i++)
                             requestedDegrees[i] = latest.hand_target_rad[i] * Mathf.Rad2Deg * (i == 0 ? -1 : 1);
+                    ApplyTrial(latest.pinch_trial);
                 }
             }
             for (int i = 0; i < boundTargets.Length; i++)
@@ -435,6 +457,7 @@ namespace UnderwaterBaseline
                         !float.IsFinite(frame.distal_gap_m)) return null;
                     if (frame.has_thumb_root && (!Finite(frame.thumb_root_position_m) ||
                         (frame.thumb_root_position_m - frame.palm.position).sqrMagnitude > 1f)) return null;
+                    if (frame.pinch_trial != null && !frame.pinch_trial.Valid) return null;
                     if (frame.hand_target_rad != null)
                     {
                         if (frame.hand_target_rad.Length != bindings.Length) return null;
@@ -456,6 +479,56 @@ namespace UnderwaterBaseline
             return frame;
         }
 
+        void ApplyTrial(PinchTrialState state)
+        {
+            if (state == null)
+            {
+                ClearTrial();
+                return;
+            }
+            if (!pinchTrialView)
+            {
+                pinchTrialView = new GameObject("MuJoCo Pinch Trial Piece") { hideFlags = HideFlags.DontSave };
+                var tint = new MaterialPropertyBlock();
+                string[] names = { "Waist", "Top rim", "Bottom rim" };
+                for (int i = 0; i < trialPieces.Length; i++)
+                {
+                    var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    box.name = names[i];
+                    box.hideFlags = HideFlags.DontSave;
+                    var collider = box.GetComponent<Collider>();
+                    collider.enabled = false;
+                    Destroy(collider);
+                    box.transform.SetParent(pinchTrialView.transform, false);
+                    Color color = i == 0 ? new Color(.10f, .68f, .54f) : new Color(.32f, .92f, .69f);
+                    tint.SetColor("_BaseColor", color);
+                    tint.SetColor("_Color", color);
+                    box.GetComponent<Renderer>().SetPropertyBlock(tint);
+                    trialPieces[i] = box.transform;
+                }
+            }
+            pinchTrialView.transform.SetPositionAndRotation(state.pose.position, state.pose.quaternion.normalized);
+            trialPieces[0].localScale = state.waist_size_m;
+            float rimHeight = .5f * (state.waist_size_m.y + state.rim_size_m.y);
+            for (int i = 1; i < trialPieces.Length; i++)
+            {
+                trialPieces[i].localPosition = Vector3.up * (i == 1 ? rimHeight : -rimHeight);
+                trialPieces[i].localScale = state.rim_size_m;
+            }
+            TrialLiftMetres = state.lift_m;
+            TrialThumbNewtons = state.thumb_n;
+            TrialIndexNewtons = state.index_n;
+        }
+
+        void ClearTrial()
+        {
+            if (!pinchTrialView) return;
+            pinchTrialView.SetActive(false);
+            Destroy(pinchTrialView);
+            pinchTrialView = null;
+            TrialLiftMetres = TrialThumbNewtons = TrialIndexNewtons = 0;
+        }
+
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
         static long UnixUs() => (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
 
@@ -465,6 +538,7 @@ namespace UnderwaterBaseline
             socket = null;
             handView?.Dispose();
             handView = null;
+            ClearTrial();
             if (pausedMapper) pausedMapper.enabled = true;
             pausedMapper = null;
             RetargetStatus = null;

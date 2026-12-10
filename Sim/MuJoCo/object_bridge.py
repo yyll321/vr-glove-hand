@@ -14,6 +14,7 @@ import numpy as np
 
 from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS
 from handdriver_mujoco import load_profile
+from pinch_trial import PIECE_GEOMS, REFERENCE_SCALE, TRIAL_NAME, install_trial
 from u3_scene import build_scene
 from u2_bridge import CLOSE_RAD_S, OPEN_RAD_S, WATCHDOG_S
 from underwater import PADS, SLIDING_FRICTION, vec
@@ -161,7 +162,7 @@ def decode(packet):
 
 
 class ObjectWorld:
-    def __init__(self, template, assets, sample, retarget_profile=None):
+    def __init__(self, template, assets, sample, retarget_profile=None, pinch_trial=False):
         self.drives_hand = sample.targets is not None
         self.continuous_retarget = sample.continuous_retarget
         self.origin = sample.objects[0].pose.position.copy()
@@ -214,6 +215,16 @@ class ObjectWorld:
                           friction=f"{SLIDING_FRICTION} 0.001 0")
 
         self.model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), assets)
+        self.trial = None
+        if pinch_trial and self.continuous_retarget:
+            root.set("model", "WA100_pinch_trial")
+            palm_position = sample.palm.position if sample.flange_position is None else sample.flange_position
+            self.trial = install_trial(world, self.model, palm_position - self.origin, sample.palm.quaternion, scale)
+            # The registered scenery keeps its floor support. This trial gives
+            # the two pads a single object without interference from the proxies.
+            for name in names:
+                world.find(f"body[@name='{name}']/geom").attrib.update(group="3", contype="32", conaffinity="4")
+            self.model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), assets)
         self.data = mj.MjData(self.model)
         self.active = np.array([self.model.joint(name).qposadr[0] for name in ACTIVE])
         self.hinges = np.array([self.model.joint(name).qposadr[0] for name in HINGES])
@@ -224,6 +235,9 @@ class ObjectWorld:
         self.object_geom = {self.model.geom(name).id: i for i, name in enumerate(names)}
         self.object_ids = [item.id for item in sample.objects]
         self.pad_geom = {self.model.geom("pad_" + finger).id: i for i, finger in enumerate(PADS)}
+        if self.trial is not None:
+            self.trial_qpos = self.model.joint(TRIAL_NAME).qposadr[0]
+            self.object_geom.update({self.model.geom(name).id: len(names) for name in PIECE_GEOMS})
         # The wrist is prescribed in both modes. In the legacy mode all hand
         # joints were also prescribed and used numerical armature for contact.
         self.model.dof_armature[:6] = [5] * 3 + [0.25] * 3
@@ -343,8 +357,8 @@ class ObjectWorld:
                              hand_target_rad=(self.hand_target if self.tracking else self.data.ctrl[self.actuators]).tolist())
         return state
 
-    def object_states(self):
-        forces = np.zeros((len(self.object_ids), len(self.pad_geom)))
+    def pad_forces(self):
+        forces = np.zeros((len(self.object_ids) + (self.trial is not None), len(self.pad_geom)))
         wrench = np.zeros(6)
         for i, contact in enumerate(self.data.contact):
             a, b = contact.geom
@@ -356,6 +370,11 @@ class ObjectWorld:
                 continue
             mj.mj_contactForce(self.model, self.data, i, wrench)
             forces[obj, pad] += max(0.0, wrench[0])
+        return forces
+
+    def object_states(self, forces=None):
+        if forces is None:
+            forces = self.pad_forces()
         states = []
         for index, address in enumerate(self.object_qpos):
             position = self.data.qpos[address:address + 3] + self.origin
@@ -364,19 +383,37 @@ class ObjectWorld:
                            "contact_n": forces[index].tolist()})
         return states
 
+    def trial_state(self, forces):
+        start = self.trial_qpos
+        position = self.data.qpos[start:start + 3]
+        quat = self.data.qpos[start + 3:start + 7]
+        waist, rim = self.trial.waist_size, self.trial.rim_size
+        return {"pose": pose_to_unity(position + self.origin, quat),
+                "waist_size_m": dict(x=waist[1], y=waist[2], z=waist[0]),
+                "rim_size_m": dict(x=rim[1], y=rim[2], z=rim[0]),
+                "lift_m": float(position[2] - self.trial.center[2]),
+                "thumb_n": float(forces[-1, 0]), "index_n": float(forces[-1, 1])}
+
 
 def open_viewer(world):
     from mujoco import viewer
 
     window = viewer.launch_passive(world.model, world.data)
     with window.lock():
-        window.cam.lookat[:] = (world.data.qpos[:3] + world.data.qpos[world.object_qpos[0]:][:3]) * 0.5
-        window.cam.distance = max(0.48, float(np.linalg.norm(world.data.qpos[:3])))
-        window.cam.elevation = -25
+        if world.trial is not None:
+            window.opt.geomgroup[3] = 0
+            window.cam.lookat[:] = .35 * world.data.qpos[:3] + .65 * world.trial.center
+            window.cam.distance = .70 * world.latest.hand_scale / REFERENCE_SCALE
+            window.cam.azimuth = 134
+            window.cam.elevation = -23
+        else:
+            window.cam.lookat[:] = (world.data.qpos[:3] + world.data.qpos[world.object_qpos[0]:][:3]) * 0.5
+            window.cam.distance = max(0.48, float(np.linalg.norm(world.data.qpos[:3])))
+            window.cam.elevation = -25
     return window
 
 
-def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None):
+def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pinch_trial=False):
     # Reuse the U3 geometry. This reads/builds the template without stepping it.
     template = build_scene().xml
     _, assets = read_mesh_assets(ET.parse(MODEL).getroot())
@@ -402,7 +439,7 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None):
                         if viewer is not None:
                             viewer.close()
                             viewer = None
-                        world = ObjectWorld(template, assets, sample, retarget_profile)
+                        world = ObjectWorld(template, assets, sample, retarget_profile, pinch_trial)
                         if show_viewer:
                             viewer = open_viewer(world)
                         peer, session = source, sample.session
@@ -420,6 +457,7 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None):
                     time.sleep(STEP_S)
                     continue
                 redraw = False
+                trial = None
                 deadline = max(deadline, now - 0.020)
                 visible = viewer is not None and viewer.is_running()
                 with viewer.lock() if visible else nullcontext():
@@ -431,16 +469,23 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None):
                         if world.drives_hand:
                             # Calculate viewer transforms and contact forces at the returned qpos.
                             mj.mj_forward(world.model, world.data)
+                        forces = world.pad_forces()
                         response = {"protocol": PROTOCOL, "session": session, "sim_time": world.data.time,
-                                    "objects": world.object_states(), "sent_utc_us": time.time_ns() // 1000}
+                                    "objects": world.object_states(forces), "sent_utc_us": time.time_ns() // 1000}
                         if world.drives_hand:
                             response.update(world.hand_state())
+                        if world.trial is not None:
+                            trial = response["pinch_trial"] = world.trial_state(forces)
                         try:
                             relay.sendto(json.dumps(response, allow_nan=False, separators=(",", ":")).encode(), peer)
                         except (BlockingIOError, ConnectionResetError):
                             pass
                         redraw = True
                 if visible and redraw:
+                    if trial is not None:
+                        viewer.set_texts((None, mj.mjtGridPos.mjGRID_TOPLEFT, "Pinch trial\nThumb / Index\nLift",
+                                          f"Free test piece\n{trial['thumb_n']:.2f} / {trial['index_n']:.2f} N\n"
+                                          f"{1000 * trial['lift_m']:.0f} mm"))
                     viewer.sync()
                 time.sleep(max(0, min(STEP_S, deadline - time.monotonic())))
         finally:
@@ -454,6 +499,7 @@ def main():
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--viewer", action="store_true", help="Display the same physics state sent to Unity")
     parser.add_argument("--retarget-profile", type=Path, help="Use existing right-hand calibration for the continuous scene mode")
+    parser.add_argument("--pinch-trial", action="store_true", help="Add a fitted free pinch piece to the continuous scene mode")
     args = parser.parse_args()
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be positive")
@@ -461,8 +507,10 @@ def main():
     if profile is not None and (profile["side"] != "r" or
                                 not {"r0", "r1", "r5", "r6"} <= set(profile["channels"])):
         parser.error("Continuous retargeting needs the right-hand profile with its thumb and index channels")
+    if args.pinch_trial and profile is None:
+        parser.error("--pinch-trial needs --retarget-profile")
     try:
-        serve(args.duration, args.port, args.viewer, profile)
+        serve(args.duration, args.port, args.viewer, profile, args.pinch_trial)
     except KeyboardInterrupt:
         pass
 
