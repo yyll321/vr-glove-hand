@@ -120,20 +120,28 @@ def validate_apk(path):
 def release(args):
     source = args.stage.resolve()
     validate_apk(args.apk)
-    payload = [path for path in source.rglob("*") if path.is_file() and "__pycache__" not in path.parts
-               and path.name != "pico-link.json"]
-    prefix = ROOT
     if args.update:
-        payload = [source / name for name in PATCH_FILES]
         prefix = PATCH_ROOT
+        payload = {name: source / name for name in PATCH_FILES}
+    else:
+        prefix = ROOT
+        payload = {path.relative_to(source).as_posix(): path for path in source.rglob("*")
+                   if path.is_file() and path != source / APK_NAME and "__pycache__" not in path.parts
+                   and path.name not in ("pico-link.json", "pico-link.tmp")}
+        missing = sorted(name for name in REQUIRED_FILES - {APK_NAME}
+                         if name not in payload or not payload[name].stat().st_size)
+        if missing:
+            raise ValueError("Incomplete standalone release: " + ", ".join(missing))
+    expected = payload.keys() | {APK_NAME}
     with zipfile.ZipFile(args.output, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as archive:
         archive.write(args.apk, f"{prefix}/{APK_NAME}", compress_type=zipfile.ZIP_STORED)
-        for path in sorted(payload):
-            archive.write(path, f"{prefix}/{path.relative_to(source).as_posix()}")
+        for name, path in sorted(payload.items()):
+            archive.write(path, f"{prefix}/{name}")
         if args.update:
             archive.write(TEMPLATE / PATCH_NOTES, f"{prefix}/{PATCH_NOTES}")
+            expected.add(PATCH_NOTES)
     with zipfile.ZipFile(args.output) as archive:
-        if len(archive.namelist()) != len(payload) + 1 + int(args.update) or archive.testzip() is not None:
+        if release_entries(archive, prefix).keys() != expected or archive.testzip() is not None:
             raise ValueError("Standalone release ZIP failed verification")
     with args.output.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
