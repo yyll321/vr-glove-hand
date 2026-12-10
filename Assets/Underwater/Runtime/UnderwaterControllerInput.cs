@@ -80,8 +80,10 @@ namespace UnderwaterBaseline
             if(!s.leftGrip && !s.y)chordUsed=false;
             QualityPressed=s.leftClick&&!previous.leftClick;
             SoundTestPressed=s.rightTrigger&&!previous.rightTrigger;MutePressed=s.leftTrigger&&!previous.leftTrigger;
-            ShenhaoPanelPressed = RoutePanelToShenhao && PanelPressed;
+            bool rightMenuChord = RoutePanelToShenhao && s.a && s.b;
+            ShenhaoPanelPressed = RoutePanelToShenhao && (PanelPressed || (rightMenuChord && !(previous.a && previous.b)));
             if (RoutePanelToShenhao) PanelPressed = false;
+            if (rightMenuChord) Up = Down = LightPressed = WakePressed = false;
             if (ShenhaoPanelVisible)
             {
                 Move = Turn = Vector2.zero;

@@ -153,7 +153,7 @@ def stage_control_host(stage, resources, ui_root, catkin):
     renderer.write_text(source.replace(cdn, "../vendor/three.module.js"), encoding="utf-8")
 
     sim = REPO / "Sim" / "MuJoCo" / "Shenhao"
-    for name in ("manipulator_ui_link.py", *SIM_FILES):
+    for name in ("manipulator_ui_link.py", "shenhao_monitor.js", *SIM_FILES):
         shutil.copyfile(sim / name, host / name)
 
 

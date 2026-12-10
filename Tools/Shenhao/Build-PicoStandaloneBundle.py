@@ -16,7 +16,7 @@ TEMPLATE = HERE / "PicoStandalone"
 SIM_PACKAGES = ("mujoco-core", "numpy", "glfw", "PyOpenGL")
 ADB_FILES = ("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "libwinpthread-1.dll", "NOTICE.txt", "source.properties")
 COMMANDS = {"Install-PICO.cmd": "install", "Configure-PICO.cmd": "configure", "Start-Sandbox.cmd": "sandbox",
-            "Start-RealArm.cmd": "real", "Check-Links.cmd": "check"}
+            "Start-RealArm.cmd": "real", "Check-Links.cmd": "check", "Diagnose-PICO.cmd": "diagnose"}
 
 
 def copy_base(archive_path, stage):
@@ -63,8 +63,9 @@ def stage(args):
     for name in ("pico_control.py",):
         shutil.copyfile(TEMPLATE / name, host / name)
     shutil.copyfile(TEMPLATE / "PICO独立版使用手册.md", target / "PICO独立版使用手册.md")
-    adaptor = REPO / "Sim" / "MuJoCo" / "Shenhao" / "manipulator_ui_link.py"
-    shutil.copyfile(adaptor, host / adaptor.name)
+    gateway = REPO / "Sim" / "MuJoCo" / "Shenhao"
+    for name in ("manipulator_ui_link.py", "shenhao_monitor.js"):
+        shutil.copyfile(gateway / name, host / name)
 
     adb = host / "ADB"
     adb.mkdir()
@@ -79,7 +80,7 @@ def stage(args):
             f'"Python\\python.exe" -B -X utf8 pico_control.py {action}\nset "picoExit=%ERRORLEVEL%"\npause\nexit /b %picoExit%\n',
             encoding="ascii", newline="\r\n")
 
-    (target / "版本清单.json").write_text(json.dumps({"android_package": "com.boke.shenhao.waterarm",
+    (target / "版本清单.json").write_text(json.dumps({"android_package": "com.boke.shenhao.waterarm", "apk_version": "0.2",
         "unity": "2022.3.15f1c1", "python": "3.13.11 x64", "local_three": "0.163.0", "sim_packages": versions},
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Staged the standalone laptop tools at {target}. Runtime packages: {versions}", flush=True)
@@ -92,12 +93,20 @@ def release(args):
             raise ValueError("Not a complete Android arm64 APK")
     payload = [path for path in source.rglob("*") if path.is_file() and "__pycache__" not in path.parts
                and path.name != "pico-link.json"]
+    prefix = ROOT
+    if args.update:
+        parts = ("ControlHost/manipulator_ui_link.py", "ControlHost/shenhao_monitor.js", "ControlHost/pico_control.py",
+                 "ControlHost/Diagnose-PICO.cmd", "PICO独立版使用手册.md", "版本清单.json")
+        payload = [source / name for name in parts]
+        prefix = ROOT + "-Fix-0.2"
     with zipfile.ZipFile(args.output, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as archive:
-        archive.write(args.apk, f"{ROOT}/Shenhao-WaterArm-PICO.apk", compress_type=zipfile.ZIP_STORED)
+        archive.write(args.apk, f"{prefix}/Shenhao-WaterArm-PICO.apk", compress_type=zipfile.ZIP_STORED)
         for path in sorted(payload):
-            archive.write(path, f"{ROOT}/{path.relative_to(source).as_posix()}")
+            archive.write(path, f"{prefix}/{path.relative_to(source).as_posix()}")
+        if args.update:
+            archive.write(TEMPLATE / "修复说明.md", f"{prefix}/修复说明.md")
     with zipfile.ZipFile(args.output) as archive:
-        if len(archive.namelist()) != len(payload) + 1 or archive.testzip() is not None:
+        if len(archive.namelist()) != len(payload) + 1 + int(args.update) or archive.testzip() is not None:
             raise ValueError("Standalone release ZIP failed verification")
     with args.output.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
@@ -116,6 +125,7 @@ def main():
     archive.add_argument("--stage", type=Path, required=True)
     archive.add_argument("--apk", type=Path, required=True)
     archive.add_argument("--output", type=Path, required=True)
+    archive.add_argument("--update", action="store_true", help="ship only files changed since the original standalone package")
     archive.set_defaults(action=release)
     args = parser.parse_args()
     args.action(args)

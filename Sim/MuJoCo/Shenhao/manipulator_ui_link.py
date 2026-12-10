@@ -194,16 +194,30 @@ def serve_ui(ui, package, gateway_port, link):
         urdf=f"{ARM_ASSET_URL}urdf/arm5_urdf.urdf", assetRoot=ARM_ASSET_URL.rstrip("/"),
         packageName="arm5_urdf", jointSigns=[1] * 5, jointOffsets=[0] * 5)
     page = (ui.BASE_DIR / "index.html").read_text(encoding="utf-8-sig")
+    operator = "Unity Game" if ipaddress.IPv4Address(link.bind_host).is_loopback else "PICO 头显"
+    bootstrap = Path(__file__).with_name("shenhao_monitor.js").read_bytes()
+    main = (ui.BASE_DIR / "src/main.js").read_text(encoding="utf-8-sig")
+    main = main.replace("\ninit();\n", "\nexport const shenhaoReady = init();\n", 1).replace(
+        '`状态: ${stateStatus} | 控制: ${commandStatus}`', f'`状态: ${{stateStatus}} · 运动由 {operator} 操作`', 1)
     page = page.replace('<p id="runtimeStatus">未连接</p>',
-                        '<p id="runtimeStatus" hidden>未连接</p><p>Unity 位姿控制 · 网页监视</p>', 1)
+                        f'<p id="runtimeStatus" hidden>未连接</p><p>{operator} 控制 · 网页监视</p>', 1)
     page = page.replace('<select id="robotType">', '<select id="robotType" disabled>', 1)
     page = page.replace('id="toggleSimulation" type="button"', 'id="toggleSimulation" type="button" disabled', 1)
     page = page.replace('id="connectCommand" type="button">连接控制',
-                        'id="connectCommand" type="button" disabled title="请在 Unity 操控">Unity 控制', 1)
+                        'id="connectCommand" type="button" disabled hidden style="display:none">Unity 控制', 1)
     page = page.replace('class="emergency-stop" type="button">急停',
-                        'class="emergency-stop" type="button" disabled title="请在 Unity 停用控制">Unity 停止', 1)
+                        'class="emergency-stop" type="button" disabled hidden style="display:none">Unity 停止', 1)
+    page = page.replace('<p id="controlStatus">控制通道未连接</p>',
+                        '<p id="controlStatus">正在连接关节反馈…</p>'
+                        '<p><a href="/api/unity-link" target="_blank" rel="noopener">查看网关诊断</a></p>', 1)
+    page = page.replace('id="connectState" type="button"', 'id="connectState" type="button" disabled', 1)
+    page = page.replace('<script type="module" src="./src/main.js"></script>',
+                        f'<script defer src="/shenhao-monitor.js" data-port="{gateway_port}" data-operator="{operator}"></script>', 1)
 
     class Monitor(ui.Handler):
+        # Honor browser module MIME requirements even if Windows associates .js with plain text.
+        extensions_map = {**ui.Handler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript"}
+
         def bytes_response(self, body, content_type):
             self.send_response(200)
             self.send_header("Content-Type", content_type)
@@ -215,6 +229,10 @@ def serve_ui(ui, package, gateway_port, link):
             path = urlsplit(self.path).path
             if path in ("/", "/index.html"):
                 self.bytes_response(page.encode("utf-8"), "text/html; charset=utf-8")
+            elif path == "/shenhao-monitor.js":
+                self.bytes_response(bootstrap, "text/javascript; charset=utf-8")
+            elif path == "/src/main.js":
+                self.bytes_response(main.encode("utf-8"), "text/javascript; charset=utf-8")
             elif path == "/config/control-config.json":
                 self.write_json(config)
             elif path == "/api/unity-link":

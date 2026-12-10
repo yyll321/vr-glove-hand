@@ -60,6 +60,8 @@ namespace UnderwaterBaseline.Editor
         static void SetPicoSettings()
         {
             PlayerSettings.productName = "Shenhao Water Arm";
+            PlayerSettings.bundleVersion = "0.2";
+            PlayerSettings.Android.bundleVersionCode = 2;
             PlayerSettings.SetApplicationIdentifier(Group, "com.boke.shenhao.waterarm");
             PlayerSettings.SetScriptingBackend(Group, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -131,7 +133,8 @@ namespace UnderwaterBaseline.Editor
         [Serializable]
         sealed class Settings
         {
-            public string name, identifier;
+            public string name, identifier, version;
+            public int versionCode;
             public BuildTarget previousPlatform;
             public ScriptingImplementation backend;
             public AndroidArchitecture architecture;
@@ -142,6 +145,7 @@ namespace UnderwaterBaseline.Editor
             public static Settings Save() => new Settings
             {
                 name = PlayerSettings.productName, identifier = PlayerSettings.GetApplicationIdentifier(Group),
+                version = PlayerSettings.bundleVersion, versionCode = PlayerSettings.Android.bundleVersionCode,
                 previousPlatform = EditorUserBuildSettings.activeBuildTarget, backend = PlayerSettings.GetScriptingBackend(Group),
                 architecture = PlayerSettings.Android.targetArchitectures, min = PlayerSettings.Android.minSdkVersion,
                 target = PlayerSettings.Android.targetSdkVersion, internet = PlayerSettings.Android.forceInternetPermission,
@@ -153,6 +157,8 @@ namespace UnderwaterBaseline.Editor
             public void Restore()
             {
                 PlayerSettings.productName = name;
+                PlayerSettings.bundleVersion = version;
+                PlayerSettings.Android.bundleVersionCode = versionCode;
                 PlayerSettings.SetApplicationIdentifier(Group, identifier);
                 PlayerSettings.SetScriptingBackend(Group, backend);
                 PlayerSettings.Android.targetArchitectures = architecture;

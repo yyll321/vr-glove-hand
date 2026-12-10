@@ -24,9 +24,11 @@ namespace UnderwaterBaseline
         bool pressedA;
         bool stickLatched;
         bool gripperConfigured;
+        bool feedbackAnnounced;
         int selected;
         float nextDisplay;
-        string gateway;
+        float nextSetup;
+        string gateway = "";
         string notice = "";
 
         internal void Initialize(UnderwaterShenhaoPoseBridge owner, UnderwaterMotor rig, ShenhaoArmController controller,
@@ -38,14 +40,24 @@ namespace UnderwaterBaseline
             glove = hand;
         }
 
-        void Start()
+        void TryStart()
         {
-            if (!motor || !motor.origin || !motor.origin.Camera || motor.Controllers == null)
+            if (Time.unscaledTime < nextSetup) return;
+            nextSetup = Time.unscaledTime + .25f;
+            if (!motor) motor = FindObjectOfType<UnderwaterMotor>();
+            var camera = motor && motor.origin ? motor.origin.Camera : Camera.main;
+            if (!panel && camera)
             {
-                Debug.LogError("Shenhao PICO requires the scene's XR origin and controller inputs.");
-                enabled = false;
-                return;
+                CreatePanel(camera);
+                SetMenu(true);
+                RefreshText();
+                Debug.Log($"Shenhao PICO {Application.version}: headset menu ready");
             }
+            if (!panel || !motor || motor.Controllers == null) return;
+
+            controls = motor.Controllers;
+            controls.RoutePanelToShenhao = true;
+            SetMenu(true);
             ReadSetupIntent();
             gateway = PlayerPrefs.GetString(GatewayKey, "");
             var calibration = PlayerPrefs.GetString(GripperKey, "").Split(',');
@@ -54,12 +66,8 @@ namespace UnderwaterBaseline
                 float.TryParse(calibration[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float closed))
                 gripperConfigured = arm.SetGripperTravel(opened, closed);
 
-            controls = motor.Controllers;
-            controls.RoutePanelToShenhao = true;
-            CreatePanel(motor.origin.Camera);
-            SetMenu(true);
             if (gateway.Length != 0 && !arm.ConnectLanRelay(gateway)) notice = "UDP connection failed. Check laptop IP.";
-            Debug.Log($"Shenhao PICO link configured={arm.IsListening} gripperConfigured={gripperConfigured}");
+            Debug.Log($"Shenhao PICO: link configured={arm.IsListening} gateway={gateway} gripperConfigured={gripperConfigured}");
         }
 
         static void ReadSetupIntent()
@@ -69,22 +77,32 @@ namespace UnderwaterBaseline
             {
                 using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                using var intent = activity.Call<AndroidJavaObject>("getIntent");
+                using var intent = activity?.Call<AndroidJavaObject>("getIntent");
+                if (intent == null) return;
                 string address = intent.Call<string>("getStringExtra", "shenhao_gateway");
                 if (string.IsNullOrWhiteSpace(address)) return;
                 PlayerPrefs.SetString(GatewayKey, address.Trim());
                 PlayerPrefs.SetString(GripperKey, intent.Call<string>("getStringExtra", "shenhao_gripper") ?? "");
                 PlayerPrefs.Save();
             }
-            catch (AndroidJavaException error) { Debug.LogWarning("Shenhao PICO setup: " + error.Message); }
+            catch (Exception error) { Debug.LogWarning("Shenhao PICO setup: " + error.Message); }
 #endif
         }
 
         void Update()
         {
+            if (controls == null) TryStart();
             if (controls == null) return;
+            if (!arm.HasFreshFeedback) feedbackAnnounced = false;
+            if (!feedbackAnnounced && arm.HasFreshFeedback && !arm.IsArmed)
+            {
+                feedbackAnnounced = arm.SendNeutralProbe();
+                if (feedbackAnnounced) Debug.Log("Shenhao PICO: fresh joint feedback and neutral reply");
+            }
+
             var state = controls.RawState;
-            if (controls.ShenhaoPanelPressed)
+            bool toggledMenu = controls.ShenhaoPanelPressed;
+            if (toggledMenu)
             {
                 if (!menu) bridge.StopControl();
                 SetMenu(!menu);
@@ -100,7 +118,7 @@ namespace UnderwaterBaseline
                 stickLatched = true;
                 nextDisplay = 0;
             }
-            if (menu && select) SelectEntry();
+            if (menu && select && !toggledMenu) SelectEntry();
             if (Time.unscaledTime < nextDisplay) return;
             nextDisplay = Time.unscaledTime + .12f;
             RefreshText();
@@ -144,7 +162,7 @@ namespace UnderwaterBaseline
         void SetMenu(bool visible)
         {
             menu = visible;
-            controls.ShenhaoPanelVisible = visible;
+            if (controls != null) controls.ShenhaoPanelVisible = visible;
             bridge.HeadsetMenuOpen = visible;
             nextDisplay = 0;
             panel.localPosition = visible ? new Vector3(0, -.08f, .92f) : new Vector3(0, .18f, .92f);
@@ -154,17 +172,22 @@ namespace UnderwaterBaseline
         void CreatePanel(Camera camera)
         {
             var root = new GameObject("Shenhao PICO controls", typeof(RectTransform), typeof(Canvas), typeof(Image));
+            int layer = 0;
+            while (layer < 31 && (camera.cullingMask & (1 << layer)) == 0) layer++;
+            root.layer = layer;
             panel = (RectTransform)root.transform;
             panel.SetParent(camera.transform, false);
-            panel.localScale = Vector3.one * .00108f;
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = camera;
+            canvas.sortingOrder = 1000;
+            panel.localScale = Vector3.one * .00108f;
             var background = root.GetComponent<Image>();
             background.color = new Color(.025f, .068f, .095f, .94f);
             background.raycastTarget = false;
 
             var lines = new GameObject("Status and commands", typeof(RectTransform), typeof(Text));
+            lines.layer = layer;
             var body = (RectTransform)lines.transform;
             body.SetParent(panel, false);
             body.anchorMin = Vector2.zero;
@@ -188,21 +211,21 @@ namespace UnderwaterBaseline
             string state = arm.IsArmed ? "ENABLED" : "DISABLED";
             if (!menu)
             {
-                display.text = $"Shenhao | {state} | {link}\nLeft Grip + Y: stop and open controls";
+                display.text = $"Shenhao | {state} | {link}\nLeft Grip + Y or right A+B: stop / open";
                 return;
             }
             var q = arm.Latest.Position;
             string positions = arm.HasFreshFeedback
                 ? FormattableString.Invariant($"J1-J5  {q.J1:F1} / {q.J2:F1} / {q.J3:F1} / {q.J4:F1} / {q.J5:F1} deg")
                 : (gateway.Length == 0 ? "Set the laptop IP with Install-PICO.cmd." : $"Laptop {gateway}");
-            display.text = $"Shenhao | {state} | {link}\n{positions}\n" +
+            display.text = $"Shenhao {Application.version} | {state} | {link}\n{positions}\n" +
                 $"Right stick up/down: choose    A: confirm\n" +
                 Row(0, arm.IsArmed ? "Disable control" : "Enable control") + "\n" +
                 Row(1, "Record open hand") + "\n" + Row(2, "Record fist") + "\n" +
                 Row(3, arm.FollowingGlove ? "Turn glove follow off" : "Turn glove follow on") + "\n" +
                 Row(4, "Open gripper") + "\n" + Row(5, "Close gripper") + "\n" + Row(6, "Return to scene") + "\n" +
                 (notice.Length != 0 ? notice : $"J5 limits {(gripperConfigured ? "set" : "unset")} | Glove {(glove.HasCalibration ? "calibrated" : "uncalibrated")}") +
-                "\nLeft Grip + Y: close menu";
+                "\nLeft Grip + Y or right A+B: close menu";
         }
 
         void OnDisable()

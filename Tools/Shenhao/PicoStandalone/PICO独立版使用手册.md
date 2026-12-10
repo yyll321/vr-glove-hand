@@ -6,14 +6,14 @@
 
 1. 解压整个 ZIP，例如 `C:\ShenhaoPico`。让 PICO 和笔记本连到互通的局域网。Windows 用 `ipconfig` 查看连接头显的网卡 IPv4，PICO 在 Wi-Fi 网络详情里查看自己的 IPv4。校园访客网的客户端隔离可能阻止两台设备互通。
 2. 头显开启开发者模式和 USB 调试，用支持数据传输的 USB 线接笔记本，在头显内确认调试授权。双击 `ControlHost\Install-PICO.cmd`，填**笔记本面对 PICO 的 IPv4**和**PICO 的 Wi-Fi IPv4**。脚本会安装 APK、启动它一次并保存网关地址。出现多个 ADB 设备时，按列表选择 PICO。参考 [Android ADB 连接说明](https://developer.android.com/tools/adb)。
-3. 笔记本双击 `ControlHost\Start-Sandbox.cmd`。回车沿用刚才保存的两个 IPv4。启动后会出现 MuJoCo 机械臂窗口，在浏览器打开 [本机显控](http://127.0.0.1:4173/) 并点 **连接状态**。`Check-Links.cmd` 可以查看转发目的地和收包计数。
+3. 笔记本双击 `ControlHost\Start-Sandbox.cmd`。回车沿用刚才保存的两个 IPv4。启动后会出现 MuJoCo 机械臂窗口，在浏览器打开 [本机显控](http://127.0.0.1:4173/)。网页会自动连接关节反馈。`Check-Links.cmd` 可以查看转发目的地和收包计数。
 4. 戴上 PICO，在 **Shenhao Water Arm** 的操作板看到 **FEEDBACK LIVE** 和 J1–J5 后，用**右摇杆上下选项，A 键确认**。选 `Enable control`，再选 `Return to scene`。先松开右手柄侧面的 **Grip**，再按住并移动手柄。沙箱模型和浏览器会收到实际反馈。配置成功后 USB 可以拔掉，后续通信走局域网。
 
 ### 头显按键
 
 | 操作 | 按法 |
 | --- | --- |
-| 在场景中立即停用，同时打开控制菜单 | 按住**左 Grip + 左 Y** |
+| 在场景中立即停用，同时打开控制菜单 | 按住**左 Grip + 左 Y**，或同时按**右 A + 右 B** |
 | 菜单中选择 | **右摇杆上／下**，按 **A** 确认 |
 | 使能与停用 | 菜单第一项 `Enable control` 或 `Disable control` |
 | 水下场景内平移与扭腕 | 菜单中选 `Return to scene`，松开再按住**右 Grip**。左右和上下的比例均为 `0.13`，前后为 `0.065`。扭腕控制 J4 |
@@ -50,3 +50,4 @@
 - **UDP 端口被占用。** 同一台笔记本打开一个控制网关。退出旧版 Unity 直连演示、旧的显控网关和重复的沙箱进程。浏览器只需一个状态通道。
 - **J5 不跟手。** 核对 HandDriver 的目标为 PICO IPv4 和 UDP `5555`，再确认头显已设置 J5 行程、完成张手和握拳标定并启用跟手。
 - **安装器找不到头显。** 确认 USB 线支持数据、头显里点了允许调试。需要时使用已安装的 PICO Developer Center 检查 USB 驱动。
+- **看到水下场景但没有控制板。** 在头显应用库打开 `Shenhao Water Arm`，启动时会看到 `Shenhao 0.2`。可用右手柄同时按 A+B 打开；USB 连上后双击 `Diagnose-PICO.cmd`，可以查看安装版本、前台应用以及菜单/UDP 回包日志。

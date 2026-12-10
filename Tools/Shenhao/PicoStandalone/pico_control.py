@@ -144,17 +144,46 @@ def check():
         state = json.load(response)
     print(f"PICO 命令目的地 {state['unity_command']} | 反馈发往 {state['unity_feedback']}")
     print(f"机械臂目标 {state['robot']} | 有效反馈 {state['feedback_fresh']} | 反馈 {state['feedback_frames']} 帧 | 收到 PICO 命令 {state['command_frames']} 帧")
+    if state["feedback_fresh"] and state["command_frames"] == 0:
+        print("机械臂 → 笔记本已通。等待头显回零速确认，请核对头显应用和两端的 IP。")
     return 0 if state["feedback_fresh"] else 2
+
+
+def diagnose():
+    try:
+        check()
+    except OSError as error:
+        print(f"笔记本网关诊断未响应：{error}")
+    serial = device_serial()
+    found = adb(serial, "shell", "dumpsys", "package", PACKAGE)
+    version = re.search(r"\bversionName=([^\s]+)", found)
+    if not version:
+        print(f"PICO 未安装 {PACKAGE}。请运行这份修复包的 Install-PICO.cmd。")
+        return 2
+    print(f"已安装 {PACKAGE} | {version.group(1)}（修复版应为 0.2）")
+    active = adb(serial, "shell", "dumpsys", "activity", "activities")
+    foreground = [line for line in active.splitlines() if "mResumedActivity" in line or "topResumedActivity" in line]
+    if foreground:
+        print("前台为 Shenhao Water Arm" if any(PACKAGE in line for line in foreground) else "当前前台是其他应用。请在头显打开 Shenhao Water Arm。")
+    log = adb(serial, "logcat", "-d", "-t", "1200", "-s", "Unity")
+    rows = [row for row in log.splitlines() if "Shenhao PICO" in row]
+    if rows:
+        print("\n".join(rows[-12:]))
+    else:
+        print("没有捕获到新版的菜单和网络日志。启动 Shenhao Water Arm 后再检查。")
+    return 0 if version.group(1) == "0.2" else 2
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("install", "configure", "sandbox", "real", "check"))
+    parser.add_argument("operation", choices=("install", "configure", "sandbox", "real", "check", "diagnose"))
     operation = parser.parse_args().operation
     try:
         settings = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.is_file() else {}
         if operation == "check":
             return check()
+        if operation == "diagnose":
+            return diagnose()
         if operation in ("install", "configure"):
             install(settings, configure_only=operation == "configure")
         else:
