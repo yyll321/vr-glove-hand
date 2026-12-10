@@ -60,8 +60,8 @@ namespace UnderwaterBaseline.Editor
         static void SetPicoSettings()
         {
             PlayerSettings.productName = "Shenhao Water Arm";
-            PlayerSettings.bundleVersion = "0.2";
-            PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.bundleVersion = "0.3";
+            PlayerSettings.Android.bundleVersionCode = 3;
             PlayerSettings.SetApplicationIdentifier(Group, "com.boke.shenhao.waterarm");
             PlayerSettings.SetScriptingBackend(Group, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

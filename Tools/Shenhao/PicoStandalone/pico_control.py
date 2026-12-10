@@ -158,20 +158,22 @@ def diagnose():
     found = adb(serial, "shell", "dumpsys", "package", PACKAGE)
     version = re.search(r"\bversionName=([^\s]+)", found)
     if not version:
-        print(f"PICO 未安装 {PACKAGE}。请运行这份修复包的 Install-PICO.cmd。")
+        print(f"PICO 未安装 {PACKAGE}。请运行本目录的 Install-PICO.cmd。")
         return 2
-    print(f"已安装 {PACKAGE} | {version.group(1)}（修复版应为 0.2）")
+    manifest = ROOT.parent / "版本清单.json"
+    expected = json.loads(manifest.read_text(encoding="utf-8-sig")).get("apk_version") if manifest.is_file() else None
+    print(f"已安装 {PACKAGE} | {version.group(1)}" + (f"（本目录版本 {expected}）" if expected else ""))
     active = adb(serial, "shell", "dumpsys", "activity", "activities")
     foreground = [line for line in active.splitlines() if "mResumedActivity" in line or "topResumedActivity" in line]
     if foreground:
         print("前台为 Shenhao Water Arm" if any(PACKAGE in line for line in foreground) else "当前前台是其他应用。请在头显打开 Shenhao Water Arm。")
-    log = adb(serial, "logcat", "-d", "-t", "1200", "-s", "Unity")
+    log = adb(serial, "logcat", "-d", "-s", "Unity")
     rows = [row for row in log.splitlines() if "Shenhao PICO" in row]
     if rows:
         print("\n".join(rows[-12:]))
     else:
         print("没有捕获到新版的菜单和网络日志。启动 Shenhao Water Arm 后再检查。")
-    return 0 if version.group(1) == "0.2" else 2
+    return 0 if expected is None or version.group(1) == expected else 2
 
 
 def main():

@@ -17,8 +17,9 @@ TEMPLATE = HERE / "PicoStandalone"
 APK_NAME = "Shenhao-WaterArm-PICO.apk"
 MANUAL = "PICO独立版使用手册.md"
 MANIFEST = "版本清单.json"
-VERSION = "0.2"
-PATCH_ROOT = f"{ROOT}-Fix-{VERSION}"
+VERSION = "0.3"
+PATCH_PREFIX = f"{ROOT}-Fix-"
+PATCH_ROOT = f"{PATCH_PREFIX}{VERSION}"
 PATCH_NOTES = "修复说明.md"
 SIM_PACKAGES = ("mujoco-core", "numpy", "glfw", "PyOpenGL")
 ADB_FILES = ("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "libwinpthread-1.dll", "NOTICE.txt", "source.properties")
@@ -161,7 +162,11 @@ def assemble_folder(args):
 
     with zipfile.ZipFile(args.base) as base, zipfile.ZipFile(args.update) as update:
         original = release_entries(base, ROOT)
-        patch = release_entries(update, PATCH_ROOT)
+        patch_root = next((entry.filename.split("/", 1)[0] for entry in update.infolist() if not entry.is_dir()), "")
+        patch_version = patch_root.removeprefix(PATCH_PREFIX)
+        if not patch_version or patch_version == patch_root:
+            raise ValueError("Expected a standalone update ZIP")
+        patch = release_entries(update, patch_root)
         if patch.keys() != replacements | {PATCH_NOTES}:
             raise ValueError("The update ZIP does not contain the expected standalone update files")
 
@@ -177,7 +182,7 @@ def assemble_folder(args):
                 raise ValueError("Incomplete standalone folder: " + ", ".join(missing))
             validate_apk(folder / APK_NAME)
             manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
-            if manifest.get("apk_version") != VERSION or manifest.get("android_package") != "com.boke.shenhao.waterarm":
+            if manifest.get("apk_version") != patch_version or manifest.get("android_package") != "com.boke.shenhao.waterarm":
                 raise ValueError("The standalone manifest does not match the PICO release")
             folder.rename(output)
 
