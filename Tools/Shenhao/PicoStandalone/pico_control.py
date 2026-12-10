@@ -48,12 +48,12 @@ def save(settings):
 
 
 def adb(serial, *args):
-    return subprocess.run([str(ADB), "-s", serial, *args], check=True, capture_output=True, text=True,
+    return subprocess.run([str(ADB), "-s", serial, *args], stdin=subprocess.DEVNULL, check=True, capture_output=True, text=True,
                           encoding="utf-8", errors="replace").stdout.strip()
 
 
 def device_serial():
-    result = subprocess.run([str(ADB), "devices"], check=True, capture_output=True, text=True,
+    result = subprocess.run([str(ADB), "devices"], stdin=subprocess.DEVNULL, check=True, capture_output=True, text=True,
                             encoding="utf-8", errors="replace").stdout
     rows = [line.split() for line in result.splitlines()[1:] if line.strip()]
     online = [row[0] for row in rows if len(row) >= 2 and row[1] == "device"]
