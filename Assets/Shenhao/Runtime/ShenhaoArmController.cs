@@ -95,6 +95,31 @@ namespace Shenhao
                 Connect();
         }
 
+        public bool ConnectLanRelay(string gatewayIPv4)
+        {
+            if (!IPAddress.TryParse(gatewayIPv4, out var address) || address.AddressFamily != AddressFamily.InterNetwork ||
+                IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) || address.Equals(IPAddress.Broadcast) ||
+                address.GetAddressBytes()[0] >= 224)
+                return false;
+
+            armIPv4 = address.ToString();
+            feedbackBindIPv4 = "0.0.0.0";
+            commandPort = 14560;
+            feedbackPort = 14561;
+            useSandboxGripProfile = false;
+            return Connect();
+        }
+
+        public bool SetGripperTravel(float opened, float closed)
+        {
+            if (!Finite(opened) || !Finite(closed) || opened < 0 || opened > 400 || closed < 0 || closed > 400 ||
+                Mathf.Abs(opened - closed) <= gripperTolerance || IsArmed)
+                return false;
+            openDegrees = opened;
+            closedDegrees = closed;
+            return true;
+        }
+
         public bool Connect()
         {
             Disconnect();

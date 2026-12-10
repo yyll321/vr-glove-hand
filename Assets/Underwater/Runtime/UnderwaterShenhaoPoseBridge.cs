@@ -30,12 +30,18 @@ namespace UnderwaterBaseline
         bool wasDriving;
         bool panelOpen = true;
         bool gloveControls;
+        internal bool HeadsetMenuOpen { get; set; }
+        UnderwaterPicoArmPanel headsetPanel;
         string poseStatus = "等待使能";
 
         void Awake()
         {
             arm = GetComponent<ShenhaoArmController>();
             glove = GetComponent<ShenhaoGloveInput>();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            headsetPanel = gameObject.AddComponent<UnderwaterPicoArmPanel>();
+            headsetPanel.Initialize(this, motor, arm, glove);
+#endif
         }
 
         void Update()
@@ -62,6 +68,12 @@ namespace UnderwaterBaseline
                 preview.SetExternalFeedbackMode(true);
             }
             UpdatePreview();
+
+            if (HeadsetMenuOpen)
+            {
+                CancelPose();
+                return;
+            }
 
             if (UnderwaterSubseaValve.CapturesArmGrip(motor))
             {
@@ -122,7 +134,14 @@ namespace UnderwaterBaseline
             previewFrame = 0;
         }
 
-        void StopControl()
+        internal bool EnableControl()
+        {
+            if (!CurrentPreview()) return false;
+            pose.Invalidate();
+            return arm.ArmMotion();
+        }
+
+        internal void StopControl()
         {
             arm.StopMotion();
             ReleasePreview();
@@ -171,7 +190,7 @@ namespace UnderwaterBaseline
 
         void OnGUI()
         {
-            if (!arm) return;
+            if (!arm || headsetPanel) return;
             float width = Mathf.Min(354, Screen.width - 16);
             GUILayout.BeginArea(new Rect(Screen.width - width - 8, 8, width, Screen.height - 16));
             GUILayout.BeginVertical(GUI.skin.box);
@@ -189,11 +208,7 @@ namespace UnderwaterBaseline
                 {
                     if (GUILayout.Button("停用控制")) StopControl();
                 }
-                else if (GUILayout.Button("使能控制") && CurrentPreview())
-                {
-                    pose.Invalidate();
-                    arm.ArmMotion();
-                }
+                else if (GUILayout.Button("使能控制")) EnableControl();
                 GUILayout.EndHorizontal();
                 GUILayout.Label(poseStatus, GUILayout.Height(22));
                 string feedback = "等待关节反馈";

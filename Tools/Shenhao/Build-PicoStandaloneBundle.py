@@ -1,0 +1,125 @@
+"""Build the PICO release ZIP without copying the Unity Editor or its project cache."""
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+from pathlib import Path, PurePosixPath
+import shutil
+import zipfile
+
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+ROOT = "Shenhao-PICO-Standalone"
+TEMPLATE = HERE / "PicoStandalone"
+SIM_PACKAGES = ("mujoco-core", "numpy", "glfw", "PyOpenGL")
+ADB_FILES = ("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "libwinpthread-1.dll", "NOTICE.txt", "source.properties")
+COMMANDS = {"Install-PICO.cmd": "install", "Configure-PICO.cmd": "configure", "Start-Sandbox.cmd": "sandbox",
+            "Start-RealArm.cmd": "real", "Check-Links.cmd": "check"}
+
+
+def copy_base(archive_path, stage):
+    with zipfile.ZipFile(archive_path) as archive:
+        for entry in archive.infolist():
+            path = PurePosixPath(entry.filename)
+            if entry.is_dir() or len(path.parts) < 3 or path.parts[0] != "Shenhao-RealArm-Windows":
+                continue
+            parts = path.parts[1:]
+            if parts[0] == "ControlHost" and (parts[1].endswith(".cmd") or parts[1] in ("control_host.py", "robot-ip.json")):
+                continue
+            if parts[0] not in ("ControlHost", "RobotSide"):
+                continue
+            if any(part in ("..", ".") or ":" in part or "\\" in part for part in parts):
+                raise ValueError(f"Unsafe archive path {entry.filename}")
+            destination = stage.joinpath(*parts)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(entry) as source, destination.open("xb") as target:
+                shutil.copyfileobj(source, target)
+
+
+def copy_python_packages(destination):
+    versions = {}
+    for name in SIM_PACKAGES:
+        package = importlib.metadata.distribution(name)
+        if package.read_text("INSTALLER").strip() != "pip":
+            raise ValueError(f"Use a Windows x64 pip wheel for {name}")
+        versions[name] = package.version
+        for entry in package.files:
+            if any(part in ("..", "__pycache__") for part in entry.parts) or entry.suffix == ".pyc":
+                continue
+            source = package.locate_file(entry)
+            target = destination.joinpath(*entry.parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+    return versions
+
+
+def stage(args):
+    target = args.stage.resolve()
+    target.mkdir(parents=True, exist_ok=False)
+    copy_base(args.base, target)
+    host = target / "ControlHost"
+    for name in ("pico_control.py",):
+        shutil.copyfile(TEMPLATE / name, host / name)
+    shutil.copyfile(TEMPLATE / "PICO独立版使用手册.md", target / "PICO独立版使用手册.md")
+    adaptor = REPO / "Sim" / "MuJoCo" / "Shenhao" / "manipulator_ui_link.py"
+    shutil.copyfile(adaptor, host / adaptor.name)
+
+    adb = host / "ADB"
+    adb.mkdir()
+    for name in ADB_FILES:
+        shutil.copyfile(args.platform_tools / name, adb / name)
+
+    runtime = host / "Python" / "python313._pth"
+    runtime.write_text("python313.zip\n.\n..\n..\\Packages\n", encoding="ascii")
+    versions = copy_python_packages(host / "Packages")
+    for name, action in COMMANDS.items():
+        (host / name).write_text(f'@echo off\nsetlocal\nchcp 65001 >nul\ncd /d "%~dp0"\n'
+            f'"Python\\python.exe" -B -X utf8 pico_control.py {action}\nset "picoExit=%ERRORLEVEL%"\npause\nexit /b %picoExit%\n',
+            encoding="ascii", newline="\r\n")
+
+    (target / "版本清单.json").write_text(json.dumps({"android_package": "com.boke.shenhao.waterarm",
+        "unity": "2022.3.15f1c1", "python": "3.13.11 x64", "local_three": "0.163.0", "sim_packages": versions},
+        ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Staged the standalone laptop tools at {target}. Runtime packages: {versions}", flush=True)
+
+
+def release(args):
+    source = args.stage.resolve()
+    with zipfile.ZipFile(args.apk) as apk:
+        if "AndroidManifest.xml" not in apk.namelist() or not any(p.startswith("lib/arm64-v8a/") for p in apk.namelist()):
+            raise ValueError("Not a complete Android arm64 APK")
+    payload = [path for path in source.rglob("*") if path.is_file() and "__pycache__" not in path.parts
+               and path.name != "pico-link.json"]
+    with zipfile.ZipFile(args.output, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as archive:
+        archive.write(args.apk, f"{ROOT}/Shenhao-WaterArm-PICO.apk", compress_type=zipfile.ZIP_STORED)
+        for path in sorted(payload):
+            archive.write(path, f"{ROOT}/{path.relative_to(source).as_posix()}")
+    with zipfile.ZipFile(args.output) as archive:
+        if len(archive.namelist()) != len(payload) + 1 or archive.testzip() is not None:
+            raise ValueError("Standalone release ZIP failed verification")
+    with args.output.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    print(f"{args.output.resolve()} | {args.output.stat().st_size} bytes | SHA256 {digest}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    build = commands.add_parser("stage")
+    build.add_argument("--stage", type=Path, required=True)
+    build.add_argument("--base", type=Path, required=True)
+    build.add_argument("--platform-tools", type=Path, required=True)
+    build.set_defaults(action=stage)
+    archive = commands.add_parser("zip")
+    archive.add_argument("--stage", type=Path, required=True)
+    archive.add_argument("--apk", type=Path, required=True)
+    archive.add_argument("--output", type=Path, required=True)
+    archive.set_defaults(action=release)
+    args = parser.parse_args()
+    args.action(args)
+
+
+if __name__ == "__main__":
+    main()

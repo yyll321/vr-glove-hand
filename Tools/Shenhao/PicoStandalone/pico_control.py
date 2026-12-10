@@ -1,0 +1,171 @@
+"""Configure the PICO APK and run the laptop side of the Shenhao integration."""
+
+import argparse
+import ipaddress
+import json
+import math
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+from urllib.request import urlopen
+
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = ROOT / "pico-link.json"
+ADB = ROOT / "ADB" / "adb.exe"
+APK = ROOT.parent / "Shenhao-WaterArm-PICO.apk"
+PACKAGE = "com.boke.shenhao.waterarm"
+ACTIVITY = PACKAGE + "/com.unity3d.player.UnityPlayerActivity"
+
+
+def ipv4(value):
+    address = ipaddress.IPv4Address(value.strip())
+    if address.is_loopback or address.is_unspecified or address.is_multicast or int(address) == 0xFFFFFFFF:
+        raise ValueError("请填写局域网的单播 IPv4 地址，例如在 ipconfig 或头显 Wi-Fi 详情中找到的地址。")
+    return str(address)
+
+
+def ask_ip(label, default=""):
+    answer = input(label + (f" [{default}]" if default else "") + "：").strip()
+    return ipv4(answer or default)
+
+
+def host_settings(settings):
+    value = ask_ip("笔记本连接 PICO 的网卡 IPv4", settings.get("laptop_ipv4", ""))
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as check:
+        check.bind((value, 0))
+    settings["laptop_ipv4"] = value
+    return value
+
+
+def save(settings):
+    temporary = CONFIG.with_suffix(".tmp")
+    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(CONFIG)
+
+
+def adb(serial, *args):
+    return subprocess.run([str(ADB), "-s", serial, *args], check=True, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace").stdout.strip()
+
+
+def device_serial():
+    result = subprocess.run([str(ADB), "devices"], check=True, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace").stdout
+    rows = [line.split() for line in result.splitlines()[1:] if line.strip()]
+    online = [row[0] for row in rows if len(row) >= 2 and row[1] == "device"]
+    if not online:
+        raise ValueError("ADB 没有已授权设备。用数据线连接 PICO，并在头显中确认 USB 调试授权。")
+    if len(online) == 1:
+        return online[0]
+    for index, serial in enumerate(online, 1):
+        print(f"{index}. {serial}")
+    selection = int(input("输入 PICO 对应的设备序号："))
+    if not 1 <= selection <= len(online):
+        raise ValueError("设备序号超出范围")
+    return online[selection - 1]
+
+
+def glove_setting(previous="off"):
+    choice = input(f"J5 张开角,闭合角（沙箱可用 0,400；off 停用 J5；回车保留 {previous}）：").strip() or previous
+    if choice.lower() == "off":
+        return "off"
+    try:
+        opened, closed = [float(item) for item in choice.split(",")]
+    except ValueError as error:
+        raise ValueError("请用英文逗号分隔两个角度，或输入 off") from error
+    if not all(math.isfinite(angle) and 0 <= angle <= 400 for angle in (opened, closed)) or abs(opened - closed) <= 2:
+        raise ValueError("J5 的两个标定角需在 0–400° 内，且相距超过 2°。")
+    return f"{opened:g},{closed:g}"
+
+
+def install(settings, configure_only):
+    serial = device_serial()
+    print(adb(serial, "shell", "getprop", "ro.product.model"))
+    laptop = host_settings(settings)
+    try:
+        addresses = adb(serial, "shell", "ip", "-o", "-4", "addr", "show", "dev", "wlan0")
+        match = re.search(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", addresses)
+    except subprocess.CalledProcessError:
+        match = None
+    headset = ask_ip("PICO Wi-Fi IPv4", match[1] if match else settings.get("pico_ipv4", ""))
+    if headset == laptop:
+        raise ValueError("笔记本和头显应填写不同设备的地址")
+    gripper = glove_setting(settings.get("gripper", "off"))
+    if not configure_only:
+        print(adb(serial, "install", "-r", str(APK)))
+    result = adb(serial, "shell", "am", "start", "-S", "-W", "-n", ACTIVITY, "--es", "shenhao_gateway", laptop,
+                 "--es", "shenhao_gripper", gripper)
+    if "Error:" in result or "Exception" in result or "Status: timeout" in result:
+        raise RuntimeError(result)
+    settings.update(pico_ipv4=headset, gripper=gripper)
+    save(settings)
+    print(f"头显已启动，保存的网关地址是 {laptop}:14560。头显地址是 {headset}。")
+    print("戴上头显确认 Shenhao 控制菜单显示正确地址。之后控制走 Wi-Fi，可以拔掉 USB。")
+
+
+def start_gateway(mode, settings):
+    laptop = host_settings(settings)
+    headset = ask_ip("PICO Wi-Fi IPv4", settings.get("pico_ipv4", ""))
+    if headset == laptop:
+        raise ValueError("笔记本和头显应填写不同设备的地址")
+    robot = "127.0.0.1"
+    if mode == "real":
+        robot = ask_ip("机械臂 ROS 控制机的 IPv4", settings.get("robot_ipv4", ""))
+        if robot in (laptop, headset):
+            raise ValueError("实机从端地址应属于机械臂控制机")
+        settings["robot_ipv4"] = robot
+    settings["pico_ipv4"] = headset
+    save(settings)
+
+    import manipulator_ui_link
+
+    simulated_arm = None
+    try:
+        if mode == "sandbox":
+            simulated_arm = subprocess.Popen([sys.executable, "-B", "-X", "utf8", str(ROOT / "sandbox.py"),
+                "--source", str(ROOT / "ArmModel"), "--feedback-mode", "fixed", "--feedback-host", "127.0.0.1",
+                "--no-discovery"], cwd=ROOT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
+        print("打开 http://127.0.0.1:4173/ 查看关节状态，保持此窗口运行。Ctrl+C 退出。", flush=True)
+        sys.argv = ["manipulator_ui_link.py", "--robot-host", robot, "--unity-bind", laptop, "--unity-host", headset,
+                    "--ui-root", str(ROOT / "ManipulatorUI"), "--source", str(ROOT / "ArmModel")]
+        manipulator_ui_link.main()
+    finally:
+        if simulated_arm is not None and simulated_arm.poll() is None:
+            simulated_arm.terminate()
+            simulated_arm.wait(timeout=8)
+
+
+def check():
+    with urlopen("http://127.0.0.1:4173/api/unity-link", timeout=3) as response:
+        state = json.load(response)
+    print(f"PICO 命令目的地 {state['unity_command']} | 反馈发往 {state['unity_feedback']}")
+    print(f"机械臂目标 {state['robot']} | 有效反馈 {state['feedback_fresh']} | 反馈 {state['feedback_frames']} 帧 | 收到 PICO 命令 {state['command_frames']} 帧")
+    return 0 if state["feedback_fresh"] else 2
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("install", "configure", "sandbox", "real", "check"))
+    operation = parser.parse_args().operation
+    try:
+        settings = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.is_file() else {}
+        if operation == "check":
+            return check()
+        if operation in ("install", "configure"):
+            install(settings, configure_only=operation == "configure")
+        else:
+            start_gateway(operation, settings)
+        return 0
+    except (ValueError, OSError, EOFError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"启动失败 · {error}", file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(error.stderr.strip(), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

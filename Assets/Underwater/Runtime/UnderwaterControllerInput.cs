@@ -18,6 +18,10 @@ namespace UnderwaterBaseline
         public bool Up, Down, Bubbles, Quality, Compare;
         public bool LightPressed, WakePressed, BubblePressed, QualityPressed, AreaPressed, RadarPressed, SoundTestPressed, MutePressed, PanelPressed;
         public bool LeftTrigger, RightTrigger, LeftGrip, RightGrip, TeleportHeld;
+        internal bool RoutePanelToShenhao;
+        internal bool ShenhaoPanelVisible;
+        internal bool ShenhaoPanelPressed { get; private set; }
+        internal State RawState => previous;
         public struct State
         {
             public Vector2 leftStick,rightStick;
@@ -76,6 +80,16 @@ namespace UnderwaterBaseline
             if(!s.leftGrip && !s.y)chordUsed=false;
             QualityPressed=s.leftClick&&!previous.leftClick;
             SoundTestPressed=s.rightTrigger&&!previous.rightTrigger;MutePressed=s.leftTrigger&&!previous.leftTrigger;
+            ShenhaoPanelPressed = RoutePanelToShenhao && PanelPressed;
+            if (RoutePanelToShenhao) PanelPressed = false;
+            if (ShenhaoPanelVisible)
+            {
+                Move = Turn = Vector2.zero;
+                Up = Down = Bubbles = Quality = Compare = TeleportHeld = false;
+                LightPressed = WakePressed = BubblePressed = QualityPressed = AreaPressed = RadarPressed = false;
+                SoundTestPressed = MutePressed = false;
+                LeftTrigger = RightTrigger = LeftGrip = RightGrip = false;
+            }
             previous=s;
         }
         // Left stick: up/down = world height; left/right = approach/retreat.

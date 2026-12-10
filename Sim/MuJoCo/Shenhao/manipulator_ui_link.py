@@ -1,7 +1,7 @@
 """Run the original ManipulatorUI as a monitor with one Unity command source.
 
 The original gateway owns the robot-facing UDP path and WebSocket state stream.
-Unity keeps its existing arm-5 datagrams on a separate, loopback-only port pair.
+Unity uses a separate port pair, on loopback or with one configured PICO peer.
 """
 
 import argparse
@@ -52,16 +52,18 @@ def read_frame(data):
 
 
 class UnityLink:
-    def __init__(self, gateway, command_port, feedback_port):
+    def __init__(self, gateway, command_port, feedback_port, bind_host=LOCAL, unity_host=LOCAL):
         self.gateway = gateway
-        self.feedback_target = (LOCAL, feedback_port)
+        self.bind_host = bind_host
+        self.command_port = command_port
+        self.feedback_target = (unity_host, feedback_port)
         self.lock = threading.Lock()
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
             if exclusive is not None:
                 self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
-            self.socket.bind((LOCAL, command_port))
+            self.socket.bind((bind_host, command_port))
             self.socket.settimeout(0.05)
         except OSError:
             self.socket.close()
@@ -149,7 +151,7 @@ class UnityLink:
     def serve(self):
         while self.running.is_set():
             try:
-                packet, _ = self.socket.recvfrom(256)
+                packet, source = self.socket.recvfrom(256)
             except TimeoutError:
                 pass
             except OSError as error:
@@ -159,7 +161,8 @@ class UnityLink:
                 if getattr(error, "winerror", None) not in (10040, 10054):
                     raise
             else:
-                self.command(packet)
+                if source[0] == self.feedback_target[0]:
+                    self.command(packet)
             self.check_stop()
 
     def status(self):
@@ -167,7 +170,9 @@ class UnityLink:
             return {"mode": "unity", "command_frames": self.command_count, "feedback_frames": self.feedback_count,
                     "feedback_fresh": time.monotonic() - self.last_feedback <= MAX_FEEDBACK_AGE,
                     "motion_outstanding": self.motion_outstanding, "interrupted": self.interrupted,
-                    "robot": self.gateway.UDP_SENDER.describe_target()}
+                    "robot": self.gateway.UDP_SENDER.describe_target(),
+                    "unity_command": f"{self.bind_host}:{self.command_port}",
+                    "unity_feedback": f"{self.feedback_target[0]}:{self.feedback_target[1]}"}
 
     def close(self):
         self.running.clear()
@@ -245,6 +250,10 @@ def main():
     parser.add_argument("--robot-host", type=ipaddress.IPv4Address, default=ipaddress.IPv4Address(LOCAL))
     parser.add_argument("--robot-command-port", type=coerce_port, default=14550)
     parser.add_argument("--robot-feedback-port", type=coerce_port, default=14551)
+    parser.add_argument("--unity-bind", type=ipaddress.IPv4Address, default=ipaddress.IPv4Address(LOCAL),
+                        help="Laptop IPv4 listening for Unity commands; loopback for PC Editor")
+    parser.add_argument("--unity-host", type=ipaddress.IPv4Address, default=ipaddress.IPv4Address(LOCAL),
+                        help="Fixed IPv4 of the Unity computer or PICO headset")
     parser.add_argument("--unity-command-port", type=coerce_port, default=14560)
     parser.add_argument("--unity-feedback-port", type=coerce_port, default=14561)
     parser.add_argument("--http-port", type=coerce_port, default=4173)
@@ -258,6 +267,11 @@ def main():
         parser.error("HTTP 和 WebSocket 端口需不同")
     if args.robot_host.is_unspecified or args.robot_host.is_multicast or int(args.robot_host) == 0xFFFFFFFF:
         parser.error("机械臂地址需为固定 IPv4 单播地址")
+    if any(address.is_unspecified or address.is_multicast or int(address) == 0xFFFFFFFF
+           for address in (args.unity_bind, args.unity_host)):
+        parser.error("Unity 端与网关监听地址需为固定 IPv4 单播地址")
+    if args.unity_bind.is_loopback != args.unity_host.is_loopback:
+        parser.error("头显跨机连接时，--unity-bind 需填写网关所在电脑的局域网 IPv4")
     try:
         package = arm_package(args.source)
     except ValueError as error:
@@ -275,7 +289,7 @@ def main():
     gateway = importlib.import_module("udp_gateway")
     ui = importlib.import_module("ui_server")
     gateway.feedback_source_allowed = lambda source_ip: source_ip == str(args.robot_host)
-    link = UnityLink(gateway, args.unity_command_port, args.unity_feedback_port)
+    link = UnityLink(gateway, args.unity_command_port, args.unity_feedback_port, str(args.unity_bind), str(args.unity_host))
     gateway.broadcast_state = link.on_state
 
     class MonitorWebSocket(gateway.GatewayWsHandler):
@@ -292,8 +306,8 @@ def main():
             ):
                 threading.Thread(name=label, target=target, args=parameters, daemon=True).start()
             print(f"显控监视 http://{LOCAL}:{args.http_port}/ · WS {args.ws_port}/state", flush=True)
-            print(f"Unity UDP {LOCAL}:{args.unity_command_port} → 机械臂 {args.robot_host}:{args.robot_command_port}", flush=True)
-            print(f"机械臂 UDP {args.robot_feedback_port} → Unity UDP {args.unity_feedback_port} + 显控 /state", flush=True)
+            print(f"Unity {args.unity_host} → 网关 {args.unity_bind}:{args.unity_command_port} → 机械臂 {args.robot_host}:{args.robot_command_port}", flush=True)
+            print(f"机械臂 UDP {args.robot_feedback_port} → Unity {args.unity_host}:{args.unity_feedback_port} + 显控 /state", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass
