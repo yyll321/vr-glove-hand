@@ -183,8 +183,9 @@ class ObjectWorld:
                     element.set(key, vec(factor * np.fromstring(element.get(key), sep=" ")))
         for mesh in root.findall("asset/mesh"):
             mesh.set("scale", vec(scale * np.fromstring(mesh.get("scale", "1 1 1"), sep=" ")))
-        if sample.thumb_mount is not None:
-            # Unity supplies this observed attachment in scene metres, including scale.
+        if sample.thumb_mount is not None and not self.continuous_retarget:
+            # Legacy mode follows the authored Unity thumb. Continuous mode
+            # seats the thumb in the CAD palm using the scaled MJCF body origin.
             palm.find("body[@name='Thumb_L1']").set("pos", vec(sample.thumb_mount))
         ET.SubElement(palm, "freejoint", name="tracked_palm")
         keyframe = root.find("keyframe")
@@ -331,6 +332,8 @@ class ObjectWorld:
                  "glove_rx_us": self.latest.glove_rx_us, "unity_tx_us": self.latest.unity_tx_us,
                  "tracking": self.tracking}
         if self.continuous_retarget:
+            state["has_thumb_root"] = True
+            state["thumb_root_position_m"] = position_to_unity(self.data.body("Thumb_L1").xpos + self.origin)
             state["retarget_status"] = "profile_missing"
             if self.retarget is not None:
                 pad_gap, hull_gap = self.retarget.gaps(self.data)

@@ -66,7 +66,12 @@ def load_profile(path):
                 and 0 <= flex_leak <= max_degrees):
             raise ValueError("Invalid opposition travel calibration.")
         match = [travel["matchScale"]]
-        for label in ("isolatedFlexion", "combinedThumb"):
+        labels = ["isolatedFlexion", "combinedThumb"]
+        if "indexLeakTrajectory" in travel:
+            labels.append("indexLeakTrajectory")
+        if "indexLeakScale" in travel:
+            match.append(travel["indexLeakScale"])
+        for label in labels:
             if not travel[label]:
                 raise ValueError("Missing thumb motion references.")
             match.extend(row["values"] for row in travel[label])

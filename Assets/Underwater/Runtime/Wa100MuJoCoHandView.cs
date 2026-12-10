@@ -19,13 +19,16 @@ namespace UnderwaterBaseline
         readonly Joint[] joints = new Joint[JointNames.Length];
         readonly Joint pitch;
         readonly Transform palm;
+        readonly Transform thumbRoot;
         readonly GameObject root;
         Pose lastPalm;
+        Vector3? lastThumbRoot;
         internal bool Active { get; private set; }
 
         readonly struct Joint
         {
             readonly Transform view;
+            public Transform Visual => view;
             readonly Quaternion childAnchor, parentAnchor;
             readonly Vector3 childPosition, parentPosition;
 
@@ -62,6 +65,7 @@ namespace UnderwaterBaseline
                 palm = copies[sourcePalm];
                 for (int i = 0; i < joints.Length; i++)
                     joints[i] = Bind(JointNames[i], copies);
+                thumbRoot = joints[0].Visual;
                 pitch = Bind("Thumb_J1_Pitch", copies);
                 pitch.SetDegrees(0);
             }
@@ -108,9 +112,10 @@ namespace UnderwaterBaseline
             }
         }
 
-        internal float Apply(Pose pose, float[] mujocoRadians, float[] displayedDegrees)
+        internal float Apply(Pose pose, float[] mujocoRadians, float[] displayedDegrees, Vector3? thumbRootPosition)
         {
             lastPalm = pose;
+            lastThumbRoot = thumbRootPosition;
             float maxError = 0;
             for (int i = 0; i < joints.Length; i++)
             {
@@ -120,6 +125,7 @@ namespace UnderwaterBaseline
                 maxError = Mathf.Max(maxError, Mathf.Abs(Mathf.DeltaAngle(expected, displayedDegrees[i])));
             }
             palm.SetPositionAndRotation(pose.position, pose.rotation);
+            if (lastThumbRoot.HasValue) thumbRoot.position = lastThumbRoot.Value;
             if (!Active)
             {
                 source.gameObject.SetActive(false);
@@ -131,7 +137,9 @@ namespace UnderwaterBaseline
 
         internal void HoldPose()
         {
-            if (Active) palm.SetPositionAndRotation(lastPalm.position, lastPalm.rotation);
+            if (!Active) return;
+            palm.SetPositionAndRotation(lastPalm.position, lastPalm.rotation);
+            if (lastThumbRoot.HasValue) thumbRoot.position = lastThumbRoot.Value;
         }
 
         public void Dispose()

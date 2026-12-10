@@ -22,7 +22,7 @@ def percentile(values, fraction):
     return ordered[lower] + (ordered[upper] - ordered[lower]) * (offset - lower)
 
 
-def load_holds(folder, profile, protocol, poses):
+def load_holds(folder, profile, protocol, poses, include_approach=False):
     status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
     if status["protocol"] != protocol or status["state"] != "complete":
         raise ValueError(f"Complete the {protocol} capture in {folder}.")
@@ -50,7 +50,8 @@ def load_holds(folder, profile, protocol, poses):
                 raise ValueError(f"Take {take} has too few stable samples for {pose}.")
             held[pose] = window
         neutral = median_vector(held["open"])
-        for pose, vectors in held.items():
+        for pose, window in held.items():
+            vectors = [row for _, row in groups[take, pose]] if include_approach and pose != "open" else window
             result[take, pose] = [[angle - reference for angle, reference in zip(row, neutral)]
                                   for row in vectors]
     with capture.open("rb") as stream:
@@ -131,6 +132,14 @@ def fit(profile, reach_path, flex_path, combined_path):
                                [rows for key, rows in flex.items() if key[1] == "thumb_flex"], scale, base["neutral"]),
                            combinedThumb=reference_vectors(
                                [rows for key, rows in combined.items() if key[1] == "thumb_both"], scale, base["neutral"]))
+    flex_path_rows, _ = load_holds(flex_path, profile, "isolated_flex", ("open", "thumb_flex"), include_approach=True)
+    # Keep the existing opposition fit on steady holds. The runtime index
+    # model additionally needs the leakage observed during thumb movement.
+    leak_scale = [{profile["side"] + "5": .004, profile["side"] + "6": .007}.get(name, s)
+                  for name, s in zip(profile["channels"], scale, strict=True)]
+    report["range"]["indexLeakScale"] = leak_scale
+    report["range"]["indexLeakTrajectory"] = reference_vectors(
+        [rows for key, rows in flex_path_rows.items() if key[1] == "thumb_flex"], leak_scale, base["neutral"])
     fitted = copy.deepcopy(profile)
     fitted["free"] = dict(base, oppositionRange=report["range"])
     fitted["oppositionRangeCaptureSha256"] = reach_hash

@@ -100,6 +100,8 @@ namespace UnderwaterBaseline
             public float[] hand_qpos_rad;
             public float[] hand_target_rad;
             public float pinch_progress, pad_gap_m, distal_gap_m;
+            public bool has_thumb_root;
+            public Vector3 thumb_root_position_m;
             public ObjectState[] objects;
         }
 
@@ -366,7 +368,8 @@ namespace UnderwaterBaseline
             if (boundSharedHand)
             {
                 MaxDisplayErrorDegrees = handView.Apply(new Pose(latest.palm.position, latest.palm.quaternion.normalized),
-                    latest.hand_qpos_rad, displayedDegrees);
+                    latest.hand_qpos_rad, displayedDegrees,
+                    boundContinuousRetarget && latest.has_thumb_root ? latest.thumb_root_position_m : (Vector3?)null);
                 SimStep = latest.sim_step;
                 TrackingGlove = latest.tracking;
                 GloveToDisplayMs = latest.tracking && latest.glove_rx_us > 0
@@ -430,6 +433,8 @@ namespace UnderwaterBaseline
                     if (string.IsNullOrEmpty(frame.retarget_status) || !float.IsFinite(frame.pinch_progress) ||
                         frame.pinch_progress < 0 || frame.pinch_progress > 1 || !float.IsFinite(frame.pad_gap_m) ||
                         !float.IsFinite(frame.distal_gap_m)) return null;
+                    if (frame.has_thumb_root && (!Finite(frame.thumb_root_position_m) ||
+                        (frame.thumb_root_position_m - frame.palm.position).sqrMagnitude > 1f)) return null;
                     if (frame.hand_target_rad != null)
                     {
                         if (frame.hand_target_rad.Length != bindings.Length) return null;
