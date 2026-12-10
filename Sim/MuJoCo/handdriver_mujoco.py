@@ -92,41 +92,44 @@ class GloveInput:
 
     def offer(self, packet, stamp, sender=None):
         for role, angles in parse_packet(packet):
-            if role != self.profile["role"] or any(name not in angles for name in self.profile["channels"]):
-                continue
-            if stamp < self.last_stamp:
-                return None
-            if sender is not None and self.sender is not None and sender != self.sender:
-                if stamp - self.last_stamp < WATCHDOG_S:
-                    return None
-                if self.profile.get("useLiveNeutral"):
-                    self.neutral = None
-                self.last_target = None
-            if stamp - self.last_stamp >= WATCHDOG_S:
-                self.neutral_samples.clear()
-                self.neutral_start = None
-            self.sender = sender
-            self.last_stamp = stamp
-            self.valid_packets += 1
-            raw = [angles[name] for name in self.profile["channels"]]
-            if self.neutral is None:
-                if self.neutral_start is None:
-                    self.neutral_start = stamp
-                elapsed = stamp - self.neutral_start
-                if elapsed < self.neutral_settle_s:
-                    return None
-                self.neutral_samples.append(raw)
-                if elapsed < self.neutral_settle_s + NEUTRAL_SECONDS or len(self.neutral_samples) < NEUTRAL_MIN_PACKETS:
-                    return None
-                self.neutral = np.array([median(values) for values in zip(*self.neutral_samples)])
-                self.neutral_samples.clear()
-                print("Open-hand reference ready. WA100 is tracking six targets.", flush=True)
-
-            reference_adjusted = np.asarray(raw) - self.neutral
-            self.last_target = MAX_ANGLE_RAD * np.asarray(evaluate_free(self.profile["free"], reference_adjusted))
-            self.target_packets += 1
-            return self.last_target
+            if role == self.profile["role"] and all(name in angles for name in self.profile["channels"]):
+                return self.offer_angles(angles, stamp, sender)
         return None
+
+    def offer_angles(self, angles, stamp, sender=None):
+        """Evaluate a complete packet from the already-matched HandDriver role."""
+        if stamp < self.last_stamp:
+            return None
+        if sender is not None and self.sender is not None and sender != self.sender:
+            if stamp - self.last_stamp < WATCHDOG_S:
+                return None
+            if self.profile.get("useLiveNeutral"):
+                self.neutral = None
+            self.last_target = None
+        if stamp - self.last_stamp >= WATCHDOG_S:
+            self.neutral_samples.clear()
+            self.neutral_start = None
+        self.sender = sender
+        self.last_stamp = stamp
+        self.valid_packets += 1
+        raw = [angles[name] for name in self.profile["channels"]]
+        if self.neutral is None:
+            if self.neutral_start is None:
+                self.neutral_start = stamp
+            elapsed = stamp - self.neutral_start
+            if elapsed < self.neutral_settle_s:
+                return None
+            self.neutral_samples.append(raw)
+            if elapsed < self.neutral_settle_s + NEUTRAL_SECONDS or len(self.neutral_samples) < NEUTRAL_MIN_PACKETS:
+                return None
+            self.neutral = np.array([median(values) for values in zip(*self.neutral_samples)])
+            self.neutral_samples.clear()
+            print("Open-hand reference ready. WA100 is tracking six targets.", flush=True)
+
+        reference_adjusted = np.asarray(raw) - self.neutral
+        self.last_target = MAX_ANGLE_RAD * np.asarray(evaluate_free(self.profile["free"], reference_adjusted))
+        self.target_packets += 1
+        return self.last_target
 
     def target(self, now):
         return self.last_target if now - self.last_stamp < WATCHDOG_S else None

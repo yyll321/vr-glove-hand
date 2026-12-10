@@ -3,6 +3,7 @@ param(
     [string]$Python,
     [int]$Port,
     [switch]$StandaloneLive,
+    [switch]$ContinuousRetarget,
     [switch]$Replay,
     [string]$Capture,
     [int]$Take = 2,
@@ -25,18 +26,25 @@ if (!$Python) {
 }
 if ($StandaloneLive -and ($Replay -or $Capture)) { throw 'Choose standalone live input or replay.' }
 $standalone = $StandaloneLive -or $Replay -or $Capture
-if (!$standalone -and ($Profile -or $Admittance -or $ForwardPort -or $Report)) {
-    throw 'These options require -Replay, -Capture, or -StandaloneLive. Unity loads the profile in shared mode.'
+if ($standalone -and $ContinuousRetarget) { throw '-ContinuousRetarget uses the shared Unity and MuJoCo scene.' }
+if (!$standalone -and (($Profile -and !$ContinuousRetarget) -or $Admittance -or $ForwardPort -or $Report)) {
+    throw 'Use -ContinuousRetarget to load a profile in shared mode. Admittance, forwarding, and reports require standalone mode.'
 }
-if ($standalone -and !$Profile) {
+if (($standalone -or $ContinuousRetarget) -and !$Profile) {
     $sessions = Join-Path $project 'Logs/MuJoCo/ObjectBridge/GloveAnchorsLive'
     if (Test-Path -LiteralPath $sessions) {
         $profiles = Get-ChildItem -LiteralPath $sessions -Recurse -File -Filter 'profile.json' |
             Sort-Object LastWriteTime -Descending
+        if ($ContinuousRetarget) {
+            $rangeProfiles = Get-ChildItem -LiteralPath $sessions -Recurse -File -Filter 'profile-opposition-range.json' |
+                Sort-Object LastWriteTime -Descending
+            $profiles = @($rangeProfiles) + @($profiles)
+        }
         foreach ($candidate in $profiles) {
             try {
                 $content = Get-Content -Raw -LiteralPath $candidate.FullName | ConvertFrom-Json
-                if ($content.continuousReady -eq $true -and $content.synthetic -ne $true) {
+                if ($content.continuousReady -eq $true -and $content.synthetic -ne $true -and
+                    (!$ContinuousRetarget -or $content.side -eq 'r')) {
                     $Profile = $candidate.FullName
                     break
                 }
@@ -63,6 +71,7 @@ if ($standalone) {
 } else {
     if (!$Port) { $Port = 5560 }
     $cli = @((Join-Path $project 'Sim/MuJoCo/object_bridge.py'), '--port', $Port)
+    if ($ContinuousRetarget) { $cli += @('--retarget-profile', (Resolve-Path -LiteralPath $Profile).Path) }
     if (!$Headless) { $cli += '--viewer' }
 }
 if ($Duration) { $cli += @('--duration', $Duration) }

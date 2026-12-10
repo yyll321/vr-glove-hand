@@ -10,6 +10,7 @@ namespace UnderwaterBaseline.Editor
     public sealed class Wa100GloveAnchorWindow : EditorWindow
     {
         const string ProfileKey = "Underwater.WA100.GloveAnchorProfile";
+        const string ContinuousKey = "Underwater.WA100.ContinuousRetarget";
         static readonly string[] ActiveNames =
         {
             "Thumb_J1_Yaw", "Thumb_J2", "Index_Finger_J1",
@@ -43,7 +44,7 @@ namespace UnderwaterBaseline.Editor
             var activeTask = bridge ? bridge.CurrentTask : null;
             var tasks = FindObjectsOfType<UnderwaterGraspTask>()
                 .Where(task => task.isActiveAndEnabled && task.glove &&
-                    (task.glove.isActiveAndEnabled || task == activeTask && bridge.SharedHandVisible))
+                    (task.glove.isActiveAndEnabled || task == activeTask && bridge.SharedHandRequested))
                 .OrderBy(task => task.name).ToArray();
             if (tasks.Length == 0)
             {
@@ -55,6 +56,43 @@ namespace UnderwaterBaseline.Editor
             int choice = EditorGUILayout.Popup("WA100", previous >= 0 ? previous : Mathf.Max(0, Array.IndexOf(tasks, activeTask)),
                 tasks.Select(task => task == activeTask ? task.name + "（当前操作区）" : task.name).ToArray());
             selected = tasks[choice].glove;
+            bool continuous = SessionState.GetBool(ContinuousKey, false);
+            using (new EditorGUI.DisabledScope(bridge && bridge.SharedHandRequested))
+                continuous = EditorGUILayout.ToggleLeft("试用连续指垫映射（MuJoCo）", continuous);
+            SessionState.SetBool(ContinuousKey, continuous);
+            if (continuous)
+            {
+                EditorGUILayout.HelpBox("先完全放松张开手，同步后约 3 秒自动校零。沿用现有的手套标定数据。", MessageType.Info);
+                if (bridge && bridge.SharedHandRequested)
+                    DrawRetargetStatus(bridge);
+            }
+            else
+                DrawLegacyCalibration();
+            if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, severity);
+
+            bool shared = bridge && tasks[choice] == activeTask && bridge.SharedHandVisible;
+            DrawAngles(bridge, shared);
+            if (!bridge) return;
+            EditorGUILayout.Space();
+            if (bridge.SharedHandRequested)
+            {
+                string link = "等待 5560 的 MuJoCo 手与物体回包";
+                if (bridge.SharedHandVisible)
+                    link = bridge.SharedHandFeedbackFresh
+                        ? $"MuJoCo 步 {bridge.SimStep}  ·  {(bridge.TrackingGlove ? "手套在线" : "保持手指姿态")}"
+                        : "MuJoCo 回传超时，保持最后一帧";
+                EditorGUILayout.LabelField(link);
+                if (shared)
+                    EditorGUILayout.LabelField("同帧角度差 / 手套收到至应用",
+                        $"{bridge.MaxDisplayErrorDegrees:F6}° / {bridge.GloveToDisplayMs:F1} ms");
+                if (previewBridge && GUILayout.Button("结束 MuJoCo 同步")) StopPreview();
+            }
+            else if (tasks[choice] == activeTask && GUILayout.Button("同步当前区的 WA100 与物体"))
+                StartPreview(bridge, activeTask, continuous);
+        }
+
+        void DrawLegacyCalibration()
+        {
             EditorGUILayout.LabelField("连续角度", selected.UsesCalibratedGloveAngles ? "本次标定" : "原手套映射");
             EditorGUILayout.LabelField("拇食锚点", selected.CalibratedIndexPinchActive ? "已识别"
                 : selected.UsesCalibratedIndexPinch ? "等待动作" : "自动触发未启用");
@@ -83,53 +121,53 @@ namespace UnderwaterBaseline.Editor
                 status = "已恢复场景中的手套映射。";
                 severity = MessageType.Info;
             }
-            if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, severity);
             if (selected.SamplingCalibratedGloveNeutral)
                 EditorGUILayout.HelpBox("请保持五指自然张开，正在采集零位。", MessageType.Info);
             else if (selected.UsesCalibratedGloveAngles && !selected.UsesCalibratedIndexPinch)
                 EditorGUILayout.HelpBox("连续映射已选。试做只对掌、只弯拇指，观察下面两行。拇食轻触的自动锚点还在试采。", MessageType.Info);
 
-            bool shared = bridge && tasks[choice] == activeTask && bridge.SharedHandVisible;
-            DrawAngles(bridge, shared);
-            if (bridge)
+        }
+
+        static void DrawRetargetStatus(Wa100MuJoCoObjectBridge bridge)
+        {
+            string label;
+            switch (bridge.RetargetStatus)
             {
-                EditorGUILayout.Space();
-                if (bridge.SharedHandRequested)
-                {
-                    string link = "等待 5560 的 MuJoCo 手与物体回包";
-                    if (bridge.SharedHandVisible)
-                        link = bridge.SharedHandFeedbackFresh
-                            ? $"MuJoCo 步 {bridge.SimStep}  ·  {(bridge.TrackingGlove ? "手套在线" : "保持手指姿态")}"
-                            : "MuJoCo 回传超时，保持最后一帧";
-                    EditorGUILayout.LabelField(link);
-                    if (shared)
-                        EditorGUILayout.LabelField("同帧角度差 / 手套收到至应用",
-                            $"{bridge.MaxDisplayErrorDegrees:F6}° / {bridge.GloveToDisplayMs:F1} ms");
-                    if (previewBridge && GUILayout.Button("结束 MuJoCo 同步")) StopPreview();
-                }
-                else if (tasks[choice] == activeTask && GUILayout.Button("同步当前区的 WA100 与物体"))
-                {
-                    if (!selected.UsesCalibratedGloveAngles || !selected.HasFreshFrame || selected.SamplingCalibratedGloveNeutral)
-                    {
-                        status = "先启用已选标定，保持自然张开，等校零完成和角色号出现。";
-                        severity = MessageType.Warning;
-                    }
-                    else
-                    {
-                        previewBridge = bridge;
-                        previewTask = activeTask;
-                        foreach (var target in activeTask.targets ?? Array.Empty<UnderwaterGraspTarget>())
-                            if (target && target.isActiveAndEnabled && !previousModes.ContainsKey(target))
-                            {
-                                previousModes.Add(target, target.Mode);
-                                target.Mode = UnderwaterGraspTarget.DriveMode.MuJoCo;
-                            }
-                        previewBridge.SharedHandRequested = previousModes.Count > 0;
-                        status = previousModes.Count > 0 ? "正在等待本机 5560 的 MuJoCo 服务。" : "当前区没有可同步的物体。";
-                        severity = previousModes.Count > 0 ? MessageType.Info : MessageType.Warning;
-                    }
-                }
+                case "tracking": label = "连续映射正在跟随手套"; break;
+                case "calibrating_open": label = "张开手并保持，正在校零"; break;
+                case "wrong_role": label = "手套角色与后端加载的标定不同"; break;
+                case "profile_missing": label = "请以 -ContinuousRetarget 启动 MuJoCo 服务"; break;
+                case "stale_glove": label = "手套数据超时，保持最后姿态"; break;
+                case "waiting_glove": label = "等待完整的右手套角度帧"; break;
+                default: label = "等待 MuJoCo 确认连续映射"; break;
             }
+            EditorGUILayout.LabelField("驱动来源", label);
+            if (bridge.RetargetStatus == "tracking" && bridge.SharedHandFeedbackFresh && bridge.TrackingGlove)
+                EditorGUILayout.LabelField("捏合进度 / 指垫与网格间隙",
+                    $"{bridge.PinchProgress:P0} / {bridge.PadGapMetres * 1000f:F1} mm / {bridge.DistalGapMetres * 1000f:F1} mm");
+        }
+
+        void StartPreview(Wa100MuJoCoObjectBridge bridge, UnderwaterGraspTask activeTask, bool continuous)
+        {
+            if (!continuous &&
+                (!selected.UsesCalibratedGloveAngles || !selected.HasFreshFrame || selected.SamplingCalibratedGloveNeutral))
+            {
+                status = "先启用已选标定，保持自然张开，等校零完成和角色号出现。";
+                severity = MessageType.Warning;
+                return;
+            }
+            previewBridge = bridge;
+            previewTask = activeTask;
+            foreach (var target in activeTask.targets ?? Array.Empty<UnderwaterGraspTarget>())
+                if (target && target.isActiveAndEnabled && !previousModes.ContainsKey(target))
+                {
+                    previousModes.Add(target, target.Mode);
+                    target.Mode = UnderwaterGraspTarget.DriveMode.MuJoCo;
+                }
+            bridge.ContinuousRetargetRequested = continuous && previousModes.Count > 0;
+            bridge.SharedHandRequested = previousModes.Count > 0;
+            status = previousModes.Count > 0 ? "正在等待本机 5560 的 MuJoCo 服务。" : "当前区没有可同步的物体。";
+            severity = previousModes.Count > 0 ? MessageType.Info : MessageType.Warning;
         }
 
         void DrawAngles(Wa100MuJoCoObjectBridge bridge, bool shared)
@@ -149,7 +187,11 @@ namespace UnderwaterBaseline.Editor
 
         void StopPreview()
         {
-            if (previewBridge) previewBridge.SharedHandRequested = false;
+            if (previewBridge)
+            {
+                previewBridge.SharedHandRequested = false;
+                previewBridge.ContinuousRetargetRequested = false;
+            }
             foreach (var state in previousModes)
                 if (state.Key) state.Key.Mode = state.Value;
             previousModes.Clear();

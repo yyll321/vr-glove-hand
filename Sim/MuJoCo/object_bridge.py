@@ -4,6 +4,7 @@ import argparse
 from contextlib import nullcontext
 from dataclasses import dataclass
 import json
+from pathlib import Path
 import socket
 import time
 import xml.etree.ElementTree as ET
@@ -11,6 +12,8 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
+from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS
+from handdriver_mujoco import load_profile
 from u3_scene import build_scene
 from u2_bridge import CLOSE_RAD_S, OPEN_RAD_S, WATCHDOG_S
 from underwater import PADS, SLIDING_FRICTION, vec
@@ -58,6 +61,9 @@ class HandSample:
     targets: np.ndarray | None = None
     glove_rx_us: int = 0
     unity_tx_us: int = 0
+    continuous_retarget: bool = False
+    glove_role: str = ""
+    glove_angles: np.ndarray | None = None
 
 
 def components(value, keys):
@@ -109,14 +115,23 @@ def decode(packet):
         raise ValueError("Session or sequence")
     angles = hand_angles(frame["qpos"])
     authority = frame.get("hand_control", "unity")
-    if authority not in ("unity", "mujoco"):
+    if authority not in ("unity", "mujoco", "mujoco-retarget"):
         raise ValueError("Hand control mode")
     targets, glove_rx_us, unity_tx_us = None, 0, 0
-    if authority == "mujoco":
-        targets = hand_angles(frame["target_rad"])
+    retarget = authority == "mujoco-retarget"
+    glove_role, glove_angles = "", None
+    if authority != "unity":
+        targets = np.zeros(len(ACTIVE)) if retarget else hand_angles(frame["target_rad"])
         glove_rx_us, unity_tx_us = (frame[key] for key in ("glove_rx_us", "unity_tx_us"))
         if any(type(stamp) is not int or not 0 <= stamp < 2**63 for stamp in (glove_rx_us, unity_tx_us)):
             raise ValueError("Timestamp")
+        if retarget and glove_rx_us:
+            glove_role = frame["glove_role"]
+            glove_angles = np.asarray(frame["glove_angles_deg"], dtype=float)
+            if (not isinstance(glove_role, str) or not 0 < len(glove_role) <= 128
+                    or glove_angles.shape != (len(RIGHT_CHANNELS),)
+                    or not np.isfinite(glove_angles).all() or np.any(np.abs(glove_angles) > 360)):
+                raise ValueError("Continuous retargeting requires one complete right-glove frame")
     floor = float(frame["floor_y_m"])
     scale = float(frame.get("hand_scale", 1.0))
     if not np.isfinite(floor) or not 0.1 <= scale <= 5 or not 1 <= len(frame["objects"]) <= 8:
@@ -142,12 +157,13 @@ def decode(packet):
                       floor, tuple(objects), scale,
                       position_from_unity(flange_position) if flange_position is not None else None,
                       position_from_unity(thumb_mount) if thumb_mount is not None else None,
-                      targets, glove_rx_us, unity_tx_us)
+                      targets, glove_rx_us, unity_tx_us, retarget, glove_role, glove_angles)
 
 
 class ObjectWorld:
-    def __init__(self, template, assets, sample):
+    def __init__(self, template, assets, sample, retarget_profile=None):
         self.drives_hand = sample.targets is not None
+        self.continuous_retarget = sample.continuous_retarget
         self.origin = sample.objects[0].pose.position.copy()
         self.origin[2] = sample.floor_height
         root = ET.fromstring(template)
@@ -225,12 +241,16 @@ class ObjectWorld:
                              np.array([w, -x, -y, -z]))
         self.tracking = False
         self.latest = sample
+        self.retarget = None
+        self.hand_target = None if self.continuous_retarget else sample.targets
         if self.drives_hand:
             if self.model.nu != len(ACTIVE) or self.model.neq != 5:
                 raise ValueError("Expected six finger actuators and five couplings")
             self.actuators = np.array([self.model.actuator("drive_" + name).id for name in ACTIVE])
             self.limits = self.model.actuator_ctrlrange[self.actuators].T
             self.data.ctrl[self.actuators] = np.clip(self.data.qpos[self.active], *self.limits)
+            if self.continuous_retarget and retarget_profile is not None:
+                self.retarget = ContinuousRetarget(self.model, self.active, self.couplings, retarget_profile)
         self.steps = 0
         self.progress = SEND_EVERY_STEPS
         self.start = self.goal
@@ -249,6 +269,15 @@ class ObjectWorld:
 
     def set_hand(self, sample):
         self.latest = sample
+        if self.retarget is not None:
+            age_us = time.time_ns() // 1000 - sample.glove_rx_us
+            fresh = 0 <= age_us < WATCHDOG_S * 1_000_000
+            self.hand_target = self.retarget.offer(sample.glove_role,
+                                                   sample.glove_angles if fresh else None,
+                                                   sample.glove_rx_us, self.data.ctrl[self.actuators],
+                                                   self.data.qpos[self.active])
+        elif not self.continuous_retarget:
+            self.hand_target = sample.targets
         self.start = self.previous[:self.hand_nq].copy()
         self.goal = self.hand_reference(sample)
         if np.dot(self.start[3:7], self.goal[3:7]) < 0:
@@ -271,11 +300,15 @@ class ObjectWorld:
         held = None
         if self.drives_hand:
             age_us = time.time_ns() // 1000 - self.latest.glove_rx_us
-            self.tracking = 0 <= age_us < WATCHDOG_S * 1_000_000
+            self.tracking = self.hand_target is not None and 0 <= age_us < WATCHDOG_S * 1_000_000
             if self.tracking:
-                target = np.clip(self.latest.targets, *self.limits)
-                delta = target - self.data.ctrl[self.actuators]
-                self.data.ctrl[self.actuators] += np.clip(delta, -OPEN_RAD_S * STEP_S, CLOSE_RAD_S * STEP_S)
+                target = np.clip(self.hand_target, *self.limits)
+                current = self.data.ctrl[self.actuators]
+                delta = np.clip(target - current, -OPEN_RAD_S * STEP_S, CLOSE_RAD_S * STEP_S)
+                command = current + delta
+                if self.retarget is not None and np.any(delta):
+                    command = self.retarget.limit_step(command, current)
+                self.data.ctrl[self.actuators] = command
             else:
                 held = self.data.qpos[7:self.hand_nq].copy()
                 self.data.qvel[6:self.hand_nv] = 0
@@ -292,11 +325,20 @@ class ObjectWorld:
         quat = self.data.qpos[3:7]
         offset = np.empty(3)
         mj.mju_rotVecQuat(offset, self.mount_offset, quat)
-        return {"hand_qpos_rad": self.data.qpos[self.hinges].tolist(),
-                "palm": pose_to_unity(self.data.qpos[:3] + self.origin + offset, quat),
-                "sim_step": self.steps, "sequence": self.latest.sequence,
-                "glove_rx_us": self.latest.glove_rx_us, "unity_tx_us": self.latest.unity_tx_us,
-                "tracking": self.tracking}
+        state = {"hand_qpos_rad": self.data.qpos[self.hinges].tolist(),
+                 "palm": pose_to_unity(self.data.qpos[:3] + self.origin + offset, quat),
+                 "sim_step": self.steps, "sequence": self.latest.sequence,
+                 "glove_rx_us": self.latest.glove_rx_us, "unity_tx_us": self.latest.unity_tx_us,
+                 "tracking": self.tracking}
+        if self.continuous_retarget:
+            state["retarget_status"] = "profile_missing"
+            if self.retarget is not None:
+                pad_gap, hull_gap = self.retarget.gaps(self.data)
+                state.update(retarget_status=self.retarget.status if self.tracking or self.hand_target is None else "stale_glove",
+                             pinch_progress=self.retarget.progress if self.tracking else 0,
+                             pad_gap_m=pad_gap, distal_gap_m=hull_gap,
+                             hand_target_rad=(self.hand_target if self.tracking else self.data.ctrl[self.actuators]).tolist())
+        return state
 
     def object_states(self):
         forces = np.zeros((len(self.object_ids), len(self.pad_geom)))
@@ -331,7 +373,7 @@ def open_viewer(world):
     return window
 
 
-def serve(duration=None, port=PORT, show_viewer=False):
+def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None):
     # Reuse the U3 geometry. This reads/builds the template without stepping it.
     template = build_scene().xml
     _, assets = read_mesh_assets(ET.parse(MODEL).getroot())
@@ -357,7 +399,7 @@ def serve(duration=None, port=PORT, show_viewer=False):
                         if viewer is not None:
                             viewer.close()
                             viewer = None
-                        world = ObjectWorld(template, assets, sample)
+                        world = ObjectWorld(template, assets, sample, retarget_profile)
                         if show_viewer:
                             viewer = open_viewer(world)
                         peer, session = source, sample.session
@@ -365,7 +407,8 @@ def serve(duration=None, port=PORT, show_viewer=False):
                         deadline = time.monotonic()
                         mode = "MuJoCo hand" if world.drives_hand else "Unity hand"
                         print(f"Registered {len(world.object_ids)} object(s) with {mode} for {session}", flush=True)
-                    if sample.sequence > last_sequence and world.drives_hand == (sample.targets is not None):
+                    if (sample.sequence > last_sequence and world.drives_hand == (sample.targets is not None)
+                            and world.continuous_retarget == sample.continuous_retarget):
                         last_sequence = sample.sequence
                         world.set_hand(sample)
 
@@ -407,11 +450,16 @@ def main():
     parser.add_argument("--duration", type=float, help="Exit after this many wall-clock seconds")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--viewer", action="store_true", help="Display the same physics state sent to Unity")
+    parser.add_argument("--retarget-profile", type=Path, help="Use existing right-hand calibration for the continuous scene mode")
     args = parser.parse_args()
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be positive")
+    profile = load_profile(args.retarget_profile) if args.retarget_profile is not None else None
+    if profile is not None and (profile["side"] != "r" or
+                                not {"r0", "r1", "r5", "r6"} <= set(profile["channels"])):
+        parser.error("Continuous retargeting needs the right-hand profile with its thumb and index channels")
     try:
-        serve(args.duration, args.port, args.viewer)
+        serve(args.duration, args.port, args.viewer, profile)
     except KeyboardInterrupt:
         pass
 

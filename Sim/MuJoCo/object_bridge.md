@@ -15,6 +15,16 @@
 
 单独排查手套时，可显式用 `-Replay` 回放，或退出 Unity Play 后用 `-StandaloneLive` 临时占用手套口。
 
+## 连续指垫映射预览
+
+从工程根目录运行 `Tools/Start-Wa100HandDriverMuJoCo.ps1 -ContinuousRetarget`。服务优先读取现存的右手 `profile-opposition-range.json`，也可以用 `-Profile` 指定已有标定。
+
+1. 在 Unity 进 Play，打开 **Tools → Underwater → WA100 → Glove Anchor Mapping**。勾选「试用连续指垫映射（MuJoCo）」，再点「同步当前区的 WA100 与物体」。
+2. 张开并放松右手，等约 3 秒校零。面板会显示实际驱动来源、捏合进度、指垫与末节网格间隙，并列出六轴目标角和显示角。
+3. 「结束 MuJoCo 同步」后可取消勾选，恢复原映射入口。
+
+HandDriver 继续把一帧手套角度发到 Unity 的 5555。Unity 把同一手套角色的原始角度转给 5560，并在预览期间暂停场景手的 Unity 映射。MuJoCo 用已有标定估计对掌、屈伸与闭合，按拇指与食指的共同运动连续调整三个主动轴。指垫与末节 CAD 间隙参与限制，接触力由现有 MuJoCo 模型求出。该预览输出连续的捏合进度和物理间隙。
+
 ## 旧版物体模式
 
 从工程根目录启动本机 MuJoCo 物体服务。
