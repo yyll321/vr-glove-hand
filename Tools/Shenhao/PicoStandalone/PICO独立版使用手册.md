@@ -1,53 +1,59 @@
-# Shenhao 水下场景 PICO 独立版
+# Shenhao PICO 独立版 0.2 使用手册
 
-水下 Unity 场景运行在头显里。Windows 笔记本负责转发控制指令、显示反馈，也可以运行同一套 MuJoCo 沙箱。笔记本使用本包里的脚本和 Python 运行时即可。数据手套沿用已有的 UdexReal HandDriver。
+先在当前这台 Windows 电脑上跑通 **PICO → 网关 → MuJoCo → PICO 与网页反馈**。确认机械臂动起来之后，再把整个目录复制到笔记本。
 
-## 首次上手
+## 本机第一次使用
 
-1. 解压整个 ZIP，例如 `C:\ShenhaoPico`。让 PICO 和笔记本连到互通的局域网。Windows 用 `ipconfig` 查看连接头显的网卡 IPv4，PICO 在 Wi-Fi 网络详情里查看自己的 IPv4。校园访客网的客户端隔离可能阻止两台设备互通。
-2. 头显开启开发者模式和 USB 调试，用支持数据传输的 USB 线接笔记本，在头显内确认调试授权。双击 `ControlHost\Install-PICO.cmd`，填**笔记本面对 PICO 的 IPv4**和**PICO 的 Wi-Fi IPv4**。脚本会安装 APK、启动它一次并保存网关地址。出现多个 ADB 设备时，按列表选择 PICO。参考 [Android ADB 连接说明](https://developer.android.com/tools/adb)。
-3. 笔记本双击 `ControlHost\Start-Sandbox.cmd`。回车沿用刚才保存的两个 IPv4。启动后会出现 MuJoCo 机械臂窗口，在浏览器打开 [本机显控](http://127.0.0.1:4173/)。网页会自动连接关节反馈。`Check-Links.cmd` 可以查看转发目的地和收包计数。
-4. 戴上 PICO，在 **Shenhao Water Arm** 的操作板看到 **FEEDBACK LIVE** 和 J1–J5 后，用**右摇杆上下选项，A 键确认**。选 `Enable control`，再选 `Return to scene`。先松开右手柄侧面的 **Grip**，再按住并移动手柄。沙箱模型和浏览器会收到实际反馈。配置成功后 USB 可以拔掉，后续通信走局域网。
+1. **准备电脑和头显。** 电脑和 PICO 连到互通的局域网。在电脑上运行 `ipconfig`，记下连接 PICO 的网卡 IPv4。到头显的 Wi-Fi 网络详情里查看 **PICO 自己的 IPv4**。换电脑或换网络时重新查看这两个地址。
+2. **用 USB 安装 APK。** 在 PICO 开启开发者模式和 USB 调试，用能传数据的 USB 线连接电脑。在头显里允许 USB 调试。双击本目录下的 `ControlHost\Install-PICO.cmd`，按窗口提示输入两个 IPv4。第一次验证机械臂时，J5 开闭角输入 `off`。看到 `Success` 和“头显已启动”，戴上头显确认应用 **Shenhao Water Arm** 和标题 **Shenhao 0.2**。控制菜单可以在等待网络反馈时打开。
+3. **启动 MuJoCo 和显控。** 双击 `ControlHost\Start-Sandbox.cmd`。核对窗口提示的两个 IPv4，正确就按回车沿用，有变化就输入当前值。保持命令窗口和 MuJoCo 窗口运行。等网页显示 J1–J5 的位置和电流。浏览器没有可用的 WebGL 时也可以看关节数据。[打开本机显控](http://127.0.0.1:4173/)
+4. **戴上 PICO 启用并试一下运动。** 如果菜单收起，同时按 **右手柄 A+B** 或 **左 Grip+左 Y** 打开。看到 **FEEDBACK LIVE** 后，用右摇杆上下选 `Enable control`，按 A 确认。接着选 `Return to scene` 并按 A。先松开右侧 Grip，再按住它，把握着的手柄向左右或上下轻移一点。松开右 Grip 结束本次位姿输入。需要停用控制时，重新按菜单组合键。
+5. **确认本机跑通。** 观察 MuJoCo 中的机械臂以及网页的关节角度。两处都随操作变化，再双击 `ControlHost\Check-Links.cmd`。看到“有效反馈 True”和“收到 PICO 命令”大于 0，即可进入笔记本迁移。仅看到头显里的水下模型移动时，继续检查本手册的排查表。
 
-### 头显按键
+### 安装时怎样填写
 
-| 操作 | 按法 |
+| 安装窗口提示 | 填写内容 |
 | --- | --- |
-| 在场景中立即停用，同时打开控制菜单 | 按住**左 Grip + 左 Y**，或同时按**右 A + 右 B** |
-| 菜单中选择 | **右摇杆上／下**，按 **A** 确认 |
-| 使能与停用 | 菜单第一项 `Enable control` 或 `Disable control` |
-| 水下场景内平移与扭腕 | 菜单中选 `Return to scene`，松开再按住**右 Grip**。左右和上下的比例均为 `0.13`，前后为 `0.065`。扭腕控制 J4 |
-| 结束本次位姿输入 | 松开右 Grip。J1–J4 停止续发运动指令。要同时停掉夹爪跟手，用左 Grip + 左 Y 停用 |
+| 笔记本连接 PICO 的网卡 IPv4 | 当前负责运行沙箱或网关的 Windows 电脑的局域网 IPv4。当前在台式机测试就填台式机的地址 |
+| PICO Wi-Fi IPv4 | 戴着的 PICO 头显的局域网 IPv4。窗口带默认值时，和头显的 Wi-Fi 详情核对后再回车 |
+| J5 张开角,闭合角 | 只测试臂运动时输入 `off`。准备测试 MuJoCo 夹爪时输入 `0,400` |
 
-菜单打开时会暂停手柄的位姿运动。使能需要实时反馈和可用的头显应用焦点。每次握持从当时反馈位置建立起点。左右和上下目标位移每次最多 `24 mm`，前后 `12 mm`。机械臂伸直到行程边界时，实际能走多少取决于起始姿态。要改变笔记本的 IPv4，无需重装，重新连接 USB 后双击 `Configure-PICO.cmd` 更新。
+USB 用于安装和配置。完成本机验收后，控制与反馈可以通过局域网继续运行。头显里打开 **Shenhao Water Arm**，应用回到前台并显示 **FEEDBACK LIVE** 时再使能。
 
-## 手套接入
+## 本机通过后迁移到笔记本
 
-1. 在笔记本运行 HandDriver，配对和校准手套。将它的 **Unity/UDP 输出目的地**填成 **PICO Wi-Fi IPv4**，端口 `5555`。头显中保留了原场景的手套 UDP 接收和 J5 回传闭环。
-2. `Install-PICO.cmd` 或 `Configure-PICO.cmd` 会提示输入 J5 张开角和闭合角。沙箱可填 `0,400`，实机用本机经确认的开闭角。输入 `off` 会停用 J5 的手动和跟手操作。两角使用英文逗号分隔。APK 走正常夹爪速度配置。
-3. 在头显开菜单，做张手动作并选 `Record open hand`，再握拳选 `Record fist`。完成后选 `Enable control` 和 `Turn glove follow on`。握拳闭合、张手打开。也可在使能且跟手已关闭时用 `Open gripper` 和 `Close gripper` 分别验收 J5。
+1. 在头显里用菜单组合键停用控制。在本机网关窗口按 `Ctrl+C`，关闭这次沙箱会话。
+2. 把 **整个 `Shenhao-PICO-Standalone-0.2` 文件夹**复制到笔记本。根目录里应能看到 APK、`ControlHost`、`RobotSide` 和本手册。笔记本用目录自带的 Python 和 ADB。
+3. 让笔记本和 PICO 连到互通的局域网，查询这次的两个 IPv4。把 PICO 通过 USB 接到笔记本，双击笔记本这份目录里的 `ControlHost\Configure-PICO.cmd`，录入笔记本和头显的当前地址。它会更新并启动头显中已安装的应用。首次安装或补装应用时用 `Install-PICO.cmd`。
+4. 在笔记本重做上面的“启动 MuJoCo 和显控”“戴上 PICO 启用并试一下运动”“确认本机跑通”三步。若 Windows 防火墙弹出授权提示，按当前实验局域网的网络配置允许包内 `Python\python.exe` 接收 PICO 的 UDP 指令。
 
-## 从 MuJoCo 切到真实机械臂
+## 需要测手套和夹爪时
 
-1. 在头显通过左 Grip + 左 Y 停用。笔记本回到 `Start-Sandbox.cmd` 的窗口按 **Ctrl+C**，结束沙箱和这次网关会话。实机用独立的 `Start-RealArm.cmd` 启动。窗口会要求填机械臂 ROS 控制机的 IPv4；再次核对头显原来的两个 IPv4。
-2. ROS 控制机应运行现场原有的电机驱动和规划器，并向**笔记本在机器人控制网上的 IP**发送五轴 UDP `14551`。可在现有 ROS 1 环境运行包内 `RobotSide\shenhao_unity_udp.launch`，参数 `windows_ip` 填笔记本在控制网上的地址。该启动文件仅配置 UDP 节点。用 `rostopic hz /erob_joint_state_real` 确认底层真实反馈在线。若笔记本用 Wi-Fi 连 PICO、有线连机器人，这两处笔记本 IPv4 可能不同。
-3. 网页核对五个角度和现场实测一致后，再到头显确认 `FEEDBACK LIVE` 并手动使能。先用小位移逐轴核对方向。需要操作夹爪时重新运行 `Configure-PICO.cmd` 录入实机 J5 标定角。紧急情况用设备自己的物理急停。
+1. 先停用头显的控制。在这台 Windows 电脑上运行 HandDriver，配对和校准手套，把 Unity/UDP 输出地址设为 **PICO Wi-Fi IPv4**，端口填 `5555`。
+2. 用 `ControlHost\Configure-PICO.cmd` 更新 J5 行程。MuJoCo 使用 `0,400`，两角用英文逗号分隔。实机使用现场确认的开闭角。
+3. 在头显菜单里先张手并选 `Record open hand`，再握拳并选 `Record fist`。看到 **FEEDBACK LIVE** 后选 `Enable control` 和 `Turn glove follow on`。握拳应闭合夹爪，张手应打开。测试手动夹爪时，关闭跟手后分别选 `Open gripper` 和 `Close gripper`。
 
-## 通讯接口
+## 排查顺序
 
-| 路径 | 端口与数据 |
+| 看到的现象 | 下一步 |
 | --- | --- |
-| PICO APK → 笔记本网关 | UDP `14560`，28 字节小端 `<ii5f`。首两个 int32 为 `arm=5`、`mode=1`，之后为 J1–J5 五个速度量。笔记本只接受配置的 PICO IP |
-| 笔记本网关 → PICO APK | UDP `14561`，52 字节小端 `<i5f5fif`。含五轴位置（°）、电流（mA）、夹爪状态和力。头显只接受设置的笔记本 IPv4 |
-| 笔记本网关 ↔ MuJoCo／实机 | 命令 UDP `14550`，反馈 UDP `14551`。MuJoCo 走本机；实机填写 ROS 控制机 IPv4 |
-| 笔记本浏览器 ↔ 网关 | HTTP `127.0.0.1:4173`，WebSocket `127.0.0.1:9000/state`。浏览器显示状态，控制来自头显 |
-| HandDriver → PICO APK | UDP `5555`，UTF-8 JSON，每帧包含角色、指关节通道名和角度 |
+| 安装脚本说 ADB 没有已授权设备 | 换可传数据的 USB 线，确认开启 USB 调试，戴上头显确认电脑的调试授权 |
+| 水下场景启动了，但看不到控制菜单 | 在应用库打开 **Shenhao Water Arm**，同时按右 A+B。仍看不到时，连接 USB 后运行 `ControlHost\Diagnose-PICO.cmd`，核对版本 `0.2`、前台应用和 `headset menu ready` |
+| 网页没显示关节数据 | 保持 `Start-Sandbox.cmd` 窗口运行，在电脑浏览器按 `Ctrl+F5`。用 `Check-Links.cmd` 查看“有效反馈”。为 False 时从启动窗口检查 MuJoCo 和 UDP 14551 |
+| 网页有五轴数据，头显却显示 `WAITING FOR FEEDBACK` | 比对 `Check-Links.cmd` 列出的目标 IP 和两台设备的当前地址。必要时用 `Configure-PICO.cmd` 重设，检查网络是否隔离客户端，再用 `Diagnose-PICO.cmd` 查看头显日志 |
+| 头显有反馈，但 MuJoCo 没动 | 重新选 `Enable control`，选 `Return to scene` 后松开再按住右 Grip。运行 `Check-Links.cmd` 查看 “收到 PICO 命令” 是否增加 |
+| 报端口占用 | 退出旧的沙箱、Unity 直连演示或网关，再启动一份 `Start-Sandbox.cmd` |
 
-## 排查
+`Diagnose-PICO.cmd` 可读出安装版本、当前应用和最近的菜单／网络日志。出现 `fresh joint feedback and neutral reply` 时，说明头显收到了关节反馈并发出了零速确认。电脑端的收包计数可用 `Check-Links.cmd` 核对。
 
-- **头显显示等待反馈。** 先看 `Check-Links.cmd`。若笔记本没有收到机械臂反馈，检查 MuJoCo 或 ROS 从端。若笔记本已有反馈，检查 PICO 的 IPv4、头显里保存的笔记本 IPv4、Wi-Fi 是否互通。Windows 防火墙允许运行包内 `Python\python.exe` 的网关在控制网接收来自 PICO 的 UDP `14560`，以及来自真实控制机的 UDP `14551`。
-- **只能动头显中的本地模型。** 看头显操作板是否已有 J1–J5 及 `ENABLED`，关闭菜单后松开右 Grip 再按住。网关动作超时会发零速，重新使能会重新发一帧零指令。
-- **UDP 端口被占用。** 同一台笔记本打开一个控制网关。退出旧版 Unity 直连演示、旧的显控网关和重复的沙箱进程。浏览器只需一个状态通道。
-- **J5 不跟手。** 核对 HandDriver 的目标为 PICO IPv4 和 UDP `5555`，再确认头显已设置 J5 行程、完成张手和握拳标定并启用跟手。
-- **安装器找不到头显。** 确认 USB 线支持数据、头显里点了允许调试。需要时使用已安装的 PICO Developer Center 检查 USB 驱动。
-- **看到水下场景但没有控制板。** 在头显应用库打开 `Shenhao Water Arm`，启动时会看到 `Shenhao 0.2`。可用右手柄同时按 A+B 打开；USB 连上后双击 `Diagnose-PICO.cmd`，可以查看安装版本、前台应用以及菜单/UDP 回包日志。
+## 通信接口
+
+| 路径 | 协议和端口 |
+| --- | --- |
+| PICO → Windows 网关 | UDP `14560`，28 字节小端帧，含机械臂 ID、命令模式和五个分量 |
+| Windows 网关 → PICO | UDP `14561`，52 字节小端帧，含 J1–J5 位置（度）、电流（mA）、夹爪状态和力 |
+| Windows 网关 ↔ MuJoCo 或机械臂控制机 | 命令 UDP `14550`、反馈 UDP `14551`。沙箱在本机回环运行 |
+| 电脑浏览器 ↔ 网关 | HTTP `127.0.0.1:4173`、WebSocket `127.0.0.1:9000/state`。显示实时关节状态 |
+| HandDriver → PICO | UDP `5555`，UTF-8 JSON 手套帧 |
+
+笔记本的 MuJoCo 联调通过后，可以使用同目录的 `ControlHost\Start-RealArm.cmd` 配置 ROS 机械臂控制机地址。先在头显停用并关闭 `Start-Sandbox.cmd` 会话。机器人侧的 UDP 节点启动文件位于 `RobotSide\shenhao_unity_udp.launch`，其中 `windows_ip` 使用笔记本在**机器人控制网**的地址。现场先核对关节反馈、J5 行程及物理急停，再使能。
