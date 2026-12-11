@@ -33,8 +33,19 @@ def ask_ip(label, default=""):
     return ipv4(answer or default)
 
 
-def host_settings(settings):
-    value = ask_ip("笔记本连接 PICO 的网卡 IPv4", settings.get("laptop_ipv4", ""))
+def route_ipv4(headset):
+    try:
+        peer = ipv4(headset)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            # UDP connect only selects a route and local address here.
+            probe.connect((peer, 14561))
+            return probe.getsockname()[0]
+    except (ValueError, OSError):
+        return ""
+
+
+def host_settings(settings, suggested=""):
+    value = ask_ip("笔记本连接 PICO 的网卡 IPv4", suggested or settings.get("laptop_ipv4", ""))
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as check:
         check.bind((value, 0))
     settings["laptop_ipv4"] = value
@@ -85,15 +96,23 @@ def glove_setting(previous="off"):
 def install(settings, configure_only):
     serial = device_serial()
     print(adb(serial, "shell", "getprop", "ro.product.model"))
-    laptop = host_settings(settings)
     try:
         addresses = adb(serial, "shell", "ip", "-o", "-4", "addr", "show", "dev", "wlan0")
-        match = re.search(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", addresses)
+        match = re.search(r"\binet\s+(\d+\.\d+\.\d+\.\d+/\d+)", addresses)
     except subprocess.CalledProcessError:
         match = None
-    headset = ask_ip("PICO Wi-Fi IPv4", match[1] if match else settings.get("pico_ipv4", ""))
+    wifi = ipaddress.IPv4Interface(match[1]) if match else None
+    headset_hint = str(wifi.ip) if wifi else settings.get("pico_ipv4", "")
+    suggested = route_ipv4(headset_hint)
+    if wifi and suggested and ipaddress.IPv4Address(suggested) not in wifi.network:
+        print(f"当前电脑去往 PICO 的网卡是 {suggested}，头显 Wi-Fi 是 {wifi}。同一路由器联调时，请先核对 Wi-Fi 再填写地址。")
+    laptop = host_settings(settings, suggested)
+    headset = ask_ip("PICO Wi-Fi IPv4", headset_hint)
     if headset == laptop:
         raise ValueError("笔记本和头显应填写不同设备的地址")
+    preferred = route_ipv4(headset)
+    if preferred and laptop != preferred:
+        print(f"当前去往 PICO 的系统路由使用 {preferred}，本次填写的是 {laptop}。请确认这个地址与头显互通。")
     gripper = glove_setting(settings.get("gripper", "off"))
     if not configure_only:
         print(adb(serial, "install", "-r", str(APK)))
@@ -112,10 +131,17 @@ def start_gateway(mode, settings):
     ui_root = Path(os.environ.get("SHENHAO_UI_ROOT") or bundled_ui)
     if not all((ui_root / name).is_file() for name in ("ui_server.py", "udp_gateway.py", "index.html")):
         raise ValueError(f"找不到完整的显控目录 · {ui_root}")
+    saved_laptop = settings.get("laptop_ipv4")
+    saved_headset = settings.get("pico_ipv4")
     laptop = host_settings(settings)
     headset = ask_ip("PICO Wi-Fi IPv4", settings.get("pico_ipv4", ""))
     if headset == laptop:
         raise ValueError("笔记本和头显应填写不同设备的地址")
+    preferred = route_ipv4(headset)
+    if preferred and preferred != laptop:
+        print(f"当前去往 PICO 的系统路由使用 {preferred}，网关将监听 {laptop}。请核对连接头显的网卡。")
+    if (laptop, headset) != (saved_laptop, saved_headset):
+        print("本次地址与电脑上保存的配置不同。头显地址需通过 USB 运行 Configure-PICO.cmd 同步。")
     robot = "127.0.0.1"
     if mode == "real":
         robot = ask_ip("机械臂 ROS 控制机的 IPv4", settings.get("robot_ipv4", ""))
@@ -152,7 +178,7 @@ def check():
     print(f"PICO 命令目的地 {state['unity_command']} | 反馈发往 {state['unity_feedback']}")
     print(f"机械臂目标 {state['robot']} | 有效反馈 {state['feedback_fresh']} | 反馈 {state['feedback_frames']} 帧 | 收到 PICO 命令 {state['command_frames']} 帧")
     if state["feedback_fresh"] and state["command_frames"] == 0:
-        print("机械臂 → 笔记本已通。等待头显回零速确认，请核对头显应用和两端的 IP。")
+        print("机械臂 → 笔记本已通。等待头显回零速确认。请核对同一 Wi-Fi 的实际 IPv4，并用 Configure-PICO.cmd 同步头显存的网关地址。")
     return 0 if state["feedback_fresh"] else 2
 
 
