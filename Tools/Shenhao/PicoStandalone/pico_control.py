@@ -108,6 +108,10 @@ def install(settings, configure_only):
 
 
 def start_gateway(mode, settings):
+    bundled_ui = ROOT / "ManipulatorUI"
+    ui_root = Path(os.environ.get("SHENHAO_UI_ROOT") or bundled_ui)
+    if not all((ui_root / name).is_file() for name in ("ui_server.py", "udp_gateway.py", "index.html")):
+        raise ValueError(f"找不到完整的显控目录 · {ui_root}")
     laptop = host_settings(settings)
     headset = ask_ip("PICO Wi-Fi IPv4", settings.get("pico_ipv4", ""))
     if headset == laptop:
@@ -130,8 +134,11 @@ def start_gateway(mode, settings):
                 "--source", str(ROOT / "ArmModel"), "--feedback-mode", "fixed", "--feedback-host", "127.0.0.1",
                 "--no-discovery"], cwd=ROOT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
         print("打开 http://127.0.0.1:4173/ 查看关节状态，保持此窗口运行。Ctrl+C 退出。", flush=True)
+        print(f"使用显控目录 {ui_root}", flush=True)
         sys.argv = ["manipulator_ui_link.py", "--robot-host", robot, "--unity-bind", laptop, "--unity-host", headset,
-                    "--ui-root", str(ROOT / "ManipulatorUI"), "--source", str(ROOT / "ArmModel")]
+                    "--ui-root", str(ui_root), "--source", str(ROOT / "ArmModel")]
+        if ui_root != bundled_ui:
+            sys.argv.extend(("--three-module", str(bundled_ui / "vendor/three.module.js")))
         manipulator_ui_link.main()
     finally:
         if simulated_arm is not None and simulated_arm.poll() is None:

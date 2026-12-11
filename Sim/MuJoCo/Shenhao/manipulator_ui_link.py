@@ -18,14 +18,16 @@ import threading
 import time
 from urllib.parse import unquote, urlsplit
 
-from protocol import decode_command, pack_feedback
+from protocol import decode_command, pack_command, pack_feedback
 
 
 LOCAL = "127.0.0.1"
-DEFAULT_UI = Path("D:/博科/ManipulatorUI_1209dev/ManipulatorUI_1209dev")
+UI_PROJECT = Path("D:/博科/ManipulatorUI_1209dev")
+DEFAULT_UI = UI_PROJECT if (UI_PROJECT / "index.html").is_file() else UI_PROJECT / "ManipulatorUI_1209dev"
 DEFAULT_WORKSPACE = Path("D:/博科/shenhao_new_ws")
 ARM_ASSET_URL = "/shenhao-arm5/"
-STOP_FRAME = {"type": "estop", "robotType": "5", "mode": "joint"}
+STOP_PACKET = pack_command(1, (0.0,) * 5)
+THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"
 MAX_COMMAND_GAP = 0.28
 MAX_FEEDBACK_AGE = 0.45
 
@@ -114,7 +116,7 @@ class UnityLink:
         with self.lock:
             if moving and (self.interrupted or now - self.last_feedback > MAX_FEEDBACK_AGE):
                 return
-            if not self.send(frame):
+            if not self.send(data):
                 return
             self.last_command = now
             self.motion_outstanding = moving
@@ -127,11 +129,12 @@ class UnityLink:
         if report:
             # This is the gateway's existing event for commands generated outside the browser.
             self.publish_web({"type": "sigma7_command", "source": "unity", "frame": frame,
-                              "bytes": 28, "udpTarget": self.gateway.UDP_SENDER.describe_target()})
+                              "bytes": len(data), "udpTarget": self.gateway.UDP_SENDER.describe_target()})
 
-    def send(self, frame):
+    def send(self, packet):
         try:
-            return self.gateway.UDP_SENDER.send(self.gateway.encode_command_frame(frame)) == 28
+            # Keep the established Unity/sandbox wire format independent of the display release.
+            return self.gateway.UDP_SENDER.send(packet) == len(packet)
         except OSError as error:
             self.gateway.log(f"Unity command UDP failed: {error}")
             return False
@@ -144,7 +147,7 @@ class UnityLink:
             if now - self.last_command <= MAX_COMMAND_GAP and now - self.last_feedback <= MAX_FEEDBACK_AGE:
                 return
             self.interrupted = True
-            if self.send(STOP_FRAME):
+            if self.send(STOP_PACKET):
                 self.motion_outstanding = False
                 self.gateway.log("Unity command or robot feedback timed out; zero command sent")
 
@@ -178,12 +181,12 @@ class UnityLink:
         self.running.clear()
         with self.lock:
             if self.motion_outstanding:
-                self.send(STOP_FRAME)
+                self.send(STOP_PACKET)
             self.motion_outstanding = False
             self.socket.close()
 
 
-def serve_ui(ui, package, gateway_port, link):
+def serve_ui(ui, package, gateway_port, link, three_module=None):
     config = json.loads((ui.BASE_DIR / "config/control-config.json").read_text(encoding="utf-8-sig"))
     config["robotType"] = "5"
     config["baseOrientation"] = "base-z-to-z-pos"
@@ -196,6 +199,10 @@ def serve_ui(ui, package, gateway_port, link):
     page = (ui.BASE_DIR / "index.html").read_text(encoding="utf-8-sig")
     operator = "Unity Game" if ipaddress.IPv4Address(link.bind_host).is_loopback else "PICO 头显"
     bootstrap = Path(__file__).with_name("shenhao_monitor.js").read_bytes()
+    renderer = None
+    if three_module is not None:
+        renderer = (ui.BASE_DIR / "src/renderer.js").read_text(encoding="utf-8-sig").replace(
+            THREE_CDN, "/vendor/three.module.js")
     main = (ui.BASE_DIR / "src/main.js").read_text(encoding="utf-8-sig")
     main = main.replace("\ninit();\n", "\nexport const shenhaoReady = init();\n", 1).replace(
         '`状态: ${stateStatus} | 控制: ${commandStatus}`', f'`状态: ${{stateStatus}} · 运动由 {operator} 操作`', 1)
@@ -211,6 +218,9 @@ def serve_ui(ui, package, gateway_port, link):
                         '<p id="controlStatus">正在连接关节反馈…</p>'
                         '<p><a href="/api/unity-link" target="_blank" rel="noopener">查看网关诊断</a></p>', 1)
     page = page.replace('id="connectState" type="button"', 'id="connectState" type="button" disabled', 1)
+    page = page.replace("</head>",
+                        "<style>#sendAbsTarget,#startTrajectory,#stopTrajectory,#startTrajectoryRecord,"
+                        "#stopTrajectoryRecord,#saveTrajectoryRecord{display:none!important}</style></head>", 1)
     page = page.replace('<script type="module" src="./src/main.js"></script>',
                         f'<script defer src="/shenhao-monitor.js" data-port="{gateway_port}" data-operator="{operator}"></script>', 1)
 
@@ -233,6 +243,10 @@ def serve_ui(ui, package, gateway_port, link):
                 self.bytes_response(bootstrap, "text/javascript; charset=utf-8")
             elif path == "/src/main.js":
                 self.bytes_response(main.encode("utf-8"), "text/javascript; charset=utf-8")
+            elif path == "/src/renderer.js" and renderer is not None:
+                self.bytes_response(renderer.encode("utf-8"), "text/javascript; charset=utf-8")
+            elif path == "/vendor/three.module.js" and three_module is not None:
+                self.bytes_response(three_module.read_bytes(), "text/javascript; charset=utf-8")
             elif path == "/config/control-config.json":
                 self.write_json(config)
             elif path == "/api/unity-link":
@@ -264,6 +278,7 @@ def coerce_port(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ui-root", type=Path, default=DEFAULT_UI)
+    parser.add_argument("--three-module", type=Path, help="Use the packaged Three.js module for offline browser rendering")
     parser.add_argument("--source", type=Path, default=DEFAULT_WORKSPACE)
     parser.add_argument("--robot-host", type=ipaddress.IPv4Address, default=ipaddress.IPv4Address(LOCAL))
     parser.add_argument("--robot-command-port", type=coerce_port, default=14550)
@@ -279,6 +294,8 @@ def main():
     args = parser.parse_args()
     if not all((args.ui_root / name).is_file() for name in ("ui_server.py", "udp_gateway.py", "index.html")):
         parser.error(f"指定包含 ui_server.py、udp_gateway.py、index.html 的显控目录 · {args.ui_root}")
+    if args.three_module is not None and not args.three_module.is_file():
+        parser.error(f"找不到用于离线显示的 Three.js 模块 · {args.three_module}")
     if len({args.robot_command_port, args.robot_feedback_port, args.unity_command_port, args.unity_feedback_port}) != 4:
         parser.error("机械臂和 Unity 的四个 UDP 端口需各自独立")
     if args.http_port == args.ws_port:
@@ -315,7 +332,7 @@ def main():
             self.send_json({"ok": False, "error": "Unity 已接管控制，网页用于监视；请在 Unity 停用控制"})
 
     try:
-        with serve_ui(ui, package, args.ws_port, link) as server:
+        with serve_ui(ui, package, args.ws_port, link, args.three_module) as server:
             for label, target, parameters in (
                 ("robot-feedback", gateway.feedback_loop, ()),
                 ("display-websocket", gateway.serve_ws, (args.ws_port, MonitorWebSocket)),
