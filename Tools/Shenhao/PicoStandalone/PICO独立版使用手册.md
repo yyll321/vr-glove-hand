@@ -2,14 +2,14 @@
 
 ## 换到笔记本的最快流程
 
-**PICO 已经装好包内同版本的 Shenhao Water Arm 时，换电脑只运行 `Configure-PICO.cmd` 重新配置地址。** 头显菜单标题的版本可以和包内 `版本清单.json` 的 `apk_version` 核对。首次安装或头显版本较旧时，用本手册下一节的安装流程。
+**头显已安装 0.3 时，可以保留现有 APK。** 换电脑时，先用 USB 更新头显保存的网关地址，再在笔记本启动沙箱。头显菜单标题可和包内 `版本清单.json` 的 `apk_version` 核对。首次安装或头显版本较旧时，按下一节安装。新版显控已经随包提供，由沙箱启动脚本一并启动。
 
 1. **完整解压。** 把 ZIP 复制到笔记本的本地磁盘并解压，进入解压后的 `Shenhao-PICO-Standalone` 文件夹。里面可以看到 APK、`ControlHost`、`RobotSide` 和本手册。如果原电脑仍在使用沙箱，先在头显停用，在原电脑的网关窗口按 `Ctrl+C` 结束会话。
-2. **接入同一网络。** 把笔记本和 PICO 接到同一个互通的 Wi-Fi。在笔记本运行 `ipconfig`，看这次负责连接 PICO 的网卡 IPv4。在 PICO 的 **设置 → WLAN** 中查看当前网络的 IP 地址。笔记本也可以用同一台路由器的网线连接。
-3. **用 USB 配置头显。** 用数据线把 PICO 接到笔记本，在头显里点允许 USB 调试。如果之前只授权过原电脑，这次仍需在头显确认。双击笔记本上的 `ControlHost\Configure-PICO.cmd`，填刚查到的两个 IPv4。先验证手臂时，J5 填 `off`。看到“头显已启动”后进入下一步。
-4. **启动 MuJoCo 和显控。** 双击 `ControlHost\Start-Sandbox.cmd`。核对地址后按两次回车，沿用刚才保存的两个 IPv4。保持启动窗口和 MuJoCo 窗口运行，在笔记本浏览器里等网页显示 J1–J5 的位置和电流。[打开笔记本本机显控](http://127.0.0.1:4173/)
+2. **接入同一个互通的局域网。** 使用 Wi-Fi 时，先确认笔记本的 Wi-Fi 开关已打开，两台设备接入同一路由器。笔记本也可用同一路由器的网线。笔记本在 PowerShell 运行 `ipconfig`，查看连接该网络的网卡 IPv4。PICO 打开 **设置 → WLAN → 当前已连接的网络详情**，查看头显自己的 IP 地址。
+3. **用 USB 配置头显。** 用数据线把 PICO 接到笔记本，在头显里允许这台电脑 USB 调试。双击新包内的 `ControlHost\Configure-PICO.cmd`，用刚查到的两个 IPv4 核对并填写地址。第一次验证手臂时，J5 填 `off`。看到“头显已启动”后进入下一步。换电脑或任一端的 IP 变化时，重做这一步。
+4. **启动 MuJoCo 和显控。** 双击同一目录的 `ControlHost\Start-Sandbox.cmd`，核对两个默认地址，分别按回车确认。保留启动窗口和 MuJoCo 窗口。笔记本浏览器打开显控，页面会自动连接，显示 **PICO 头显 控制 · 网页监视** 和 J1–J5 的位置、电流。此时网页负责监视，控制输入来自头显。[打开笔记本本机显控](http://127.0.0.1:4173/)
 5. **使能后试一个小动作。** 在头显确认 **FEEDBACK LIVE**。如果菜单收起，同时按 **右 A+B** 或 **左 Grip+左 Y** 打开。使用右摇杆选 `Enable control` 和 `Return to scene`，每次按一下 A 并松开确认。先松开右 Grip，再按住并把手柄向侧面小幅平移。松开右 Grip 结束本次输入。需要停用时，按任一菜单组合键。
-6. **验收。** 观察 MuJoCo 中的机械臂和网页的 J1–J5 角度，两处都应随操作变化。双击 `ControlHost\Check-Links.cmd` 可以核对“有效反馈 True”和“收到 PICO 命令”。完成验收后可以拔掉 USB，运动指令和反馈通过局域网传输。
+6. **验收。** 观察 MuJoCo 的机械臂和网页的 J1–J5 角度，两处都应随操作变化。双击 `ControlHost\Check-Links.cmd`，确认“有效反馈 True”，并在操作前后检查“收到 PICO 命令”计数是否增加。头显刚收到反馈时可能先发一帧零速确认，机械臂随操作移动才算验收通过。完成后可拔掉 USB，运动指令和反馈走局域网。
 
 ## 首次安装或更新头显时
 
@@ -36,9 +36,10 @@
 | 配置或安装脚本说 ADB 没有已授权设备 | 换可传数据的 USB 线，确认开启 USB 调试，戴上头显确认这台笔记本的调试授权 |
 | 水下场景启动了，但看不到控制菜单 | 在应用库打开 **Shenhao Water Arm**，同时按右 A+B。仍看不到时，连接 USB 后运行 `ControlHost\Diagnose-PICO.cmd`，核对安装版本与本目录版本、前台应用和 `headset menu ready` |
 | 网页没显示关节数据 | 保持 `Start-Sandbox.cmd` 窗口运行，在电脑浏览器按 `Ctrl+F5`。用 `Check-Links.cmd` 查看“有效反馈”。为 False 时从启动窗口检查 MuJoCo 和 UDP 14551 |
-| 网页有五轴数据，头显显示 `WAITING FOR FEEDBACK`，PICO 命令是 0 帧 | 先确认笔记本的 Wi-Fi 开关已打开，两台设备接入同一个互通的网络。比对 `Check-Links.cmd` 的两个 IP，地址有变化时用 `Configure-PICO.cmd` 重设，再重启沙箱。若 Windows 防火墙弹出提示，按实验网络配置允许包内 `ControlHost\Python\python.exe` 接收 PICO 的 UDP 指令 |
+| 网页有五轴数据，头显显示 `WAITING FOR FEEDBACK` 或提示 `Wait for fresh robot feedback from the laptop` | 网页有数据说明 MuJoCo 已把反馈传到笔记本。接下来检查笔记本 Wi-Fi 是否开启、两台设备是否互通，尤其注意访客 Wi-Fi 的设备隔离。核对 `Check-Links.cmd` 显示的两个 IP，停掉沙箱，接 USB 用 `Configure-PICO.cmd` 写入当前地址，然后重启沙箱。若 Windows 防火墙弹出提示，按实验网络配置允许包内 `ControlHost\Python\python.exe` 接收 PICO 的 UDP 指令 |
 | 头显有反馈，但 MuJoCo 没动 | 重新选 `Enable control`，选 `Return to scene` 后松开再按住右 Grip。运行 `Check-Links.cmd` 查看 “收到 PICO 命令” 是否增加 |
-| 报端口占用 | 退出旧的沙箱、Unity 直连演示或网关，再启动一份 `Start-Sandbox.cmd` |
+| 报端口占用 | 退出旧沙箱、Unity 直连演示或单独运行的显控网关，再启动一份 `Start-Sandbox.cmd` |
+| 启动窗口的“使用显控目录”指向旧版外部目录 | 如果以前设置过 `SHENHAO_UI_ROOT`，清除旧设置后重启。新包正常使用解压目录下的 `ControlHost\ManipulatorUI` |
 
 `Diagnose-PICO.cmd` 可读出安装版本、当前应用和最近的菜单／网络日志。出现 `fresh joint feedback and neutral reply` 时，说明头显收到了关节反馈并发出了零速确认。电脑端的收包计数可用 `Check-Links.cmd` 核对。
 

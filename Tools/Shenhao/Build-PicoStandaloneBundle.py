@@ -21,6 +21,9 @@ VERSION = "0.3"
 PATCH_PREFIX = f"{ROOT}-Fix-"
 PATCH_ROOT = f"{PATCH_PREFIX}{VERSION}"
 PATCH_NOTES = "修复说明.md"
+UI_PATH = "ControlHost/ManipulatorUI/"
+THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"
+UI_FILES = ("index.html", "styles.css", "ui_server.py", "udp_gateway.py", "video_gateway.py", "protocal.txt")
 SIM_PACKAGES = ("mujoco-core", "numpy", "glfw", "PyOpenGL")
 ADB_FILES = ("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "libwinpthread-1.dll", "NOTICE.txt", "source.properties")
 COMMANDS = {"Install-PICO.cmd": "install", "Configure-PICO.cmd": "configure", "Start-Sandbox.cmd": "sandbox",
@@ -117,10 +120,43 @@ def validate_apk(path):
             raise ValueError("Not a complete Android arm64 APK")
 
 
+def revised_ui(payload, root):
+    local_three = UI_PATH + "vendor/three.module.js"
+    if local_three not in payload:
+        raise ValueError("The base standalone folder must contain its local Three.js module")
+    files = [root / name for name in UI_FILES]
+    files.extend(root / name for name in ("NETWORK_INTERFACES.md", "protocal.md") if (root / name).is_file())
+    for folder in ("src", "config", "trajectory", "robots"):
+        files.extend(path for path in (root / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+
+    payload = {name: path for name, path in payload.items()
+               if not name.startswith(UI_PATH) or name.startswith(UI_PATH + "vendor/")}
+    payload.update({UI_PATH + path.relative_to(root).as_posix(): path for path in files})
+    payload[MANUAL] = TEMPLATE / MANUAL
+    renderer_name = UI_PATH + "src/renderer.js"
+    renderer = payload[renderer_name].read_text(encoding="utf-8-sig")
+    if renderer.count(THREE_CDN) != 1:
+        raise ValueError("Unexpected Three.js import in the new display project")
+    manifest = json.loads(payload[MANIFEST].read_text(encoding="utf-8-sig"))
+    manifest["manipulator_ui"] = {
+        "project": root.name,
+        "index_sha256": hashlib.sha256((root / "index.html").read_bytes()).hexdigest(),
+        "mode": "five_axis_monitor",
+    }
+    overrides = {
+        renderer_name: renderer.replace(THREE_CDN, "../vendor/three.module.js").encode("utf-8"),
+        MANIFEST: (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+    }
+    return payload, overrides
+
+
 def release(args):
     source = args.stage.resolve()
     validate_apk(args.apk)
+    overrides = {}
     if args.update:
+        if args.ui_root:
+            raise ValueError("--ui-root requires a complete standalone ZIP")
         prefix = PATCH_ROOT
         payload = {name: source / name for name in PATCH_FILES}
     else:
@@ -128,6 +164,8 @@ def release(args):
         payload = {path.relative_to(source).as_posix(): path for path in source.rglob("*")
                    if path.is_file() and path != source / APK_NAME and "__pycache__" not in path.parts
                    and path.name not in ("pico-link.json", "pico-link.tmp")}
+        if args.ui_root:
+            payload, overrides = revised_ui(payload, args.ui_root.resolve())
         missing = sorted(name for name in REQUIRED_FILES - {APK_NAME}
                          if name not in payload or not payload[name].stat().st_size)
         if missing:
@@ -136,7 +174,10 @@ def release(args):
     with zipfile.ZipFile(args.output, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as archive:
         archive.write(args.apk, f"{prefix}/{APK_NAME}", compress_type=zipfile.ZIP_STORED)
         for name, path in sorted(payload.items()):
-            archive.write(path, f"{prefix}/{name}")
+            if name in overrides:
+                archive.writestr(f"{prefix}/{name}", overrides[name])
+            else:
+                archive.write(path, f"{prefix}/{name}")
         if args.update:
             archive.write(TEMPLATE / PATCH_NOTES, f"{prefix}/{PATCH_NOTES}")
             expected.add(PATCH_NOTES)
@@ -210,6 +251,7 @@ def main():
     archive.add_argument("--stage", type=Path, required=True)
     archive.add_argument("--apk", type=Path, required=True)
     archive.add_argument("--output", type=Path, required=True)
+    archive.add_argument("--ui-root", type=Path, help="Package an updated ManipulatorUI with local browser assets")
     archive.add_argument("--update", action="store_true", help="ship only files changed since the original standalone package")
     archive.set_defaults(action=release)
     folder = commands.add_parser("folder", help="assemble one ready-to-run folder from a standalone release and its update")
