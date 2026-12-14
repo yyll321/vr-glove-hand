@@ -14,7 +14,7 @@ import mujoco as mj
 import numpy as np
 
 import object_bridge as bridge
-from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS
+from continuous_retarget import ContinuousRetarget, HoverReference, RIGHT_CHANNELS, WearingGuide
 from handdriver_mujoco import load_profile
 
 
@@ -91,10 +91,69 @@ class Precision(unittest.TestCase):
         frame = dict(fixture(), use_pinch_signal=True, pinch_signal=0, thumb_opposition=.6,
                      thumb_flexion=.4, thumb_confidence=1.)
         self.assertEqual(decode(frame).thumb_signal, (.6, .4, 1.))
+        self.assertTrue(decode(dict(frame, free_thumb=True)).free_thumb)
+        self.assertTrue(decode(dict(frame, wearing_guide=True)).wearing)
+        with self.assertRaises(ValueError):
+            decode(dict(frame, free_thumb=True, wearing_guide=True))
+        for override in (dict(free_thumb="true"), dict(free_thumb=True, pinch_signal=.8)):
+            with self.assertRaises(ValueError):
+                decode(dict(frame, **override))
         for field, value in (("pinch_signal", -1), ("thumb_opposition", 1.1),
                              ("thumb_confidence", True), ("thumb_flexion", float("nan"))):
             with self.assertRaises(ValueError):
                 decode(dict(frame, **{field: value}))
+
+    def test_wearing_guide_requires_local_evidence(self):
+        def pose(value):
+            return [[value] * len(WearingGuide.columns)] * 2
+        profile = dict(version=1, role="test", hover=pose(-15), touch=pose(-25), other=pose(0))
+        guide = WearingGuide(profile, "test")
+        for raw_value, weight in [(0, 0.), (-15, .86), (-25, 1.), (-90, 0.)]:
+            prediction, confidence = guide.estimate(np.full(24, raw_value))
+            self.assertAlmostEqual(prediction, weight)
+            self.assertEqual(confidence, 0. if raw_value == -90 else 1.)
+        with self.assertRaises(ValueError):
+            WearingGuide(profile, "other")
+        with self.assertRaises(ValueError):
+            WearingGuide(dict(profile, touch=pose(float("nan"))), "test")
+        frame = decode(fixture())
+        world = bridge.ObjectWorld(self.template, self.assets, frame, dict(synthetic(), wearingGuide=guide))
+        re = world.retarget
+        for i in range(30):
+            re.offer("test", np.full(24, -25.), 1000000+i*20000, np.zeros(6), pinch_signal=0., wearing=True)
+        self.assertGreater(re.progress, .99)
+        re.offer("test", np.full(24, -25.), 1600000, np.zeros(6), pinch_signal=0., free_thumb=True)
+        self.assertEqual(re.progress, 0.)
+
+    def test_relative_hover_requires_a_stable_reference(self):
+        ref = HoverReference()
+        raw = np.zeros(24)
+        for t in range(0, 500000, 20000):
+            self.assertEqual(ref.update(raw, t, .9), 0.)
+        raw[2] = -4
+        self.assertEqual(ref.update(raw, 500000, 1.), 1.)
+        self.assertEqual(ref.update(raw, 520000, 0.), 0.)
+        self.assertEqual(ref.update(raw, 800000, 1.), 0.)
+
+    def test_free_root_release_and_timeout(self):
+        world = bridge.ObjectWorld(self.template, self.assets, decode(fixture()), synthetic())
+        re = world.retarget
+        def move(t, root, u, v, free=True):
+            raw = np.zeros(24)
+            raw[2], raw[20] = -60 * root, 40 * root
+            return np.rad2deg(re.offer("test", raw, t, np.zeros(6), pinch_signal=0.,
+                                       thumb_signal=(u, v, 1.), free_thumb=free))
+        self.assertLess(move(1000000, 1., .2, .8)[0], 20.)
+        self.assertGreater(move(1020000, 1., 1., 0.)[0], 89.)
+        curled = move(1040000, .85, .45, .6)
+        self.assertGreater(curled[0], 89.)
+        self.assertGreater(curled[1], 30.)
+        self.assertEqual(curled[2], 0.)
+        self.assertLess(move(1060000, .1, .1, .6)[0], 10.)
+        move(1080000, 1., 1., 0.)
+        self.assertLess(move(1400000, 1., .2, .6)[0], 20.)
+        move(1420000, 1., 1., 0.)
+        self.assertLess(move(1440000, 1., .2, .6, free=False)[0], 20.)
 
     def test_free_touch_hover_release(self):
         frame = decode(fixture())
@@ -125,6 +184,27 @@ class Precision(unittest.TestCase):
         self.assertGreater(re.progress, .25)
         re.offer("test", np.zeros(24), stamp + 400000, zeros)
         self.assertEqual(re.progress, 0)
+
+    @unittest.skipUnless(REPLAY, "requires local glove recordings")
+    def test_bending_sweep_from_recorded_opposition(self):
+        world = bridge.ObjectWorld(self.template, self.assets, scene("Flange626"), self.profile)
+        groups = recordings("20261209-193542-opposition-range")
+        for (take, action), rows in groups.items():
+            if action != "opposition":
+                continue
+            re = ContinuousRetarget(world.model, world.active, world.couplings, self.profile, fingertip=True)
+            re.glove.neutral = np.median([raw(r) for r in groups[take, "open"][-60:]], axis=0)
+            frame = np.median([raw(r) for r in rows[-40:]], axis=0)
+            goal = np.zeros(6)
+            for i in range(7):
+                # Controlled perturbation of r0. This is not a new wearing trial.
+                sample = frame.copy()
+                sample[0] -= i * 9.
+                goal = re.offer(self.profile["role"], sample, 1000000 + i*20000, goal,
+                                pinch_signal=0., free_thumb=True)
+                self.assertGreater(np.rad2deg(goal[0]), 85.)
+                self.assertLess(np.rad2deg(goal[2]), 5.)
+            self.assertGreater(np.rad2deg(goal[1]), 30.)
 
     @unittest.skipUnless(REPLAY, "requires local glove recordings")
     def test_thumb_examples(self):

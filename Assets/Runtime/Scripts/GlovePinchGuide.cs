@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 
-// A personal guide for one wearing session. Its output is a continuous pose
+// A personal right-glove guide. Its output is a continuous pose
 // weight, never a measurement of electrical or mechanical contact.
 public sealed class GlovePinchGuide
 {
@@ -26,6 +28,72 @@ public sealed class GlovePinchGuide
     readonly Queue<(long time, float[] values)> recent = new Queue<(long, float[])>();
     readonly float[][] poses = new float[Prompts.Length][];
     readonly float[] noise = new float[Prompts.Length];
+    readonly string directory;
+    readonly bool loadSaved;
+    const int Format = 1;
+    public string StorageStatus { get; private set; }
+    public int RecentCount => recent.Count;
+    public GlovePinchGuide(string directory = null, bool loadSaved = true)
+    {
+        this.directory = directory;
+        this.loadSaved = loadSaved;
+    }
+
+    string FileName()
+    {
+        // Never interpret a role received over UDP as a path.
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        string key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(Role))).Replace("-", "");
+        return Path.Combine(directory, "right-" + key + ".bin");
+    }
+
+    void Store(bool save)
+    {
+        if (directory == null) return;
+        try
+        {
+            string file = FileName();
+            if (save)
+            {
+                Directory.CreateDirectory(directory);
+                string temp = file + ".tmp";
+                using (var writer = new BinaryWriter(File.Create(temp)))
+                {
+                    writer.Write(Format);
+                    writer.Write(Role);
+                    foreach (var pose in poses) foreach (float value in pose) writer.Write(value);
+                }
+                if (File.Exists(file)) File.Replace(temp, file, null);
+                else File.Move(temp, file);
+                StorageStatus = "已保存到本机，下次同角色自动读取。";
+                return;
+            }
+            if (!File.Exists(file)) return;
+            using var reader = new BinaryReader(File.OpenRead(file));
+            if (reader.BaseStream.Length > 1024 || reader.ReadInt32() != Format || reader.ReadString() != Role)
+                throw new InvalidDataException();
+            var loaded = new float[poses.Length][];
+            for (int i = 0; i < loaded.Length; i++)
+            {
+                loaded[i] = new float[Channels.Length];
+                for (int j = 0; j < Channels.Length; j++)
+                {
+                    float value = reader.ReadSingle();
+                    if (!float.IsFinite(value) || Math.Abs(value) > 360f / Spans[j]) throw new InvalidDataException();
+                    loaded[i][j] = value;
+                }
+            }
+            if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException();
+            loaded.CopyTo(poses, 0);
+            Count = poses.Length;
+            ThumbReady = IndependentAxes();
+            StorageStatus = "已读取本机标定。换人或佩戴位置改变后请重标。";
+        }
+        catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException || e is FormatException)
+        {
+            StorageStatus = (save ? "保存失败，本次仍有效。" : "读取失败，请重标。") + e.Message;
+        }
+    }
     long last;
     public string Role { get; private set; }
     public int Count { get; private set; }
@@ -40,7 +108,7 @@ public sealed class GlovePinchGuide
 
     public void Observe(string role, long timeUs, float[] raw)
     {
-        if (timeUs <= last || string.IsNullOrEmpty(role) || (Role != null && role != Role) ||
+        if (timeUs <= last || string.IsNullOrEmpty(role) || role.Length > 128 || (Role != null && role != Role) ||
             raw == null || raw.Length != 24) return;
         var values = new float[Channels.Length];
         for (int i = 0; i < Channels.Length; i++)
@@ -50,10 +118,14 @@ public sealed class GlovePinchGuide
             values[i] = value / Spans[i];
         }
         if (timeUs - last >= MaxAgeUs) recent.Clear();
-        Role = role;
+        if (Role == null)
+        {
+            Role = role;
+            if (loadSaved) Store(false);
+        }
         last = timeUs;
         recent.Enqueue((last, values));
-        while (last - recent.Peek().time > 750000) recent.Dequeue();
+        while (last - recent.Peek().time > 1100000) recent.Dequeue();
         if (Ready) Weight = Evaluate(values);
         if (ThumbReady) SolveThumb(values);
     }
@@ -72,26 +144,42 @@ public sealed class GlovePinchGuide
     public void Record(long nowUs)
     {
         if (Ready) return;
-        if (!Fresh(nowUs) || recent.Count < 10 || last - recent.Peek().time < 500000)
+        if (!Fresh(nowUs))
+        {
+            Error = "未收到最近 200 ms 内的完整右手帧。请检查 HandDriver、UDP 5555、角色和 r0–r23。";
+            return;
+        }
+        if (recent.Count < 6 || last - recent.Peek().time < 500000)
         {
             Error = "请保持姿势约 1 秒，等收到足够的同一角色新帧后再记录。";
             return;
         }
-        var center = new float[Channels.Length];
-        var buffer = new float[recent.Count];
-        for (int i = 0; i < center.Length; i++)
-        {
-            int j = 0;
-            foreach (var sample in recent) buffer[j++] = sample.values[i];
-            Array.Sort(buffer);
-            center[i] = buffer[buffer.Length / 2];
-        }
-        int k = 0;
-        foreach (var sample in recent) buffer[k++] = Distance(center, sample.values);
-        Array.Sort(buffer);
-        float spread = buffer[(buffer.Length - 1) * 9 / 10];
+        // Prefer the latest stable hold. Brief motion while clicking can
+        // obscure a good sample, but never accept an older unrelated pose.
+        var samples = recent.ToArray();
         recent.Clear();
-        if (spread > .12f)
+        var center = new float[Channels.Length];
+        float spread = float.MaxValue;
+        for (int end = samples.Length - 1; end >= 5 && last - samples[end].time <= 350000; end--)
+        {
+            int start = end;
+            while (start > 0 && samples[end].time - samples[start].time < 550000) start--;
+            if (end - start < 5 || samples[end].time - samples[start].time < 500000) continue;
+            var buffer = new float[end - start + 1];
+            for (int i = 0; i < center.Length; i++)
+            {
+                for (int j = start; j <= end; j++) buffer[j - start] = samples[j].values[i];
+                Array.Sort(buffer);
+                center[i] = buffer[buffer.Length / 2];
+            }
+            for (int j = start; j <= end; j++) buffer[j - start] = Distance(center, samples[j].values);
+            Array.Sort(buffer);
+            float deviation = buffer[(buffer.Length - 1) * 9 / 10];
+            if (deviation > .12f || Distance(center, samples[samples.Length - 1].values) > .25f) continue;
+            spread = deviation;
+            break;
+        }
+        if (spread == float.MaxValue)
         {
             Error = "这次动作变化较大。稳住手腕和手指后重录这一步。";
             return;
@@ -119,6 +207,22 @@ public sealed class GlovePinchGuide
         poses[Count] = center;
         noise[Count++] = spread;
         if (Count == Hover) ThumbReady = IndependentAxes();
+        if (Ready) Store(true);
+        Error = null;
+    }
+
+    public void UndoHold()
+    {
+        if (Ready || Count == 0) return;
+        poses[--Count] = null;
+        recent.Clear();
+        Weight = 0;
+        if (Count < Hover)
+        {
+            ThumbReady = false;
+            ThumbConfidence = Opposition = Flexion = 0;
+        }
+        StorageStatus = null;
         Error = null;
     }
 

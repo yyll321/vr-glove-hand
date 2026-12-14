@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS
+from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS, WearingGuide
 from handdriver_mujoco import PROJECT, load_profile
 from pinch_trial import PIECE_GEOMS, REFERENCE_SCALE, TRIAL_NAME, install_trial
 from u3_scene import build_scene
@@ -67,6 +67,8 @@ class HandSample:
     glove_angles: np.ndarray | None = None
     pinch_signal: float | None = None
     thumb_signal: tuple | None = None
+    free_thumb: bool = False
+    wearing: bool = False
 
 
 def components(value, keys):
@@ -124,6 +126,8 @@ def decode(packet):
     retarget = authority == "mujoco-retarget"
     glove_role, glove_angles = "", None
     pinch_signal = thumb_signal = None
+    free_thumb = False
+    wearing = False
     if authority != "unity":
         targets = np.zeros(len(ACTIVE)) if retarget else hand_angles(frame["target_rad"])
         glove_rx_us, unity_tx_us = (frame[key] for key in ("glove_rx_us", "unity_tx_us"))
@@ -138,6 +142,12 @@ def decode(packet):
                 raise ValueError("Continuous retargeting requires one complete right-glove frame")
             if frame.get("use_pinch_signal") is True:
                 pinch_signal = frame["pinch_signal"]
+                free_thumb = frame.get("free_thumb", False)
+                wearing = frame.get("wearing_guide", False)
+                if type(wearing) is not bool or (wearing and (free_thumb or pinch_signal != 0)):
+                    raise ValueError("Wearing guide must be selected alone")
+                if type(free_thumb) is not bool or (free_thumb and pinch_signal != 0):
+                    raise ValueError("Free thumb mode requires zero pinch assistance")
                 if type(pinch_signal) not in (float, int) or not 0 <= pinch_signal <= 1:
                     raise ValueError("Expected a pinch guide weight between zero and one")
                 thumb_signal = tuple(frame.get(key, 0.) for key in
@@ -169,7 +179,8 @@ def decode(packet):
                       floor, tuple(objects), scale,
                       position_from_unity(flange_position) if flange_position is not None else None,
                       position_from_unity(thumb_mount) if thumb_mount is not None else None,
-                      targets, glove_rx_us, unity_tx_us, retarget, glove_role, glove_angles, pinch_signal, thumb_signal)
+                      targets, glove_rx_us, unity_tx_us, retarget, glove_role, glove_angles, pinch_signal, thumb_signal,
+                      free_thumb, wearing)
 
 
 class ObjectWorld:
@@ -312,7 +323,8 @@ class ObjectWorld:
             self.hand_target = self.retarget.offer(sample.glove_role,
                                                    sample.glove_angles if fresh else None,
                                                    sample.glove_rx_us, self.data.ctrl[self.actuators],
-                                                   self.data.qpos[self.active], sample.pinch_signal, sample.thumb_signal)
+                                                   self.data.qpos[self.active], sample.pinch_signal, sample.thumb_signal,
+                                                   sample.free_thumb, sample.wearing)
         elif not self.continuous_retarget:
             self.hand_target = sample.targets
         self.start = self.previous[:self.hand_nq].copy()
@@ -375,6 +387,8 @@ class ObjectWorld:
                 pad_gap, hull_gap = self.retarget.gaps(self.data)
                 state.update(retarget_status=self.retarget.status if self.tracking or self.hand_target is None else "stale_glove",
                              pinch_progress=self.retarget.progress if self.tracking else 0,
+                             wearing_ready=self.retarget.wearing_guide is not None and self.retarget.fingertip,
+                             wearing_weight=self.retarget.wearing_confidence if self.retarget.wearing else 0.,
                              tip_contact=self.retarget.tip_contact_distance(self.data) is not None,
                              pad_gap_m=pad_gap, distal_gap_m=hull_gap,
                              hand_target_rad=(self.hand_target if self.tracking else self.data.ctrl[self.actuators]).tolist())
@@ -536,6 +550,12 @@ def continuous_profile(path=None):
                 raise ValueError(f"Invalid profile {path}: {error}") from error
             continue
         print(f"WA100 right glove role {profile['role']} | {candidate.parent.name}/{candidate.name}", flush=True)
+        guide = PROJECT / "Logs/MuJoCo/ObjectBridge/GlovePrecision/working-guide.json"
+        if guide.is_file():
+            try:
+                profile["wearingGuide"] = WearingGuide(json.loads(guide.read_text(encoding="utf-8")), profile["role"])
+            except (ValueError, TypeError, KeyError, OSError) as exc:
+                print("Skipping optional wearing guide:", exc, flush=True)
         return profile
     raise ValueError(f"No valid right-hand calibration in {sessions}. Supply --retarget-profile PATH.")
 

@@ -31,6 +31,70 @@ APPROACH_FILTER_SECONDS = 0.06
 RELEASE_CONFIRM_US = 120_000
 
 
+class WearingGuide:
+    """Bounded interpolation between the wearer's demonstrated holds."""
+    columns = [0, 1, 2, 3, 20, 5, 6, 7, 8, 10]
+    # Downweight bend channels that can hit the driver's rails between dons.
+    # Keep the rotatory root channels discriminative near contact.
+    spans = np.array([110, 85, 60, 25, 40, 120, 44, 60, 90, 90])
+
+    def __init__(self, profile, role):
+        if profile["version"] != 1 or profile["role"] != role:
+            raise ValueError("Wearing guide version or role mismatch")
+        self.source = profile.get("source")
+        self.groups = []
+        for name in ("other", "hover", "touch"):
+            rows = np.array(profile[name], dtype=float)
+            if (rows.ndim != 2 or not 2 <= len(rows) <= 128 or rows.shape[1] != len(self.columns)
+                    or not np.isfinite(rows).all() or np.max(abs(rows)) > 360):
+                raise ValueError("Invalid wearing guide poses")
+            self.groups.append(rows / self.spans)
+        self.curl_limit = min(float(rows[:, 0].min()) for rows in self.groups[1:]) * self.spans[0]
+
+    def distances(self, channels):
+        pose = channels[self.columns] / self.spans
+        return tuple(float(np.min(np.linalg.norm(rows - pose, axis=1))) for rows in self.groups)
+
+    def estimate(self, channels, approach=None, stamp_us=0):
+        other, hover, touch = self.distances(channels)
+        near = min(hover, touch)
+        local = smooth_unit((.78 - near) / .23) * smooth_unit((other - near) / .18)
+        finish = smooth_unit((hover - touch + .06) / .18)
+        if approach is not None:
+            # Outside the demonstrated curl range, absolute nearest touch is
+            # unreliable. Require a stable approach and a further root motion.
+            relative = approach.update(channels, stamp_us, local)
+            clipped = smooth_unit((self.curl_limit - channels[0] - 5.) / 8.)
+            finish += clipped * (relative - finish)
+        # No close example is different from a reliable example of an
+        # open hand. Only the latter should suppress the original estimator.
+        confidence = 1. - smooth_unit((min(other, near) - .50) / .12)
+        return local * (.86 + .14 * finish), confidence
+
+
+class HoverReference:
+    """Per-stream relative motion after a stationary near-pinch."""
+    def __init__(self):
+        self.reference = self.candidate = self.last_near = None
+
+    def update(self, channels, stamp, local):
+        if self.last_near is None or stamp - self.last_near >= 200000:
+            self.reference = self.candidate = None
+        if local < .6:
+            self.candidate = None
+            return 0.
+        self.last_near = stamp
+        root = channels[2] + .2 * channels[3]
+        if (self.candidate is None or abs(root - self.candidate[1]) > 2. or
+                abs(channels[6] - self.candidate[2]) > 3.):
+            self.candidate = stamp, root, channels[6]
+        elif stamp - self.candidate[0] >= 350000:
+            baseline = (root + self.candidate[1]) * .5
+            if self.reference is None or baseline > self.reference:
+                self.reference = baseline
+        return 0. if self.reference is None else smooth_unit((self.reference - root - .8) / 2.2)
+
+
 class ContinuousRetarget:
     def __init__(self, model, active, couplings, profile, *, fingertip=False):
         self.model = model
@@ -79,8 +143,15 @@ class ContinuousRetarget:
         self.open_since_us = None
         self.retreat_since_us = None
         self.status = "waiting_glove"
+        self.free_thumb = False
+        self.wearing = False
+        self.wearing_guide = profile.get("wearingGuide")
+        self.wearing_confidence = 0.
+        self.hover_reference = HoverReference()
+        self.opposed_root = None
 
-    def offer(self, role, channels, stamp_us, current, actual=None, pinch_signal=None, thumb_signal=None):
+    def offer(self, role, channels, stamp_us, current, actual=None, pinch_signal=None, thumb_signal=None,
+              free_thumb=False, wearing=False):
         if channels is None:
             self.status = "waiting_glove"
             return None
@@ -91,11 +162,19 @@ class ContinuousRetarget:
             return None
         if stamp_us > self.stamp_us:
             elapsed = (stamp_us - self.stamp_us) / 1e6
-            if elapsed > .2:
+            if elapsed > .2 or free_thumb != self.free_thumb or wearing != self.wearing:
+                self.free_thumb = free_thumb
+                self.wearing = wearing
+                self.hover_reference = HoverReference()
+                self.opposed_root = None
                 self.open_since_us = None
                 self.retreat_since_us = None
                 self.motion = self.progress = 0.0
             self.stamp_us = stamp_us
+            if wearing:
+                pinch_signal, self.wearing_confidence = (self.wearing_guide.estimate(channels, self.hover_reference, stamp_us)
+                    if self.wearing_guide and self.fingertip else (0., 0.))
+                thumb_signal = None
             base = self.glove.offer_angles(dict(zip(RIGHT_CHANNELS, channels, strict=True)), stamp_us / 1e6)
             self.request = None if base is None else self.retarget_request(
                 base, channels, min(elapsed, .05), pinch_signal, thumb_signal)
@@ -108,7 +187,7 @@ class ContinuousRetarget:
             else:
                 lead = actual[2] - current[2] + INDEX_TRACKING_RESERVE_RAD
                 self.index_allowance = max(self.index_allowance, lead)
-        if self.fingertip and self.alignment > 0:
+        if self.fingertip and (self.alignment > 0 or self.free_thumb):
             # The explicit distal contact pair constrains the actual hinges.
             # Do not stop at the old air gap or freeze an earlier peak angle.
             self.target = self.request if self.on_tip_path(self.request) else self.limit_aperture(self.request, current)
@@ -118,6 +197,34 @@ class ContinuousRetarget:
             self.target = self.limit_aperture(self.request, current)
         self.status = "tracking"
         return self.target
+
+    def free_opposition(self, request, delta):
+        # The range fit deliberately backs off as curl increases. Preserve an
+        # observed extended opposition only while the two root signals support
+        # it. A curl from rest must not establish a maximum-opposition anchor.
+        root = np.maximum(0., [-delta[2] / 60., delta[20] / 40.])
+        yaw, bend = request[:2]
+        if yaw > .85 * MAX_ANGLE_RAD and bend < math.radians(18.) and np.min(root) > .35:
+            if self.opposed_root is None or yaw > self.opposed_root[0]:
+                self.opposed_root = yaw, root, bend
+        if self.opposed_root is not None:
+            peak, reference, initial_bend = self.opposed_root
+            ratio = np.mean(root / reference)
+            # The roll and abduction channels can fall together during curl.
+            # A continued rotation at the third root channel helps distinguish
+            # this from withdrawing the entire thumb to its original position.
+            support_roll = smooth_unit((-delta[3] - 5.) / 10.) * smooth_unit((-delta[0] - 30.) / 20.)
+            if ratio < .20:
+                self.opposed_root = None
+            else:
+                support = smooth_unit((ratio - .20) / (.38 - .34 * support_roll))
+                request[0] = max(yaw, peak * support)
+                # Near full opposition the observed curl range is compressed.
+                request[1] = min(THUMB_TRAVEL_RAD[1], bend + .45 * support * max(0., bend - initial_bend))
+        elif bend > math.radians(20.):
+            # A saturated bend from rest often carries false root motion.
+            leak = smooth_unit((-delta[0] - 43.) / 15.) * smooth_unit((-delta[1] - 28.) / 18.)
+            request[0] *= 1. - .7 * leak
 
     def retarget_request(self, base, channels, elapsed, pinch_signal=None, thumb_signal=None):
         relative = channels[self.calibrated_columns] - self.glove.neutral
@@ -149,6 +256,13 @@ class ContinuousRetarget:
             request[:2] += mix * (THUMB_TRAVEL_RAD * thumb_signal[:2] - request[:2])
         if self.fingertip:
             request[1] = min(request[1], THUMB_TRAVEL_RAD[1])
+        if self.free_thumb or self.wearing:
+            self.free_opposition(request, delta)
+        if self.free_thumb:
+            request[2] = index_target
+            self.motion = self.progress = self.alignment = 0.
+            self.approaching = False
+            return request
         # A shallow pinch can show up mainly at the MCP or mainly at the PIP.
         # The larger PIP dead zone rejects leakage seen in isolated thumb curls.
         thumb_curl = -(0.85 * delta[0] + 0.15 * delta[1])
@@ -164,7 +278,7 @@ class ContinuousRetarget:
         cmc_saturated = smooth_unit((-delta[2] - 38.0) / 18.0)
         early_index = .65 * weak_index * (1.0 - cmc_saturated)
         measured = min(thumb, max(index_mcp, index_pip, early_index))
-        if pinch_signal is not None:
+        if pinch_signal is not None and not self.wearing:
             measured = pinch_signal
         elif self.fingertip and self.roll_span is not None and self.roll_span > 10 and min(self.index_span) > 20:
             # On this driver r3 frequently clips at -35 degrees. Near that
@@ -178,6 +292,10 @@ class ContinuousRetarget:
             small_motion = smooth_unit((mcp_curl - .8) / 1.2)
             intent = max(measured, min(thumb, small_motion, already_curled))
             measured += rail * (min(intent, .86 + .14 * roll) - measured)
+        if self.wearing:
+            measured += self.wearing_confidence * (pinch_signal - measured)
+            if self.wearing_confidence == 0:
+                pinch_signal = None
         self.motion += -math.expm1(-elapsed / APPROACH_FILTER_SECONDS) * (measured - self.motion)
         previous = self.progress
         # The index can straighten slightly when its pad rolls into place.
@@ -283,7 +401,7 @@ class ContinuousRetarget:
 
     def on_tip_path(self, angles):
         # Allow contact only on the final bounded approach to the tip pose.
-        return (self.fingertip and self.alignment > 0 and angles is not None and
+        return (self.fingertip and (self.alignment > 0 or self.free_thumb) and angles is not None and
                 np.all(np.abs(angles[:3] - TIP_RAD) <= TIP_WINDOW_RAD))
 
     def limit_step(self, command, current):

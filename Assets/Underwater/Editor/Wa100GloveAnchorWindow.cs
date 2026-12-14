@@ -25,7 +25,7 @@ namespace UnderwaterBaseline.Editor
         UnderwaterGraspTask previewTask;
         HandDriver previewHand;
         Vector2 scroll;
-        static readonly string[] GuideModes = { "自动辅助", "自由控制", "个人标定" };
+        static readonly string[] GuideModes = { "自动辅助", "自由控制", "个人标定", "实戴辅助" };
         string status;
         MessageType severity;
 
@@ -75,17 +75,23 @@ namespace UnderwaterBaseline.Editor
             if (continuous)
             {
                 EditorGUILayout.HelpBox("先完全放松张开手，同步后约 3 秒自动校零。沿用现有的手套标定数据。", MessageType.Info);
-                if (bridge && bridge.SharedHandRequested && bridge.ContinuousRetargetRequested)
+                if (bridge && tasks[choice] == activeTask)
                 {
-                    DrawRetargetStatus(bridge);
+                    if (bridge.SharedHandRequested && bridge.ContinuousRetargetRequested)
+                        DrawRetargetStatus(bridge);
+                    else
+                        EditorGUILayout.HelpBox("可以先标定，收到右手 UDP 即可记录。同步后才会驱动 WA100。", MessageType.Info);
                     bridge.GuideMode = (Wa100MuJoCoObjectBridge.PinchMode)GUILayout.Toolbar((int)bridge.GuideMode, GuideModes);
                     if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Personal)
                     {
-                        using (new EditorGUI.DisabledScope(!bridge.TrackingGlove || !bridge.SharedHandFeedbackFresh))
-                            DrawGuide(bridge.Guide, bridge.ResetGuide, true);
+                        DrawGuide(bridge.Guide, bridge.ResetGuide, true);
                     }
+                    else if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Wearing)
+                        EditorGUILayout.HelpBox(bridge.SharedHandFeedbackFresh && bridge.WearingReady
+                            ? $"实戴样本权重 {bridge.WearingWeight:P0}，其余由自动辅助估计。仅用于空手捏合。"
+                            : "等待同步或缺少同角色实戴样本。请重启连续映射服务。样本不可用时回退到自动辅助。", MessageType.Info);
                     else if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Free)
-                        EditorGUILayout.HelpBox("关闭拇食引导，可单独检查对掌、屈伸和食指串动。", MessageType.Info);
+                        EditorGUILayout.HelpBox("关闭捏合引导。先充分对掌再弯拇指，保持拇指根位置。收回拇指根即可退出对掌。", MessageType.Info);
                     else
                         EditorGUILayout.HelpBox("捏合进度由手套角度推算。近距离悬停也可能合拢，建议做个人标定。", MessageType.Info);
                 }
@@ -131,11 +137,11 @@ namespace UnderwaterBaseline.Editor
                 if (GUILayout.Button("启用右手校正"))
                 {
                     previewHand = hand;
-                    hand.PreviewGuide = new GlovePinchGuide();
+                    hand.PreviewGuide = Wa100MuJoCoObjectBridge.NewGuide();
                 }
                 return;
             }
-            DrawGuide(hand.PreviewGuide, () => hand.PreviewGuide = new GlovePinchGuide());
+            DrawGuide(hand.PreviewGuide, () => hand.PreviewGuide = Wa100MuJoCoObjectBridge.NewGuide(false));
             EditorGUILayout.LabelField("指尖骨骼间距", hand.PreviewTipGap < 0 ? "缺少指尖节点" :
                 $"{1000f * hand.PreviewTipGap:F1} mm");
             if (GUILayout.Button("恢复原预览")) hand.PreviewGuide = null;
@@ -144,13 +150,13 @@ namespace UnderwaterBaseline.Editor
         static void DrawGuide(GlovePinchGuide guide, Action reset, bool robot = false)
         {
             long now = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
-            EditorGUILayout.LabelField("个人标定 · 当前 Play", guide.Fresh(now) ? $"角色 {guide.Role}" : "等待新鲜完整帧");
+            EditorGUILayout.LabelField("本机右手标定", guide.Fresh(now) ? $"角色 {guide.Role} · {guide.RecentCount} 帧" : "等待 UDP 5555 完整右手帧");
+            if (guide.StorageStatus != null) EditorGUILayout.HelpBox(guide.StorageStatus, MessageType.Info);
             if (!guide.Ready)
             {
-                EditorGUILayout.HelpBox("手腕保持同一角度，每步稳住约 1 秒，再点记录。完成前关闭捏合辅助。", MessageType.Info);
+                EditorGUILayout.HelpBox("手腕保持同一角度，每步稳住约 1 秒再点记录。完成 8 步才会覆盖同角色旧标定。", MessageType.Info);
                 string step = $"{guide.Count + 1}/{GlovePinchGuide.Prompts.Length}  {GlovePinchGuide.Prompts[guide.Count]}";
-                using (new EditorGUI.DisabledScope(!guide.Fresh(now)))
-                    if (GUILayout.Button("记录  " + step)) guide.Record(now);
+                if (GUILayout.Button("记录  " + step)) guide.Record(now);
                 if (guide.Error != null) EditorGUILayout.HelpBox(guide.Error, MessageType.Warning);
             }
             else EditorGUILayout.LabelField("个人捏合引导", guide.Fresh(now) ? $"{guide.Weight:P0}" : "已暂停");
@@ -161,6 +167,7 @@ namespace UnderwaterBaseline.Editor
                         $"{guide.Opposition:P0} / {guide.Flexion:P0} / {guide.ThumbConfidence:P0}");
                 else EditorGUILayout.HelpBox("拇指两轴读数难以分开，沿用原对掌和屈伸标定。仍可继续标定捏合。", MessageType.Warning);
             }
+            if (!guide.Ready && guide.Count > 0 && GUILayout.Button("退回上一步重录")) guide.UndoHold();
             if (GUILayout.Button("重新标定")) reset();
         }
 

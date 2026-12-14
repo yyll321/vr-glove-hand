@@ -24,10 +24,15 @@ namespace UnderwaterBaseline
             "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1"
         };
         static readonly int[] ActiveStateIndices = { 0, 1, 3, 5, 7, 9 };
-        public enum PinchMode { Automatic, Free, Personal }
+        public enum PinchMode { Automatic, Free, Personal, Wearing }
+        public bool WearingReady { get; private set; }
+        public float WearingWeight { get; private set; }
         public PinchMode GuideMode { get; set; }
-        public GlovePinchGuide Guide { get; private set; } = new GlovePinchGuide();
-        public void ResetGuide() => Guide = new GlovePinchGuide();
+        public static GlovePinchGuide NewGuide(bool loadSaved = true) =>
+            new GlovePinchGuide(System.IO.Path.Combine(Application.persistentDataPath, "GlovePinch"), loadSaved);
+        GlovePinchGuide guide;
+        public GlovePinchGuide Guide => guide ??= NewGuide();
+        public void ResetGuide() => guide = NewGuide(false);
 
         [SerializeField] UnderwaterGraspTask[] tasks;
         [SerializeField] bool sharedHandRequested;
@@ -83,6 +88,8 @@ namespace UnderwaterBaseline
             public float[] target_rad = new float[ActiveNames.Length];
             public float[] glove_angles_deg;
             public bool use_pinch_signal;
+            public bool free_thumb;
+            public bool wearing_guide;
             public float pinch_signal;
             public float thumb_opposition, thumb_flexion, thumb_confidence;
             public long glove_rx_us, unity_tx_us;
@@ -126,6 +133,8 @@ namespace UnderwaterBaseline
             public float[] hand_target_rad;
             public float pinch_progress, pad_gap_m, distal_gap_m;
             public bool tip_contact;
+            public bool wearing_ready;
+            public float wearing_weight;
             public bool has_thumb_root;
             public Vector3 thumb_root_position_m;
             public ObjectState[] objects;
@@ -153,6 +162,20 @@ namespace UnderwaterBaseline
         void LateUpdate()
         {
             var task = ActiveTask();
+            // Personal calibration only needs local glove frames. It also
+            // works before binding objects or starting the physics process.
+            if (GuideMode == PinchMode.Personal && task && task.glove && task.glove.Network &&
+                (!boundContinuousRetarget || socket == null))
+            {
+                var mapper = task.glove;
+                string role = string.IsNullOrEmpty(mapper.CharacterName) ? Guide.Role : mapper.CharacterName;
+                if (mapper.Network.TryGetAngleSnapshot(role, GlovePinchGuide.RightKeys, out var raw,
+                        out var resolved, out var utc) && DateTimeOffset.TryParse(utc, out var stamp))
+                {
+                    if (Guide.Role != null && Guide.Role != resolved) guide = NewGuide();
+                    Guide.Observe(resolved, (stamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10, raw);
+                }
+            }
             selection.Clear();
             if (task && task.targets != null)
                 foreach (var target in task.targets)
@@ -338,9 +361,11 @@ namespace UnderwaterBaseline
                         outgoing.glove_role = resolvedRole;
                         outgoing.glove_angles_deg = raw;
                         outgoing.glove_rx_us = (rawStamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10;
-                        if (Guide.Role != null && Guide.Role != resolvedRole) ResetGuide();
+                        if (Guide.Role != null && Guide.Role != resolvedRole) guide = NewGuide();
                         Guide.Observe(resolvedRole, outgoing.glove_rx_us, raw);
                         outgoing.use_pinch_signal = GuideMode != PinchMode.Automatic;
+                        outgoing.free_thumb = GuideMode == PinchMode.Free;
+                        outgoing.wearing_guide = GuideMode == PinchMode.Wearing;
                         outgoing.pinch_signal = GuideMode == PinchMode.Personal && Guide.Ready ? Guide.Weight : 0f;
                         outgoing.thumb_opposition = Guide.Opposition;
                         outgoing.thumb_flexion = Guide.Flexion;
@@ -409,6 +434,8 @@ namespace UnderwaterBaseline
                 {
                     RetargetStatus = latest.retarget_status;
                     PinchProgress = latest.pinch_progress;
+                    WearingReady = latest.wearing_ready;
+                    WearingWeight = latest.wearing_weight;
                     PadGapMetres = latest.pad_gap_m;
                     DistalGapMetres = latest.distal_gap_m;
                     TipContact = latest.tip_contact;
