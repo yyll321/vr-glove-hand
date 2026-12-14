@@ -17,7 +17,15 @@
 
 ## 连续指垫映射预览
 
-从工程根目录运行 `Tools/Start-Wa100HandDriverMuJoCo.ps1 -ContinuousRetarget`。服务优先读取现存的右手 `profile-opposition-range.json`，也可以用 `-Profile` 指定已有标定。
+Windows 下直接双击 [Start-Wa100Continuous.cmd](../../Tools/Start-Wa100Continuous.cmd)，或在工程根目录运行以下命令。这个入口直接调用 Python，适用于 PowerShell 提示「此系统上禁止运行脚本」的情况。已默认启用连续映射。
+
+```powershell
+.\Tools\Start-Wa100Continuous.cmd
+```
+
+看到 `WA100 scene service listening on 127.0.0.1:5560` 后保持窗口开启。MuJoCo 画面在 Unity 开始同步后出现。用完在命令窗口按 Ctrl+C 停止。若只需在 Unity 看画面，可以加 `--no-viewer`。
+
+已能运行 PowerShell 脚本的环境也可用 `Tools/Start-Wa100HandDriverMuJoCo.ps1 -ContinuousRetarget`。两个入口只需启动一个。它们都优先读取最新有效的右手 `profile-opposition-range.json`，其次选 `profile.json`。手动指定已有标定时，CMD 入口用 `--retarget-profile`，PowerShell 脚本用 `-Profile`。
 
 1. 在 Unity 进 Play，打开 **Tools → Underwater → WA100 → Glove Anchor Mapping**。勾选「试用连续指垫映射（MuJoCo）」，再点「同步当前区的 WA100 与物体」。
 2. 张开并放松右手，等约 3 秒校零。面板会显示实际驱动来源、捏合进度、指垫与末节网格间隙，并列出六轴目标角和显示角。
@@ -29,7 +37,7 @@ HandDriver 继续把一帧手套角度发到 Unity 的 5555。Unity 把同一手
 
 ### 空手指尖捏合与拇指独立控制
 
-用普通 `-ContinuousRetarget` 启动。要测试空手捏合，请去掉 `-PinchTrial`。手套沿用 HandDriver 的 Unity UDP 输出，发往 `127.0.0.1:5555`。本机现有标定的右手角色为 `35`。更换手套时用 `-Profile` 指定与当前角色匹配的右手标定。个人标定作为本次 Play 的校正层，后端仍需要已有的六轴标定。
+空手捏合用上面的默认连续映射命令。手套沿用 HandDriver 的 Unity UDP 输出，发往 `127.0.0.1:5555`。本机现有标定的右手角色为 `35`。更换手套时指定与当前角色匹配的右手标定。个人标定作为本次 Play 的校正层，后端仍需要已有的六轴标定。
 
 同步后，在 **Glove Anchor Mapping** 里切换模式。
 
@@ -50,6 +58,8 @@ HandDriver 继续把一帧手套角度发到 Unity 的 5555。Unity 把同一手
 单独打开 `Assets/HandDriver/Scenes/Sample.unity` 进入 Play，打开同一个 **Glove Anchor Mapping** 窗口，点「启用右手校正」。此时只需 HandDriver 向 Unity 推流。核对窗口显示的首个完整右手角色，然后按上表录八步。若角色不对，停掉其他角色的推流，点「重新标定」。预览从同一帧读取 24 个角度。按个人引导量，在保留骨长的条件下限制拇食指节和指根的额外旋转，让两个指尖节点靠近。可用「恢复原预览」对比。骨骼间距与皮肤网格的实际间隙可能不同。外部 `HandDriver.exe` 的画面和 UDP 内容保持原样。
 
 ## 拇食试捏
+
+如需夹持青色试件，先停止空手映射服务，改用 `.\Tools\Start-Wa100Continuous.cmd --pinch-trial`。对应的 PowerShell 脚本命令如下。
 
 ```powershell
 .\Tools\Start-Wa100HandDriverMuJoCo.ps1 -ContinuousRetarget -PinchTrial

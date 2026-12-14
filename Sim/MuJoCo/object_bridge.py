@@ -13,7 +13,7 @@ import mujoco as mj
 import numpy as np
 
 from continuous_retarget import ContinuousRetarget, RIGHT_CHANNELS
-from handdriver_mujoco import load_profile
+from handdriver_mujoco import PROJECT, load_profile
 from pinch_trial import PIECE_GEOMS, REFERENCE_SCALE, TRIAL_NAME, install_trial
 from u3_scene import build_scene
 from u2_bridge import CLOSE_RAD_S, OPEN_RAD_S, WATCHDOG_S
@@ -446,6 +446,8 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
         relay.bind(("127.0.0.1", port))
         relay.setblocking(False)
         print(f"WA100 scene service listening on 127.0.0.1:{port}", flush=True)
+        if retarget_profile is not None:
+            print("Waiting for Unity Play > Tools > Underwater > WA100 > Glove Anchor Mapping", flush=True)
         started = deadline = time.monotonic()
         try:
             while duration is None or time.monotonic() - started < duration:
@@ -516,22 +518,48 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
                 viewer.close()
 
 
+def continuous_profile(path=None):
+    """Prefer the latest valid right-hand travel calibration, then the base fit."""
+    sessions = PROJECT / "Logs/MuJoCo/ObjectBridge/GloveAnchorsLive"
+    if path is None:
+        candidates = (p for name in ("profile-opposition-range.json", "profile.json")
+                      for p in sorted(sessions.rglob(name), key=lambda p: p.stat().st_mtime, reverse=True))
+    else:
+        candidates = (path,)
+    for candidate in candidates:
+        try:
+            profile = load_profile(candidate)
+            if profile["side"] != "r" or not {"r0", "r1", "r5", "r6"} <= set(profile["channels"]):
+                raise ValueError("Expected a right-hand profile with thumb and index channels")
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            if path is not None:
+                raise ValueError(f"Invalid profile {path}: {error}") from error
+            continue
+        print(f"WA100 right glove role {profile['role']} | {candidate.parent.name}/{candidate.name}", flush=True)
+        return profile
+    raise ValueError(f"No valid right-hand calibration in {sessions}. Supply --retarget-profile PATH.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--duration", type=float, help="Exit after this many wall-clock seconds")
     parser.add_argument("--port", type=int, default=PORT)
-    parser.add_argument("--viewer", action="store_true", help="Display the same physics state sent to Unity")
+    parser.add_argument("--viewer", action=argparse.BooleanOptionalAction, default=False,
+                        help="Display the same physics state sent to Unity")
+    parser.add_argument("--continuous-retarget", action="store_true", help="Use the latest right-hand calibration")
     parser.add_argument("--retarget-profile", type=Path, help="Use existing right-hand calibration for the continuous scene mode")
     parser.add_argument("--pinch-trial", action="store_true", help="Add a fitted free pinch piece to the continuous scene mode")
     args = parser.parse_args()
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be positive")
-    profile = load_profile(args.retarget_profile) if args.retarget_profile is not None else None
-    if profile is not None and (profile["side"] != "r" or
-                                not {"r0", "r1", "r5", "r6"} <= set(profile["channels"])):
-        parser.error("Continuous retargeting needs the right-hand profile with its thumb and index channels")
+    profile = None
+    if args.continuous_retarget or args.retarget_profile is not None:
+        try:
+            profile = continuous_profile(args.retarget_profile)
+        except ValueError as error:
+            parser.error(str(error))
     if args.pinch_trial and profile is None:
-        parser.error("--pinch-trial needs --retarget-profile")
+        parser.error("--pinch-trial needs --continuous-retarget or --retarget-profile")
     try:
         serve(args.duration, args.port, args.viewer, profile, args.pinch_trial)
     except KeyboardInterrupt:
