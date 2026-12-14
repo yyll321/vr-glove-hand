@@ -26,6 +26,11 @@ public class HandDriver : MonoBehaviour
     public string CharacterName = string.Empty;
     public HandType Hand;
     private Dictionary<string, Quaternion> _originQuaternionDic;
+    public GlovePinchGuide PreviewGuide { get; set; }
+    public float PreviewTipGap { get; private set; }
+    float[] previewAngles;
+    float previewWeight;
+    Transform thumbEnd, indexEnd;
 
     public Transform Thumb1;
     public Transform Thumb2;
@@ -396,6 +401,20 @@ public class HandDriver : MonoBehaviour
     {
         if (UsingNetwork || UsingAndroidService)
         {
+            previewAngles = null;
+            bool preview = PreviewGuide != null && Hand == HandType.Right && UsingNetwork && NeedRealTransfrom;
+            if (preview)
+            {
+                // Pin the first complete right-hand role in this optional preview.
+                // Incomplete packets must not reset one finger or mix two roles.
+                if (!Network.TryGetAngleSnapshot(PreviewGuide.Role, GlovePinchGuide.RightKeys, out previewAngles,
+                        out var role, out var utc) || !System.DateTimeOffset.TryParse(utc, out var stamp)) return;
+                long packetUs = (stamp.UtcDateTime.Ticks - System.DateTime.UnixEpoch.Ticks) / 10;
+                long nowUs = (System.DateTime.UtcNow.Ticks - System.DateTime.UnixEpoch.Ticks) / 10;
+                if (packetUs > nowUs || nowUs - packetUs >= 200000) return;
+                PreviewGuide.Observe(role, packetUs, previewAngles);
+            }
+            else previewWeight = 0;
             UpdateThumb();
             UpdateIndex();
             UpdateMiddle();
@@ -404,7 +423,67 @@ public class HandDriver : MonoBehaviour
 
             UpdateWrist();
             UpdateController();
+            if (preview) AlignPreviewTips();
         }
+    }
+
+    float RightAngle(int index) => previewAngles != null ? previewAngles[index]
+        : Network.Convert2Angle(CharacterName, GlovePinchGuide.RightKeys[index]);
+
+    void AlignPreviewTips()
+    {
+        if (!thumbEnd) thumbEnd = Thumb3.Find("finger_thumb_r_end");
+        if (!indexEnd) indexEnd = Index3.Find("finger_index_r_end");
+        if (!thumbEnd || !indexEnd) { PreviewTipGap = -1; return; }
+        float step = 1f - Mathf.Exp(-Time.unscaledDeltaTime / .06f);
+        previewWeight = Mathf.Lerp(previewWeight, PreviewGuide.Weight, step);
+        float scale = Mathf.Abs(Wrist.lossyScale.x);
+        float gap = Vector3.Distance(thumbEnd.position, indexEnd.position);
+        float hover = Mathf.Min(gap, .010f * scale);
+        float desired = Mathf.Lerp(gap, hover, previewWeight / .86f);
+        desired = Mathf.Lerp(desired, Mathf.Min(gap, .001f * scale), (previewWeight - .86f) / .14f);
+        // A root-only rotation cannot shorten an overextended chain. Use
+        // the pitch hinges of the sample rig before each root correction.
+        var thumbStart = Thumb1.rotation;
+        var indexStart = Index1.rotation;
+        float thumbBend = previewAngles[1], indexBend = previewAngles[5];
+        for (int i = 0; i < 14 && gap - desired > .0001f * scale; i++)
+        {
+            if (Pitch == Axis.z)
+            {
+                BendTip(Thumb2, thumbEnd, indexEnd, desired, .33f, previewAngles[1], 25f, ref thumbBend);
+                BendTip(Index2, indexEnd, thumbEnd, desired, .55f, previewAngles[5], 38f, ref indexBend);
+            }
+            AimTip(Thumb1, thumbEnd, indexEnd, thumbStart, 55f, desired, .65f);
+            AimTip(Index1, indexEnd, thumbEnd, indexStart, 35f, desired, .75f);
+            gap = Vector3.Distance(thumbEnd.position, indexEnd.position);
+        }
+        PreviewTipGap = gap;
+    }
+
+    static void BendTip(Transform joint, Transform tip, Transform other, float desired,
+        float fraction, float original, float limit, ref float angle)
+    {
+        Vector3 delta = other.position - tip.position;
+        if (delta.magnitude <= desired || original < -105f || original > 0f) return;
+        Vector3 axis = joint.forward;
+        Vector3 from = Vector3.ProjectOnPlane(tip.position - joint.position, axis);
+        Vector3 to = from + Vector3.ProjectOnPlane(fraction * (delta - desired * delta.normalized), axis);
+        float next = Mathf.Clamp(angle + Vector3.SignedAngle(from, to, axis),
+            Mathf.Max(-105f, original - limit), Mathf.Min(0f, original + limit));
+        joint.Rotate(Vector3.forward, next - angle, Space.Self);
+        angle = next;
+    }
+
+    static void AimTip(Transform root, Transform tip, Transform other, Quaternion start,
+        float limit, float desired, float fraction)
+    {
+        Vector3 delta = other.position - tip.position;
+        if (delta.magnitude <= desired) return;
+        Vector3 from = tip.position - root.position;
+        Vector3 to = from + fraction * (delta - desired * delta.normalized);
+        Quaternion goal = Quaternion.FromToRotation(from, to) * root.rotation;
+        root.rotation = Quaternion.RotateTowards(start, goal, limit);
     }
 
     private void UpdateWrist()
@@ -507,11 +586,11 @@ public class HandDriver : MonoBehaviour
         else
         {
 
-            var thumb3Pitch = Network.Convert2Angle(CharacterName, "r0");
-            var thumb2Pitch = Network.Convert2Angle(CharacterName, "r1");
-            var thumb1Pitch = Network.Convert2Angle(CharacterName, "r2") * coefficient + Thumb1Offset.y;
-            var thumb1Yaw = Network.Convert2Angle(CharacterName, "r3") + Thumb1Offset.z;
-            var thumb1Roll = Network.Convert2Angle(CharacterName, "r20") + Thumb1Offset.x;
+            var thumb3Pitch = RightAngle(0);
+            var thumb2Pitch = RightAngle(1);
+            var thumb1Pitch = RightAngle(2) * coefficient + Thumb1Offset.y;
+            var thumb1Yaw = RightAngle(3) + Thumb1Offset.z;
+            var thumb1Roll = RightAngle(20) + Thumb1Offset.x;
 
             thumb3 = ConvertAngleToVec3(Vector3.zero, thumb3Pitch, Pitch);
             thumb2 = ConvertAngleToVec3(Vector3.zero, thumb2Pitch, Pitch);
@@ -557,11 +636,11 @@ public class HandDriver : MonoBehaviour
         }
         else
         {
-            var index3Pitch = Network.Convert2Angle(CharacterName, "r4");
-            var index2Pitch = Network.Convert2Angle(CharacterName, "r5");
-            var index1Pitch = Network.Convert2Angle(CharacterName, "r6");
-            var index1Yaw = Network.Convert2Angle(CharacterName, "r7");
-            var index1Roll = Network.Convert2Angle(CharacterName, "r21");
+            var index3Pitch = RightAngle(4);
+            var index2Pitch = RightAngle(5);
+            var index1Pitch = RightAngle(6);
+            var index1Yaw = RightAngle(7);
+            var index1Roll = RightAngle(21);
 
             index3 = ConvertAngleToVec3(Vector3.zero, index3Pitch, Pitch);
             index2 = ConvertAngleToVec3(Vector3.zero, index2Pitch, Pitch);
@@ -604,10 +683,10 @@ public class HandDriver : MonoBehaviour
         }
         else
         {
-            var middle3Pitch = Network.Convert2Angle(CharacterName, "r8");
-            var middle2Pitch = Network.Convert2Angle(CharacterName, "r9");
-            var middle1Pitch = Network.Convert2Angle(CharacterName, "r10");
-            var middle1Yaw = Network.Convert2Angle(CharacterName, "r11");
+            var middle3Pitch = RightAngle(8);
+            var middle2Pitch = RightAngle(9);
+            var middle1Pitch = RightAngle(10);
+            var middle1Yaw = RightAngle(11);
 
             middle3 = ConvertAngleToVec3(Vector3.zero, middle3Pitch, Pitch);
             middle2 = ConvertAngleToVec3(Vector3.zero, middle2Pitch, Pitch);
@@ -648,10 +727,10 @@ public class HandDriver : MonoBehaviour
         }
         else
         {
-            var ring3Pitch = Network.Convert2Angle(CharacterName, "r12");
-            var ring2Pitch = Network.Convert2Angle(CharacterName, "r13");
-            var ring1Pitch = Network.Convert2Angle(CharacterName, "r14");
-            var ring1Yaw = Network.Convert2Angle(CharacterName, "r15");
+            var ring3Pitch = RightAngle(12);
+            var ring2Pitch = RightAngle(13);
+            var ring1Pitch = RightAngle(14);
+            var ring1Yaw = RightAngle(15);
 
             ring3 = ConvertAngleToVec3(Vector3.zero, ring3Pitch, Pitch);
             ring2 = ConvertAngleToVec3(Vector3.zero, ring2Pitch, Pitch);
@@ -695,11 +774,11 @@ public class HandDriver : MonoBehaviour
         }
         else
         {
-            var pinky3Pitch = Network.Convert2Angle(CharacterName, "r16");
-            var pinky2Pitch = Network.Convert2Angle(CharacterName, "r17");
-            var pinky1Pitch = Network.Convert2Angle(CharacterName, "r18");
-            var pinky1Yaw = Network.Convert2Angle(CharacterName, "r19");
-            var pinky1Roll = Network.Convert2Angle(CharacterName, "r22");
+            var pinky3Pitch = RightAngle(16);
+            var pinky2Pitch = RightAngle(17);
+            var pinky1Pitch = RightAngle(18);
+            var pinky1Yaw = RightAngle(19);
+            var pinky1Roll = RightAngle(22);
 
             pinky3 = ConvertAngleToVec3(Vector3.zero, pinky3Pitch, Pitch);
             pinky2 = ConvertAngleToVec3(Vector3.zero, pinky2Pitch, Pitch);

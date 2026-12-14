@@ -19,14 +19,22 @@ INDEX_TRACKING_RESERVE_RAD = np.deg2rad(2.0)
 # turn the thumb farther across the palm and extend its tip to face the index.
 APPROACH_RAD = np.deg2rad([84.0, 40.0, 50.0])
 GUIDE_RAD = np.deg2rad([86.0, 28.5, 58.0])
+# Servo references for tip-to-tip contact on the CAD mount. The two endpoints
+# serve different tasks: GUIDE_RAD surrounds the waist of the 46 mm trial piece.
+TIP_RAD = np.deg2rad([80.5, 34.5, 60.6])
+TIP_WINDOW_RAD = np.deg2rad([6., 5., 7.])
+# At low yaw, 65 degrees on both coupled joints puts the distal mesh
+# inside the palm. Leave room for the servo and gravity at full curl.
+THUMB_TRAVEL_RAD = np.array([MAX_ANGLE_RAD, np.deg2rad(55.)])
 ALIGN_PROGRESS = 0.75
 APPROACH_FILTER_SECONDS = 0.06
 RELEASE_CONFIRM_US = 120_000
 
 
 class ContinuousRetarget:
-    def __init__(self, model, active, couplings, profile):
+    def __init__(self, model, active, couplings, profile, *, fingertip=False):
         self.model = model
+        self.fingertip = fingertip
         self.active = active
         self.follower, self.driver = couplings
         self.glove = GloveInput(profile)
@@ -36,13 +44,22 @@ class ContinuousRetarget:
         self.profile_neutral = np.array(free["neutral"])
         travel = free.get("oppositionRange")
         self.isolated_thumb = None
+        self.roll_span = None
         if travel and travel.get("enabled"):
             controls = travel.get("indexLeakTrajectory", travel["isolatedFlexion"])
             self.isolated_thumb = np.array([r["values"] for r in controls])
+            self.combined_thumb = np.array([r["values"] for r in travel["combinedThumb"]])
+            if profile.get("useLiveNeutral") and {"r3", "r5", "r6", "r20"} <= set(profile["channels"]):
+                roll = self.combined_thumb[:, profile["channels"].index("r20")]
+                self.roll_span = float(np.percentile(roll, 95))
+                self.index_span = -np.array([free["closedShift"][profile["channels"].index(k)]
+                                             for k in ("r5", "r6")])
+                self.index_columns = [profile["channels"].index(k) for k in ("r5", "r6")]
             self.thumb_match_scale = np.array(travel.get("indexLeakScale", travel["matchScale"]))
             self.thumb_match_radius = travel["matchRadius"]
-            self.isolated_index_rad = np.array([
-                MAX_ANGLE_RAD * evaluate_free(free, row + self.profile_neutral)[2] for row in self.isolated_thumb
+            self.leak_controls = np.vstack((self.isolated_thumb, self.combined_thumb))
+            self.leak_index_rad = np.array([
+                MAX_ANGLE_RAD * evaluate_free(free, row + self.profile_neutral)[2] for row in self.leak_controls
             ])
         self.scratch = mj.MjData(model)
         # Native distance queries reported zero or positive gaps for some
@@ -60,9 +77,10 @@ class ContinuousRetarget:
         self.approaching = False
         self.motion = 0.0
         self.open_since_us = None
+        self.retreat_since_us = None
         self.status = "waiting_glove"
 
-    def offer(self, role, channels, stamp_us, current, actual=None):
+    def offer(self, role, channels, stamp_us, current, actual=None, pinch_signal=None, thumb_signal=None):
         if channels is None:
             self.status = "waiting_glove"
             return None
@@ -75,9 +93,12 @@ class ContinuousRetarget:
             elapsed = (stamp_us - self.stamp_us) / 1e6
             if elapsed > .2:
                 self.open_since_us = None
+                self.retreat_since_us = None
+                self.motion = self.progress = 0.0
             self.stamp_us = stamp_us
             base = self.glove.offer_angles(dict(zip(RIGHT_CHANNELS, channels, strict=True)), stamp_us / 1e6)
-            self.request = None if base is None else self.retarget_request(base, channels, min(elapsed, .05))
+            self.request = None if base is None else self.retarget_request(
+                base, channels, min(elapsed, .05), pinch_signal, thumb_signal)
         if self.request is None:
             self.status = "calibrating_open"
             return None
@@ -87,31 +108,47 @@ class ContinuousRetarget:
             else:
                 lead = actual[2] - current[2] + INDEX_TRACKING_RESERVE_RAD
                 self.index_allowance = max(self.index_allowance, lead)
-        if self.approaching:
+        if self.fingertip and self.alignment > 0:
+            # The explicit distal contact pair constrains the actual hinges.
+            # Do not stop at the old air gap or freeze an earlier peak angle.
+            self.target = self.request if self.on_tip_path(self.request) else self.limit_aperture(self.request, current)
+        elif self.approaching:
             self.target = self.limit_approach(self.request, current)
         else:
             self.target = self.limit_aperture(self.request, current)
         self.status = "tracking"
         return self.target
 
-    def retarget_request(self, base, channels, elapsed):
+    def retarget_request(self, base, channels, elapsed, pinch_signal=None, thumb_signal=None):
         relative = channels[self.calibrated_columns] - self.glove.neutral
         delta = np.zeros(len(RIGHT_CHANNELS))
-        delta[self.calibrated_columns] = relative
+        shape = relative - self.profile_neutral
+        delta[self.calibrated_columns] = relative if self.glove.profile.get("useLiveNeutral") else shape
         index_target = base[2]
+        request = base.copy()
         if self.isolated_thumb is not None:
-            shape = relative - self.profile_neutral
-            isolated_distances = np.linalg.norm((self.isolated_thumb - shape) * self.thumb_match_scale, axis=1)
-            near = float(np.min(isolated_distances))
+            distances = np.linalg.norm((self.leak_controls - shape) * self.thumb_match_scale, axis=1)
+            isolated = float(np.min(distances[:len(self.isolated_thumb)]))
+            combined = float(np.min(distances[len(self.isolated_thumb):]))
+            near = min(isolated, combined)
             weight = smooth_unit(3.0 - near / self.thumb_match_radius)
-            # The real isolated-thumb recordings include apparent index curl.
-            # Use the observed spread near this pose as the leakage allowance.
-            # Intentional curl beyond that allowance still reaches the index.
-            neighbors = isolated_distances <= near + .025
+            # Both reference sets were recorded with the index resting. A
+            # compound thumb motion is not itself evidence of an index pinch.
+            neighbors = distances <= near + .025
             leak = np.zeros(len(RIGHT_CHANNELS))
-            leak[self.calibrated_columns] = np.min(self.isolated_thumb[neighbors], axis=0)
+            leak[self.calibrated_columns] = np.min(self.leak_controls[neighbors], axis=0)
             delta[4:8] -= weight * np.minimum(0.0, leak[4:8])
-            index_target = max(0.0, index_target - weight * np.max(self.isolated_index_rad[neighbors]))
+            index_target = max(0.0, index_target - weight * np.max(self.leak_index_rad[neighbors]))
+            # The focused protocol asks for half travel on both axes. Only
+            # restore lost range where that example beats the pure bend.
+            both = weight * smooth_unit((isolated - combined) / self.thumb_match_radius)
+            request[:2] += both * np.maximum(0, MAX_ANGLE_RAD * .5 - request[:2])
+        if thumb_signal is not None and thumb_signal[2] > 0:
+            # Fade the independent thumb estimate out near the pinch guide.
+            mix = thumb_signal[2] * (1 - smooth_unit((pinch_signal or 0.) / .86))
+            request[:2] += mix * (THUMB_TRAVEL_RAD * thumb_signal[:2] - request[:2])
+        if self.fingertip:
+            request[1] = min(request[1], THUMB_TRAVEL_RAD[1])
         # A shallow pinch can show up mainly at the MCP or mainly at the PIP.
         # The larger PIP dead zone rejects leakage seen in isolated thumb curls.
         thumb_curl = -(0.85 * delta[0] + 0.15 * delta[1])
@@ -127,6 +164,20 @@ class ContinuousRetarget:
         cmc_saturated = smooth_unit((-delta[2] - 38.0) / 18.0)
         early_index = .65 * weak_index * (1.0 - cmc_saturated)
         measured = min(thumb, max(index_mcp, index_pip, early_index))
+        if pinch_signal is not None:
+            measured = pinch_signal
+        elif self.fingertip and self.roll_span is not None and self.roll_span > 10 and min(self.index_span) > 20:
+            # On this driver r3 frequently clips at -35 degrees. Near that
+            # rail use remaining root roll for the last part of the approach.
+            # At tilted wrists even the neutral index can read partly curled.
+            # A small *additional* MCP movement is meaningful in that case.
+            rail = smooth_unit((-channels[3] - 30.) / 5.)
+            roll = smooth_unit((delta[20] / self.roll_span - .34) / .08)
+            resting = min(-self.glove.neutral[self.index_columns] / self.index_span)
+            already_curled = smooth_unit((resting - .20) / .12)
+            small_motion = smooth_unit((mcp_curl - .8) / 1.2)
+            intent = max(measured, min(thumb, small_motion, already_curled))
+            measured += rail * (min(intent, .86 + .14 * roll) - measured)
         self.motion += -math.expm1(-elapsed / APPROACH_FILTER_SECONDS) * (measured - self.motion)
         previous = self.progress
         # The index can straighten slightly when its pad rolls into place.
@@ -137,19 +188,49 @@ class ContinuousRetarget:
         elif self.open_since_us is None:
             self.open_since_us = self.stamp_us
         released = self.open_since_us is not None and self.stamp_us - self.open_since_us >= RELEASE_CONFIRM_US
-        if previous >= .25 and not released:
+        # Let a sustained partial reopening back off the guide, even if
+        # neither digit returned all the way to its open calibration.
+        if self.motion >= previous - (.025 if previous > ALIGN_PROGRESS else .12):
+            self.retreat_since_us = None
+        elif self.retreat_since_us is None:
+            self.retreat_since_us = self.stamp_us
+        retreat = self.retreat_since_us is not None and self.stamp_us - self.retreat_since_us >= RELEASE_CONFIRM_US
+        if pinch_signal is not None:
+            self.progress = self.motion
+        elif self.fingertip and retreat:
+            self.progress = max(self.motion, previous - elapsed * 4)
+        elif previous >= .25 and not released:
             self.progress = max(previous, self.motion)
         else:
             self.progress = self.motion
         self.approaching = self.progress > 0.05 and self.progress >= previous
         self.alignment = smooth_unit((self.progress - ALIGN_PROGRESS) / (1 - ALIGN_PROGRESS))
-        request = base.copy()
         request[2] = index_target
-        approach = np.maximum(request[:3], self.progress * APPROACH_RAD)
-        request[:3] = approach + self.alignment * (GUIDE_RAD - approach)
+        end = TIP_RAD if self.fingertip else GUIDE_RAD
+        approach = np.maximum(request[:3], self.progress * (end if self.fingertip else APPROACH_RAD))
+        if self.fingertip and pinch_signal is not None:
+            # At the personal hover reference an unusually high raw thumb
+            # curl must not close the gap before the final finger movement.
+            blend = smooth_unit((self.progress - .55) / .30)
+            approach += blend * (self.progress * end - approach)
+        request[:3] = approach + self.alignment * (end - approach)
         return request
 
+    def tip_contact_distance(self, data):
+        return min((c.dist for c in data.contact if tuple(c.geom) in (self.hulls, self.hulls[::-1])),
+                   default=None)
+
     def gaps(self, data):
+        if self.fingertip and data is not self.scratch:
+            # Contact.dist comes from the same solver step as the displayed
+            # joints. The alternate CCD query inflates the distal hulls.
+            pad = mj.mj_geomDistance(self.model, data, *self.pads, 2.0, None)
+            hull = self.tip_contact_distance(data)
+            if hull is None:
+                hull = mj.mj_geomDistance(self.model, data, *self.hulls, 2.0, None)
+                if hull == 0:
+                    hull = max(0., mj.mj_geomDistance(self.hull_query_model, data, *self.hulls, 2.0, None))
+            return pad, hull
         return (mj.mj_geomDistance(self.model, data, *self.pads, 2.0, None),
                 mj.mj_geomDistance(self.hull_query_model, data, *self.hulls, 2.0, None))
 
@@ -200,7 +281,19 @@ class ContinuousRetarget:
             goal[1] = request[1]
         return goal if self.has_clearance(goal) else self.bisect_clearance(start, goal)
 
+    def on_tip_path(self, angles):
+        # Allow contact only on the final bounded approach to the tip pose.
+        return (self.fingertip and self.alignment > 0 and angles is not None and
+                np.all(np.abs(angles[:3] - TIP_RAD) <= TIP_WINDOW_RAD))
+
     def limit_step(self, command, current):
+        if self.on_tip_path(self.target) and np.all(command[:3] <= TIP_RAD + TIP_WINDOW_RAD):
+            # Synchronize the slower (larger travel) yaw with the index.
+            # Otherwise the index reaches the clearance boundary first and
+            # bisection stalls the entire approach before yaw can catch up.
+            if command[2] > current[2]:
+                command[2] = min(command[2], max(current[2], command[0] * TIP_RAD[2] / TIP_RAD[0]))
+            return command
         if self.has_clearance(command):
             return command
         safe = command.copy()

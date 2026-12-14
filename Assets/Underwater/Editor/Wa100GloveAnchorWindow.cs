@@ -23,6 +23,9 @@ namespace UnderwaterBaseline.Editor
         Wa100UdexRealArticulationMapper selected;
         Wa100MuJoCoObjectBridge previewBridge;
         UnderwaterGraspTask previewTask;
+        HandDriver previewHand;
+        Vector2 scroll;
+        static readonly string[] GuideModes = { "自动辅助", "自由控制", "个人标定" };
         string status;
         MessageType severity;
 
@@ -34,9 +37,18 @@ namespace UnderwaterBaseline.Editor
 
         void OnGUI()
         {
+            using (var view = new EditorGUILayout.ScrollViewScope(scroll))
+            {
+                scroll = view.scrollPosition;
+                DrawContents();
+            }
+        }
+
+        void DrawContents()
+        {
             if (!EditorApplication.isPlaying)
             {
-                EditorGUILayout.HelpBox("在 UnderwaterRadarSurveyEditable 进入 Play 后选择 WA100。已导入的文件会保留到本次 Unity 编辑器会话结束。", MessageType.Info);
+                EditorGUILayout.HelpBox("在 UnderwaterRadarSurveyEditable 进入 Play 后选择 WA100。也可在 HandDriver/Scenes/Sample 进入 Play，校正右手预览。", MessageType.Info);
                 return;
             }
 
@@ -48,7 +60,7 @@ namespace UnderwaterBaseline.Editor
                 .OrderBy(task => task.name).ToArray();
             if (tasks.Length == 0)
             {
-                EditorGUILayout.HelpBox("当前区域没有可用的 WA100 手套映射。", MessageType.Warning);
+                DrawHumanPreview();
                 return;
             }
 
@@ -63,8 +75,20 @@ namespace UnderwaterBaseline.Editor
             if (continuous)
             {
                 EditorGUILayout.HelpBox("先完全放松张开手，同步后约 3 秒自动校零。沿用现有的手套标定数据。", MessageType.Info);
-                if (bridge && bridge.SharedHandRequested)
+                if (bridge && bridge.SharedHandRequested && bridge.ContinuousRetargetRequested)
+                {
                     DrawRetargetStatus(bridge);
+                    bridge.GuideMode = (Wa100MuJoCoObjectBridge.PinchMode)GUILayout.Toolbar((int)bridge.GuideMode, GuideModes);
+                    if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Personal)
+                    {
+                        using (new EditorGUI.DisabledScope(!bridge.TrackingGlove || !bridge.SharedHandFeedbackFresh))
+                            DrawGuide(bridge.Guide, bridge.ResetGuide, true);
+                    }
+                    else if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Free)
+                        EditorGUILayout.HelpBox("关闭拇食引导，可单独检查对掌、屈伸和食指串动。", MessageType.Info);
+                    else
+                        EditorGUILayout.HelpBox("捏合进度由手套角度推算。近距离悬停也可能合拢，建议做个人标定。", MessageType.Info);
+                }
             }
             else
                 DrawLegacyCalibration();
@@ -89,6 +113,55 @@ namespace UnderwaterBaseline.Editor
             }
             else if (tasks[choice] == activeTask && GUILayout.Button("同步当前区的 WA100 与物体"))
                 StartPreview(bridge, activeTask, continuous);
+        }
+
+        void DrawHumanPreview()
+        {
+            var hand = FindObjectsOfType<HandDriver>().FirstOrDefault(h => h.isActiveAndEnabled &&
+                h.UsingNetwork && h.NeedRealTransfrom && h.Hand == HandDriver.HandType.Right);
+            if (!hand)
+            {
+                EditorGUILayout.HelpBox("当前区域没有可用的 WA100 或 HandDriver 右手。", MessageType.Warning);
+                return;
+            }
+            EditorGUILayout.LabelField("HandDriver 右手预览", hand.name);
+            EditorGUILayout.HelpBox("校正只影响本场景右手骨骼。启用后锁定收到的第一个完整右手角色。", MessageType.Info);
+            if (hand.PreviewGuide == null)
+            {
+                if (GUILayout.Button("启用右手校正"))
+                {
+                    previewHand = hand;
+                    hand.PreviewGuide = new GlovePinchGuide();
+                }
+                return;
+            }
+            DrawGuide(hand.PreviewGuide, () => hand.PreviewGuide = new GlovePinchGuide());
+            EditorGUILayout.LabelField("指尖骨骼间距", hand.PreviewTipGap < 0 ? "缺少指尖节点" :
+                $"{1000f * hand.PreviewTipGap:F1} mm");
+            if (GUILayout.Button("恢复原预览")) hand.PreviewGuide = null;
+        }
+
+        static void DrawGuide(GlovePinchGuide guide, Action reset, bool robot = false)
+        {
+            long now = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) / 10;
+            EditorGUILayout.LabelField("个人标定 · 当前 Play", guide.Fresh(now) ? $"角色 {guide.Role}" : "等待新鲜完整帧");
+            if (!guide.Ready)
+            {
+                EditorGUILayout.HelpBox("手腕保持同一角度，每步稳住约 1 秒，再点记录。完成前关闭捏合辅助。", MessageType.Info);
+                string step = $"{guide.Count + 1}/{GlovePinchGuide.Prompts.Length}  {GlovePinchGuide.Prompts[guide.Count]}";
+                using (new EditorGUI.DisabledScope(!guide.Fresh(now)))
+                    if (GUILayout.Button("记录  " + step)) guide.Record(now);
+                if (guide.Error != null) EditorGUILayout.HelpBox(guide.Error, MessageType.Warning);
+            }
+            else EditorGUILayout.LabelField("个人捏合引导", guide.Fresh(now) ? $"{guide.Weight:P0}" : "已暂停");
+            if (robot && guide.Count >= 4)
+            {
+                if (guide.ThumbReady)
+                    EditorGUILayout.LabelField("对掌 / 屈伸 / 个人校正权重",
+                        $"{guide.Opposition:P0} / {guide.Flexion:P0} / {guide.ThumbConfidence:P0}");
+                else EditorGUILayout.HelpBox("拇指两轴读数难以分开，沿用原对掌和屈伸标定。仍可继续标定捏合。", MessageType.Warning);
+            }
+            if (GUILayout.Button("重新标定")) reset();
         }
 
         void DrawLegacyCalibration()
@@ -143,8 +216,12 @@ namespace UnderwaterBaseline.Editor
             }
             EditorGUILayout.LabelField("驱动来源", label);
             if (bridge.RetargetStatus == "tracking" && bridge.SharedHandFeedbackFresh && bridge.TrackingGlove)
+            {
                 EditorGUILayout.LabelField("捏合进度 / 指垫与网格间隙",
                     $"{bridge.PinchProgress:P0} / {bridge.PadGapMetres * 1000f:F1} mm / {bridge.DistalGapMetres * 1000f:F1} mm");
+                if (!bridge.HasPinchTrial)
+                    EditorGUILayout.LabelField("虚拟拇食末节", bridge.TipContact ? "已进入模拟接触范围" : "分开");
+            }
             if (bridge.HasPinchTrial && bridge.SharedHandFeedbackFresh)
                 EditorGUILayout.LabelField("试件拇指 / 食指 / 抬升",
                     $"{bridge.TrialThumbNewtons:F2} N / {bridge.TrialIndexNewtons:F2} N / {bridge.TrialLiftMetres * 1000f:F0} mm");
@@ -227,7 +304,11 @@ namespace UnderwaterBaseline.Editor
             }
         }
 
-        void OnDisable() => StopPreview();
+        void OnDisable()
+        {
+            if (previewHand) previewHand.PreviewGuide = null;
+            StopPreview();
+        }
 
         void OnInspectorUpdate()
         {

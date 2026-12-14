@@ -65,6 +65,8 @@ class HandSample:
     continuous_retarget: bool = False
     glove_role: str = ""
     glove_angles: np.ndarray | None = None
+    pinch_signal: float | None = None
+    thumb_signal: tuple | None = None
 
 
 def components(value, keys):
@@ -121,6 +123,7 @@ def decode(packet):
     targets, glove_rx_us, unity_tx_us = None, 0, 0
     retarget = authority == "mujoco-retarget"
     glove_role, glove_angles = "", None
+    pinch_signal = thumb_signal = None
     if authority != "unity":
         targets = np.zeros(len(ACTIVE)) if retarget else hand_angles(frame["target_rad"])
         glove_rx_us, unity_tx_us = (frame[key] for key in ("glove_rx_us", "unity_tx_us"))
@@ -133,6 +136,14 @@ def decode(packet):
                     or glove_angles.shape != (len(RIGHT_CHANNELS),)
                     or not np.isfinite(glove_angles).all() or np.any(np.abs(glove_angles) > 360)):
                 raise ValueError("Continuous retargeting requires one complete right-glove frame")
+            if frame.get("use_pinch_signal") is True:
+                pinch_signal = frame["pinch_signal"]
+                if type(pinch_signal) not in (float, int) or not 0 <= pinch_signal <= 1:
+                    raise ValueError("Expected a pinch guide weight between zero and one")
+                thumb_signal = tuple(frame.get(key, 0.) for key in
+                                     ("thumb_opposition", "thumb_flexion", "thumb_confidence"))
+                if any(type(v) not in (float, int) or not 0 <= v <= 1 for v in thumb_signal):
+                    raise ValueError("Expected normalized personal thumb inputs")
     floor = float(frame["floor_y_m"])
     scale = float(frame.get("hand_scale", 1.0))
     if not np.isfinite(floor) or not 0.1 <= scale <= 5 or not 1 <= len(frame["objects"]) <= 8:
@@ -158,7 +169,7 @@ def decode(packet):
                       floor, tuple(objects), scale,
                       position_from_unity(flange_position) if flange_position is not None else None,
                       position_from_unity(thumb_mount) if thumb_mount is not None else None,
-                      targets, glove_rx_us, unity_tx_us, retarget, glove_role, glove_angles)
+                      targets, glove_rx_us, unity_tx_us, retarget, glove_role, glove_angles, pinch_signal, thumb_signal)
 
 
 class ObjectWorld:
@@ -214,6 +225,16 @@ class ObjectWorld:
                           size=vec(item.size / 2), contype="2", conaffinity="3", condim="4",
                           friction=f"{SLIDING_FRICTION} 0.001 0")
 
+        fingertip = self.continuous_retarget and not pinch_trial and retarget_profile is not None
+        if fingertip:
+            # Constrain only the opposing distal CAD surfaces. The other mesh
+            # masks and the pad/object contacts keep their original semantics.
+            contact = root.find("contact")
+            if contact is None:
+                contact = ET.SubElement(root, "contact")
+            ET.SubElement(contact, "pair", geom1="Thumb_L3_mesh", geom2="Index_Finger_L2_mesh",
+                          condim="1", margin=str(.00031 * scale), solref="0.0025 1",
+                          solimp="0.995 0.999 0.001")
         self.model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), assets)
         self.trial = None
         if pinch_trial and self.continuous_retarget:
@@ -265,7 +286,8 @@ class ObjectWorld:
             self.limits = self.model.actuator_ctrlrange[self.actuators].T
             self.data.ctrl[self.actuators] = np.clip(self.data.qpos[self.active], *self.limits)
             if self.continuous_retarget and retarget_profile is not None:
-                self.retarget = ContinuousRetarget(self.model, self.active, self.couplings, retarget_profile)
+                self.retarget = ContinuousRetarget(self.model, self.active, self.couplings, retarget_profile,
+                                                   fingertip=fingertip)
         self.steps = 0
         self.progress = SEND_EVERY_STEPS
         self.start = self.goal
@@ -290,7 +312,7 @@ class ObjectWorld:
             self.hand_target = self.retarget.offer(sample.glove_role,
                                                    sample.glove_angles if fresh else None,
                                                    sample.glove_rx_us, self.data.ctrl[self.actuators],
-                                                   self.data.qpos[self.active])
+                                                   self.data.qpos[self.active], sample.pinch_signal, sample.thumb_signal)
         elif not self.continuous_retarget:
             self.hand_target = sample.targets
         self.start = self.previous[:self.hand_nq].copy()
@@ -353,6 +375,7 @@ class ObjectWorld:
                 pad_gap, hull_gap = self.retarget.gaps(self.data)
                 state.update(retarget_status=self.retarget.status if self.tracking or self.hand_target is None else "stale_glove",
                              pinch_progress=self.retarget.progress if self.tracking else 0,
+                             tip_contact=self.retarget.tip_contact_distance(self.data) is not None,
                              pad_gap_m=pad_gap, distal_gap_m=hull_gap,
                              hand_target_rad=(self.hand_target if self.tracking else self.data.ctrl[self.actuators]).tolist())
         return state

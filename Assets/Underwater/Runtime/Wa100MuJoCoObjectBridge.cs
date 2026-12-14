@@ -24,7 +24,10 @@ namespace UnderwaterBaseline
             "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1"
         };
         static readonly int[] ActiveStateIndices = { 0, 1, 3, 5, 7, 9 };
-        static readonly string[] RightGloveChannels = BuildRightGloveChannels();
+        public enum PinchMode { Automatic, Free, Personal }
+        public PinchMode GuideMode { get; set; }
+        public GlovePinchGuide Guide { get; private set; } = new GlovePinchGuide();
+        public void ResetGuide() => Guide = new GlovePinchGuide();
 
         [SerializeField] UnderwaterGraspTask[] tasks;
         [SerializeField] bool sharedHandRequested;
@@ -43,6 +46,7 @@ namespace UnderwaterBaseline
         public float PinchProgress { get; private set; }
         public float PadGapMetres { get; private set; }
         public float DistalGapMetres { get; private set; }
+        public bool TipContact { get; private set; }
         public bool HasPinchTrial => pinchTrialView;
         public float TrialLiftMetres { get; private set; }
         public float TrialThumbNewtons { get; private set; }
@@ -78,6 +82,9 @@ namespace UnderwaterBaseline
             public float[] qpos = new float[ActiveNames.Length];
             public float[] target_rad = new float[ActiveNames.Length];
             public float[] glove_angles_deg;
+            public bool use_pinch_signal;
+            public float pinch_signal;
+            public float thumb_opposition, thumb_flexion, thumb_confidence;
             public long glove_rx_us, unity_tx_us;
             public WirePose wrist = new WirePose(), palm = new WirePose();
             public Vector3 palm_flange_position_m, thumb_mount_offset_m;
@@ -118,6 +125,7 @@ namespace UnderwaterBaseline
             public float[] hand_qpos_rad;
             public float[] hand_target_rad;
             public float pinch_progress, pad_gap_m, distal_gap_m;
+            public bool tip_contact;
             public bool has_thumb_root;
             public Vector3 thumb_root_position_m;
             public ObjectState[] objects;
@@ -141,13 +149,6 @@ namespace UnderwaterBaseline
         IPEndPoint from;
         double nextSend, lastReceived, nextTimingLog, lastSimTime;
         bool timedOut, boundSharedHand, boundContinuousRetarget;
-
-        static string[] BuildRightGloveChannels()
-        {
-            var channels = new string[24];
-            for (int i = 0; i < channels.Length; i++) channels[i] = "r" + i;
-            return channels;
-        }
 
         void LateUpdate()
         {
@@ -331,12 +332,19 @@ namespace UnderwaterBaseline
                 if (boundContinuousRetarget)
                 {
                     var role = string.IsNullOrEmpty(mapper.CharacterName) ? outgoing.glove_role : mapper.CharacterName;
-                    if (mapper.Network && mapper.Network.TryGetAngleSnapshot(role, RightGloveChannels, out var raw,
+                    if (mapper.Network && mapper.Network.TryGetAngleSnapshot(role, GlovePinchGuide.RightKeys, out var raw,
                             out var resolvedRole, out var rawReceived) && DateTimeOffset.TryParse(rawReceived, out var rawStamp))
                     {
                         outgoing.glove_role = resolvedRole;
                         outgoing.glove_angles_deg = raw;
                         outgoing.glove_rx_us = (rawStamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10;
+                        if (Guide.Role != null && Guide.Role != resolvedRole) ResetGuide();
+                        Guide.Observe(resolvedRole, outgoing.glove_rx_us, raw);
+                        outgoing.use_pinch_signal = GuideMode != PinchMode.Automatic;
+                        outgoing.pinch_signal = GuideMode == PinchMode.Personal && Guide.Ready ? Guide.Weight : 0f;
+                        outgoing.thumb_opposition = Guide.Opposition;
+                        outgoing.thumb_flexion = Guide.Flexion;
+                        outgoing.thumb_confidence = outgoing.use_pinch_signal ? Guide.ThumbConfidence : 0f;
                     }
                 }
                 else if (mapper.TryReadHandDriverTargets(bindings, requestedDegrees, out var received) &&
@@ -403,6 +411,7 @@ namespace UnderwaterBaseline
                     PinchProgress = latest.pinch_progress;
                     PadGapMetres = latest.pad_gap_m;
                     DistalGapMetres = latest.distal_gap_m;
+                    TipContact = latest.tip_contact;
                     if (latest.hand_target_rad != null)
                         for (int i = 0; i < bindings.Length; i++)
                             requestedDegrees[i] = latest.hand_target_rad[i] * Mathf.Rad2Deg * (i == 0 ? -1 : 1);
@@ -543,6 +552,7 @@ namespace UnderwaterBaseline
             pausedMapper = null;
             RetargetStatus = null;
             PinchProgress = PadGapMetres = DistalGapMetres = 0;
+            TipContact = false;
             TrackingGlove = false;
             GloveToDisplayMs = double.NaN;
             SimStep = 0;
