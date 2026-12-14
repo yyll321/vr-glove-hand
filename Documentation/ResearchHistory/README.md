@@ -2,6 +2,8 @@
 
 以 `UnderwaterRadarSurveyEditable.unity` 的水池、海底两区为当前版本。初始现场需求、修改决策和助手当时给出的结果可以按 [聊天索引](CHAT_INDEX.md) 追溯。10 月 28 日以前的代码变更同时保留在 Git 提交历史。11 月在旧机工作区继续完成的代码和场景以迁移快照为准。
 
+手套对掌、捏合、安装对齐与实戴验收的记录见 [数据手套映射 WA100 虚拟手问题记录](WA100_GLOVE_MAPPING.md)。
+
 | 阶段 | 实现与算法 | 代码及验证入口 |
 |---|---|---|
 | 数据手套与 WA100 | UdexReal 通过 UDP 5555 输入，逐通道核对符号和远端耦合。保留双轴拇指枢轴与零位，对负屈曲、Grip 下移时的拇指角跳动、抓持期间继续弯曲分别回归。 | [手套接入](../../HANDDRIVER_UNITY_SETUP.md)、[HandDriver 一致映射与沙层指痕](../HandDriver一致映射与沙层指痕.md)、[负角度结果](../HAND_SCENE_REPAIR_VALIDATION.json)。提交 `1dea14e`、`905e595`、`5c40421`。 |
