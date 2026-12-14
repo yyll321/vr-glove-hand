@@ -38,6 +38,12 @@ class ModelTest(unittest.TestCase):
         )
         self.assertEqual(list(joint_entries([], [3, 4])), [(1, 3), (2, 4)])
 
+    def test_tracks_absolute_targets_on_all_five_channels(self):
+        target = (2.0, -1.7, 1.6, 2.0, 15.0)
+        for _ in range(1500):
+            self.arm.step(position_degrees=target)
+        np.testing.assert_allclose(self.arm.positions(), target, atol=0.3)
+
 
 class SandboxUdpTest(unittest.TestCase):
     def test_external_controller_moves_the_plant_and_reads_feedback(self):

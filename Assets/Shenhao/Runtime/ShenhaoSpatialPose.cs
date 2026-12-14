@@ -34,6 +34,7 @@ namespace Shenhao
         public Vector3 RequestedOffset { get; private set; }
         public Vector3 TargetMetres { get; private set; }
         public Vector3 FeedbackMetres { get; private set; }
+        public Vector3 TargetJoints { get; private set; }
         public float TargetWrist { get; private set; }
         public string Status { get; private set; } = "松开右手握持键后重新按住";
 
@@ -77,7 +78,7 @@ namespace Shenhao
                 handAnchor = lastHand = position;
                 rotationAnchor = rotation.normalized;
                 tipAnchor = TargetMetres = FeedbackMetres;
-                jointAnchor = actual;
+                jointAnchor = TargetJoints = actual;
                 wristAnchor = TargetWrist = feedback.J4;
                 Status = "已记录起点 · 移动或扭转手柄";
                 return true;
@@ -133,6 +134,7 @@ namespace Shenhao
             else
                 Status = (requested - TargetMetres).sqrMagnitude > 1e-7f ? "跟随中 · 目标已限在工作空间内" : "跟随手柄位姿";
 
+            TargetJoints = targetJoints;
             Vector3 error = JointDelta(actual, targetJoints);
             // A coarse angle tolerance leaves different tip errors along the two translation directions.
             float precisionBlend = lateralVerticalShare * Mathf.Clamp01(LateralVerticalScale - 1f);

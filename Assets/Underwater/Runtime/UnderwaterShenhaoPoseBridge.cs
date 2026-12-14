@@ -19,10 +19,19 @@ namespace UnderwaterBaseline
         [SerializeField, Range(-180f, 180f)] float trackingYaw;
         [SerializeField] bool invertWrist;
         [SerializeField] Vector4 previewJointSigns = Vector4.one;
+        [Header("ManipulatorUI joint_abs")]
+        [SerializeField] bool useManipulatorAbsolute;
+        [SerializeField] string manipulatorGateway = "127.0.0.1";
+        [SerializeField] int manipulatorCommandPort = ShenhaoJointAbsoluteInput.DefaultPort;
+        [SerializeField] int manipulatorFeedbackPort = ShenhaoJointFeedbackReceiver.DefaultPort;
+        [SerializeField] bool configureAbsoluteGripper;
+        [SerializeField] float absoluteGripperOpenDegrees;
+        [SerializeField] float absoluteGripperClosedDegrees;
 
         readonly ShenhaoSpatialPose pose = new ShenhaoSpatialPose();
         ShenhaoArmController arm;
         ShenhaoGloveInput glove;
+        ShenhaoJointAbsoluteInput absolute;
         PicoArmPoseDriver preview;
         JointValues previewFeedbackAnchor;
         Vector4 previewLocalAnchor;
@@ -31,6 +40,14 @@ namespace UnderwaterBaseline
         bool panelOpen = true;
         bool gloveControls;
         internal bool HeadsetMenuOpen { get; set; }
+        internal bool UsingAbsolute => absolute != null;
+        internal bool IsListening => absolute ? absolute.IsListening : arm.IsListening;
+        internal bool HasFreshFeedback => absolute ? absolute.HasFreshFeedback : arm.HasFreshFeedback;
+        internal bool ControlArmed => absolute ? absolute.IsArmed : arm.IsArmed;
+        internal bool FollowingGlove => absolute ? absolute.FollowingGlove : arm.FollowingGlove;
+        internal JointValues ActualPosition => absolute
+            ? absolute.TryGetFeedback(out var sample) ? sample.Position : default
+            : arm.Latest.Position;
         UnderwaterPicoArmPanel headsetPanel;
         string poseStatus = "等待使能";
 
@@ -38,14 +55,27 @@ namespace UnderwaterBaseline
         {
             arm = GetComponent<ShenhaoArmController>();
             glove = GetComponent<ShenhaoGloveInput>();
+            if (useManipulatorAbsolute)
+            {
+                arm.enabled = false;
+                absolute = GetComponent<ShenhaoJointAbsoluteInput>();
+                if (!absolute) absolute = gameObject.AddComponent<ShenhaoJointAbsoluteInput>();
+                if (configureAbsoluteGripper)
+                    absolute.SetGripperTravel(absoluteGripperOpenDegrees, absoluteGripperClosedDegrees);
+            }
 #if UNITY_ANDROID && !UNITY_EDITOR
             headsetPanel = gameObject.AddComponent<UnderwaterPicoArmPanel>();
-            headsetPanel.Initialize(this, motor, arm, glove);
+            headsetPanel.Initialize(this, motor, glove);
 #endif
         }
 
         void Update()
         {
+            if (absolute)
+            {
+                UpdateAbsolute();
+                return;
+            }
             if (!arm.IsArmed || !arm.HasFreshFeedback)
             {
                 ReleasePreview();
@@ -59,15 +89,7 @@ namespace UnderwaterBaseline
                 StopControl();
                 return;
             }
-            if (!preview)
-            {
-                preview = activeArm;
-                preview.ResolveBindings();
-                previewLocalAnchor = preview.CurrentJointAngles;
-                previewFeedbackAnchor = arm.Latest.Position;
-                preview.SetExternalFeedbackMode(true);
-            }
-            UpdatePreview();
+            UpdatePreview(activeArm, arm.Latest.Position, arm.FeedbackCount);
 
             if (HeadsetMenuOpen)
             {
@@ -85,18 +107,45 @@ namespace UnderwaterBaseline
             ApplyTrackedPose(tracked, position, rotation, grip);
         }
 
-        void UpdatePreview()
+        void UpdateAbsolute()
         {
-            if (previewFrame == arm.FeedbackCount) return;
-            previewFrame = arm.FeedbackCount;
-            JointValues feedback = arm.Latest.Position;
+            var activeArm = CurrentPreview();
+            if (!activeArm || (preview && preview != activeArm))
+            {
+                StopControl();
+                ReleasePreview();
+                return;
+            }
+            if (absolute.TryGetFeedback(out var sample))
+                UpdatePreview(activeArm, sample.Position, sample.Sequence);
+            if (!absolute.IsArmed) return;
+
+            bool armAllowed = !HeadsetMenuOpen && !UnderwaterSubseaValve.CapturesArmGrip(motor);
+            bool tracked = TryReadRightHand(out Vector3 position, out Quaternion rotation, out bool grip);
+            ConfigurePose();
+            absolute.ApplyPose(pose, glove, tracked, position, rotation, grip, armAllowed);
+            poseStatus = absolute.Status;
+        }
+
+        void UpdatePreview(PicoArmPoseDriver selected, JointValues feedback, long feedbackSequence)
+        {
+            if (!preview)
+            {
+                preview = selected;
+                preview.ResolveBindings();
+                previewLocalAnchor = preview.CurrentJointAngles;
+                previewFeedbackAnchor = feedback;
+                preview.SetExternalFeedbackMode(true);
+            }
+            if (previewFrame == feedbackSequence) return;
+            previewFrame = feedbackSequence;
             var angles = previewLocalAnchor;
             for (int i = 0; i < 4; i++)
                 angles[i] += Mathf.DeltaAngle(previewFeedbackAnchor[i], feedback[i]) * previewJointSigns[i];
             preview.ApplyExternalJointFeedback(angles);
         }
 
-        void ApplyTrackedPose(bool tracked, Vector3 position, Quaternion rotation, bool grip)
+        void ConfigurePose()
         {
             pose.PositionScale = positionScale;
             pose.MaximumOffsetMetres = maximumOffsetMetres;
@@ -104,6 +153,11 @@ namespace UnderwaterBaseline
             pose.MaximumTranslationJointOffset = maximumTranslationJointOffset;
             pose.ControllerYaw = trackingYaw;
             pose.RollSign = invertWrist ? -1f : 1f;
+        }
+
+        void ApplyTrackedPose(bool tracked, Vector3 position, Quaternion rotation, bool grip)
+        {
+            ConfigurePose();
             bool valid = pose.Read(tracked, position, rotation, grip, arm.Latest.Position,
                 out Vector3 axes, out float wrist);
             poseStatus = pose.Status;
@@ -138,11 +192,35 @@ namespace UnderwaterBaseline
         {
             if (!CurrentPreview()) return false;
             pose.Invalidate();
-            return arm.ArmMotion();
+            return absolute ? absolute.Arm() : arm.ArmMotion();
         }
+
+        internal bool ConnectPico(string gateway) => absolute
+            ? absolute.Connect(gateway, manipulatorCommandPort, manipulatorFeedbackPort)
+            : arm.ConnectLanRelay(gateway);
+
+        internal bool ProbeOrCheckFeedback() => absolute ? absolute.HasFreshFeedback : arm.SendNeutralProbe();
+
+        internal bool SetGripperTravel(float opened, float closed) => absolute
+            ? absolute.SetGripperTravel(opened, closed)
+            : arm.SetGripperTravel(opened, closed);
+
+        internal void FollowGlove(bool enable)
+        {
+            if (absolute) absolute.FollowGlove(enable);
+            else arm.FollowGlove(enable);
+        }
+
+        internal bool RequestGripper(bool close) => absolute ? absolute.RequestGripper(close) : arm.RequestGripper(close);
 
         internal void StopControl()
         {
+            if (absolute)
+            {
+                pose.Invalidate();
+                if (absolute.IsArmed) absolute.Disarm();
+                return;
+            }
             arm.StopMotion();
             ReleasePreview();
         }
@@ -151,7 +229,8 @@ namespace UnderwaterBaseline
         {
             if (!arm) return;
             ReleasePreview();
-            arm.Disconnect();
+            if (absolute) absolute.Disconnect();
+            else arm.Disconnect();
         }
 
         static bool TryReadRightHand(out Vector3 position, out Quaternion rotation, out bool grip)
@@ -197,24 +276,30 @@ namespace UnderwaterBaseline
             if (GUILayout.Button(panelOpen ? "Shenhao 机械臂  ▾" : "Shenhao 机械臂  ▸")) panelOpen = !panelOpen;
             if (panelOpen)
             {
-                GUILayout.Label(arm.Status, GUILayout.Height(22));
+                GUILayout.Label(absolute ? absolute.FeedbackStatus : arm.Status, GUILayout.Height(22));
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(arm.IsListening ? "断开" : "连接反馈"))
+                if (GUILayout.Button(IsListening ? "断开" : "连接反馈"))
                 {
-                    if (arm.IsListening) { StopControl(); arm.Disconnect(); }
+                    if (absolute)
+                    {
+                        ReleasePreview();
+                        if (absolute.IsListening) absolute.Disconnect();
+                        else absolute.Connect(manipulatorGateway, manipulatorCommandPort, manipulatorFeedbackPort);
+                    }
+                    else if (arm.IsListening) { StopControl(); arm.Disconnect(); }
                     else { arm.Connect(); arm.SendNeutralProbe(); }
                 }
-                if (arm.IsArmed)
+                if (ControlArmed)
                 {
                     if (GUILayout.Button("停用控制")) StopControl();
                 }
                 else if (GUILayout.Button("使能控制")) EnableControl();
                 GUILayout.EndHorizontal();
-                GUILayout.Label(poseStatus, GUILayout.Height(22));
+                GUILayout.Label(absolute ? absolute.Status : poseStatus, GUILayout.Height(22));
                 string feedback = "等待关节反馈";
-                if (arm.HasFreshFeedback)
+                if (HasFreshFeedback)
                 {
-                    var q = arm.Latest.Position;
+                    var q = ActualPosition;
                     feedback = $"J1–J5 (°)  {q.J1:F1}   {q.J2:F1}   {q.J3:F1}   {q.J4:F1}   {q.J5:F1}";
                 }
                 GUILayout.Label(feedback, GUILayout.Height(22), GUILayout.Width(width - 14));
@@ -234,15 +319,15 @@ namespace UnderwaterBaseline
             if (GUILayout.Button("记录握拳")) glove.CalibrateFist();
             GUILayout.EndHorizontal();
             bool previousEnabled = GUI.enabled;
-            GUI.enabled = arm.IsArmed && (glove.HasCalibration || arm.FollowingGlove);
-            if (GUILayout.Button(arm.FollowingGlove ? "关闭跟手" : "开启跟手")) arm.FollowGlove(!arm.FollowingGlove);
-            GUI.enabled = arm.IsArmed && !arm.FollowingGlove;
+            GUI.enabled = ControlArmed && (glove.HasCalibration || FollowingGlove);
+            if (GUILayout.Button(FollowingGlove ? "关闭跟手" : "开启跟手")) FollowGlove(!FollowingGlove);
+            GUI.enabled = ControlArmed && !FollowingGlove;
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("张开")) arm.RequestGripper(false);
-            if (GUILayout.Button("闭合")) arm.RequestGripper(true);
+            if (GUILayout.Button("张开")) RequestGripper(false);
+            if (GUILayout.Button("闭合")) RequestGripper(true);
             GUILayout.EndHorizontal();
             GUI.enabled = previousEnabled;
-            GUILayout.Label(arm.GripStatus);
+            if (!absolute) GUILayout.Label(arm.GripStatus);
         }
     }
 }

@@ -206,10 +206,11 @@ class ArmSimulation:
         self._velocity_index = np.array([joint.dofadr.item() for joint in joints])
         self._passive_index = [self.model.joint(name).qposadr.item() for name in ("left_finger", "right_finger")]
         self._acceleration = np.deg2rad(drive_profile_degrees(_PROFILE_ACCELERATION))
-        self._position_speed = np.deg2rad(drive_profile_degrees(_POSITION_PROFILE_SPEED))
+        self._position_speed = np.deg2rad(np.r_[12.0, 12.0, 12.0, drive_profile_degrees(_POSITION_PROFILE_SPEED)])
         self._profile_velocity = np.zeros(5)
         self._velocity_target = np.zeros(3)
-        self._position_target = np.zeros(2)
+        self._position_target = np.zeros(5)
+        self._position_start = 3
         self.reset()
 
     def positions(self):
@@ -240,7 +241,8 @@ class ArmSimulation:
         self.data.qpos[self._passive_index] = np.deg2rad(positions[4]) * np.array([1.0, -1.0]) * _FINGER_ROTATION_PER_MOTOR_DEGREE
         self._profile_velocity.fill(0.0)
         self._velocity_target.fill(0.0)
-        self._position_target[:] = self.data.qpos[self._position_index[-2:]]
+        self._position_target[:] = self.data.qpos[self._position_index]
+        self._position_start = 3
         mujoco.mj_forward(self.model, self.data)
         self._set_actuator_control()
         mujoco.mj_forward(self.model, self.data)
@@ -252,29 +254,35 @@ class ArmSimulation:
         self.data.ctrl[:] = self._profile_velocity + bias / _SERVO_GAIN
 
     def step(self, velocity_degrees=None, position_degrees=None):
-        """Advance one 2 ms physics step. Omitted commands retain their setpoints."""
+        """Step legacy velocity plus J4/J5 position, or all five absolute positions."""
         if velocity_degrees is not None:
             velocity_degrees = np.asarray(velocity_degrees, dtype=float)
             if velocity_degrees.shape != (3,) or not np.isfinite(velocity_degrees).all():
                 raise ValueError("velocity command requires three finite values in degrees per second")
         if position_degrees is not None:
             position_degrees = np.asarray(position_degrees, dtype=float)
-            if position_degrees.shape != (2,) or not np.isfinite(position_degrees).all():
-                raise ValueError("position command requires two finite values in degrees")
+            if position_degrees.shape not in ((2,), (5,)) or not np.isfinite(position_degrees).all():
+                raise ValueError("position command requires two or five finite values in degrees")
+            if position_degrees.size == 5 and velocity_degrees is not None:
+                raise ValueError("five absolute positions replace the velocity command")
         if velocity_degrees is not None:
             self._velocity_target[:] = np.deg2rad(drive_profile_degrees(velocity_degrees))
+            self._position_start = 3
         if position_degrees is not None:
-            wrist, gripper = position_degrees
-            self._position_target[:] = np.deg2rad((wrist, np.clip(gripper, *GRIPPER_LIMITS_DEGREES)))
+            self._position_start = 5 - position_degrees.size
+            target = np.deg2rad(position_degrees)
+            target[-1] = np.deg2rad(np.clip(position_degrees[-1], *GRIPPER_LIMITS_DEGREES))
+            self._position_target[self._position_start:] = target
 
-        position_error = self._position_target - self.data.qpos[self._position_index[-2:]]
-        braking_speed = np.sqrt(2.0 * self._acceleration[-2:] * np.abs(position_error))
-        position_velocity = np.sign(position_error) * np.minimum(self._position_speed, braking_speed)
+        axes = slice(self._position_start, None)
+        position_error = self._position_target[axes] - self.data.qpos[self._position_index[axes]]
+        braking_speed = np.sqrt(2.0 * self._acceleration[axes] * np.abs(position_error))
+        position_velocity = np.sign(position_error) * np.minimum(self._position_speed[axes], braking_speed)
         # Bound the final position step so the ideal motion profile settles
         # without toggling its direction around the target.
         last_step_speed = np.abs(position_error) / self.model.opt.timestep
         position_velocity = np.clip(position_velocity, -last_step_speed, last_step_speed)
-        velocity_target = np.concatenate((self._velocity_target, position_velocity))
+        velocity_target = np.concatenate((self._velocity_target[:self._position_start], position_velocity))
         delta = self._acceleration * self.model.opt.timestep
         self._profile_velocity += np.clip(velocity_target - self._profile_velocity, -delta, delta)
         self._set_actuator_control()

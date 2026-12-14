@@ -186,7 +186,7 @@ class UnityLink:
             self.socket.close()
 
 
-def serve_ui(ui, package, gateway_port, link, three_module=None):
+def serve_ui(ui, package, gateway_port, link, three_module=None, *, operator=None):
     config = json.loads((ui.BASE_DIR / "config/control-config.json").read_text(encoding="utf-8-sig"))
     config["robotType"] = "5"
     config["baseOrientation"] = "base-z-to-z-pos"
@@ -197,7 +197,8 @@ def serve_ui(ui, package, gateway_port, link, three_module=None):
         urdf=f"{ARM_ASSET_URL}urdf/arm5_urdf.urdf", assetRoot=ARM_ASSET_URL.rstrip("/"),
         packageName="arm5_urdf", jointSigns=[1] * 5, jointOffsets=[0] * 5)
     page = (ui.BASE_DIR / "index.html").read_text(encoding="utf-8-sig")
-    operator = "Unity Game" if ipaddress.IPv4Address(link.bind_host).is_loopback else "PICO 头显"
+    if operator is None:
+        operator = "Unity Game" if ipaddress.IPv4Address(link.bind_host).is_loopback else "PICO 头显"
     bootstrap = Path(__file__).with_name("shenhao_monitor.js").read_bytes()
     renderer = None
     if three_module is not None:
