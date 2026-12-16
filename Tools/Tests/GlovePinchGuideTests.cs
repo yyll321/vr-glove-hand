@@ -72,8 +72,100 @@ static class GlovePinchGuideTests
         }
     }
 
+    // Replay recorded packets through the actual session guide, without
+    // creating a persistent personal profile or changing the source CSV.
+    static void SessionReplay(string file, string trial)
+    {
+        var rows = File.ReadLines(file).Skip(1).Select(x => x.Split(',')).ToArray();
+        var guide = new GlovePinchGuide(sessionOnly: true);
+        void Send(string[] row)
+        {
+            var angles = row.Skip(5).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            guide.Observe(row[1], long.Parse(row[0]) + 1, angles);
+        }
+        int index = int.Parse(trial);
+        var sequence = new[] { ((index-1).ToString(), index == 1 ? "neutral" : "release"),
+                               (trial,"hover"), (trial,"touch") };
+        foreach (var (round, pose) in sequence)
+        {
+            var segment = rows.Where(r => r[2]=="0" && r[3]==round && r[4]==pose).ToArray();
+            Check(segment.Length > 0, "capture must include all three holds");
+            foreach (var row in segment) Send(row);
+            guide.Record(long.Parse(segment.Last()[0]) + 1);
+            if (guide.Error != null) { Console.WriteLine("Rejected " + pose + " " + guide.Error); return; }
+        }
+        Check(guide.Ready, "session ready");
+        long offset = long.Parse(rows.Last(r => r[2]=="0" && r[3]==trial && r[4]=="touch")[0]) + 1000000;
+        using var output = new StreamWriter(Path.Combine(Path.GetDirectoryName(file), "session-replay-" + trial + ".csv"));
+        output.WriteLine("t_us,weight");
+        foreach (var row in rows)
+        {
+            string original = row[0];
+            row[0] = (long.Parse(original) + offset).ToString();
+            Send(row);
+            output.WriteLine(original + "," + guide.Wa100Signal.ToString("R", CultureInfo.InvariantCulture));
+        }
+    }
+
+    static void UnityReplay(string file)
+    {
+        var guide = new GlovePinchGuide(sessionOnly: true);
+        int phase = 0;
+        long stamp = 0;
+        using var output = new StreamWriter(Path.Combine(Path.GetDirectoryName(file), "session-replay.csv"));
+        output.WriteLine("source_us,signal");
+        foreach (var line in File.ReadLines(file).Skip(1))
+        {
+            var row = line.Split(',');
+            if (row[3] == "" && stamp == 0) continue;
+            int next = int.Parse(row[0]);
+            if (next != phase && phase < 3)
+            {
+                guide.Record(stamp);
+                Check(guide.Count == phase + 1, guide.Error);
+            }
+            phase = next;
+            stamp = long.Parse(row[2]);
+            guide.Observe(row[3], stamp, row.Skip(4).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray());
+            output.WriteLine(stamp + "," + guide.Wa100Signal.ToString("R", CultureInfo.InvariantCulture));
+        }
+        Check(phase == 12 && guide.Ready, "incomplete session");
+    }
+
     static void Main(string[] args)
     {
+        var session = new GlovePinchGuide(sessionOnly: true);
+        Hold(session, Frame(0, 0));
+        Hold(session, Frame(.1f, .96f, .33f));
+        Hold(session, Frame(.1f, .96f, .33f));
+        Check(!session.Ready && session.Count == 2 && session.Error != null, "reject ambiguous endpoints");
+        Hold(session, Frame(.35f, .7f, .9f));
+        Check(session.Ready && !session.ThumbReady, "short calibration must not override thumb axes");
+        float previous = 0;
+        for (int i = 0; i <= 10; i++)
+        {
+            float t = i / 10f;
+            session.Observe("right", now += 20000, Frame(.1f + .25f*t, .96f - .26f*t, .33f + .57f*t));
+            Check(session.Weight >= previous, "opposing curl directions must still approach");
+            previous = session.Weight;
+        }
+        Check(previous > .99f, "actual touch with decreasing thumb curl");
+        session.Observe("right", now += 20000, Frame(0, 0));
+        Check(session.Weight == 0, "short guide releases");
+        session.Observe("right", now += 20000, Frame(.1f, .96f, .33f));
+        Check(Math.Abs(session.Weight-.86f)<.01f, "short guide hover");
+        Check(Math.Abs(session.Wa100Signal-.908f)<.001f, "WA100 hover scale");
+        foreach (var leading in new[] { Frame(.1f, .96f, .9f), Frame(.35f, .7f, .33f), Frame(.35f, .7f, .49f) })
+        {
+            session.Observe("right", now += 20000, leading);
+            Check(Math.Abs(session.Weight-.86f)<.01f, "one leading digit must neither reopen nor close");
+        }
+        session.Observe("right", now += 2000000, Frame(.35f, .7f, .9f));
+        Check(!session.Ready && session.Weight == 0 && session.Count == 0, "discard disconnected session");
+        Hold(session, Frame(0, 0));
+        Hold(session, Frame(.9f, .9f, .3f));
+        Hold(session, Frame(.9f, .9f, .75f));
+        Check(session.Ready && session.SessionWarning != null, "flag saturated thumb demonstration");
         string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
         var guide = new GlovePinchGuide(directory);
         guide.Record(now);
@@ -133,5 +225,7 @@ static class GlovePinchGuideTests
         Check(!bad.ThumbReady, "saturated thumb must not override the base calibration");
         Console.WriteLine("GlovePinchGuide checks passed");
         if (args.Length == 1) CheckWearing(args[0]);
+        if (args.Length == 2 && args[0] == "--unity") UnityReplay(args[1]);
+        else if (args.Length == 2) SessionReplay(args[0], args[1]);
     }
 }

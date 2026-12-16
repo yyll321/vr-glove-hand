@@ -20,6 +20,9 @@ public sealed class GlovePinchGuide
         "四指放松，拇指充分对掌并弯曲", "拇食指尖相对，留约 1 厘米", "拇食轻触",
         "先松手，再次留约 1 厘米", "再次轻触，不用力捏"
     };
+    static readonly string[] ShortPrompts = { "自然张开右手", "拇食指尖相对，留约 1 厘米", "保持腕角，拇食指尖轻触" };
+    public bool SessionOnly { get; }
+    public string[] Steps => SessionOnly ? ShortPrompts : Prompts;
     // r4 closely follows r5 in the recordings. Do not count it twice.
     static readonly int[] Channels = { 0, 1, 2, 3, 20, 5, 6, 7 };
     static readonly float[] Spans = { 55, 50, 70, 60, 42, 60, 45, 20 };
@@ -33,10 +36,11 @@ public sealed class GlovePinchGuide
     const int Format = 1;
     public string StorageStatus { get; private set; }
     public int RecentCount => recent.Count;
-    public GlovePinchGuide(string directory = null, bool loadSaved = true)
+    public GlovePinchGuide(string directory = null, bool loadSaved = true, bool sessionOnly = false)
     {
-        this.directory = directory;
-        this.loadSaved = loadSaved;
+        SessionOnly = sessionOnly;
+        this.directory = sessionOnly ? null : directory;
+        this.loadSaved = !sessionOnly && loadSaved;
     }
 
     string FileName()
@@ -97,8 +101,13 @@ public sealed class GlovePinchGuide
     long last;
     public string Role { get; private set; }
     public int Count { get; private set; }
-    public bool Ready => Count == poses.Length;
+    public bool Ready => Count == Steps.Length;
+    public string SessionWarning { get; private set; }
     public float Weight { get; private set; }
+    // The WA100 CAD tips sit about 10 mm apart at .908 on the continuous
+    // fingertip path. Sample's human skeleton uses .86 for the same cue.
+    public float Wa100Signal => !SessionOnly ? Weight :
+        Weight <= .86f ? Weight * (.908f / .86f) : .908f + (Weight - .86f) * (.092f / .14f);
     public bool ThumbReady { get; private set; }
     public float Opposition { get; private set; }
     public float Flexion { get; private set; }
@@ -117,6 +126,13 @@ public sealed class GlovePinchGuide
             if (!float.IsFinite(value) || Math.Abs(value) > 360) return;
             values[i] = value / Spans[i];
         }
+        if (SessionOnly && last > 0 && timeUs - last >= 2000000 && Count > 0)
+        {
+            Count = 0;
+            Weight = 0;
+            SessionWarning = null;
+            Error = "推流中断超过 2 秒，请重新做本次三步校正。";
+        }
         if (timeUs - last >= MaxAgeUs) recent.Clear();
         if (Role == null)
         {
@@ -126,7 +142,7 @@ public sealed class GlovePinchGuide
         last = timeUs;
         recent.Enqueue((last, values));
         while (last - recent.Peek().time > 1100000) recent.Dequeue();
-        if (Ready) Weight = Evaluate(values);
+        if (Ready) Weight = SessionOnly ? SessionWeight(values) : Evaluate(values);
         if (ThumbReady) SolveThumb(values);
     }
 
@@ -184,7 +200,18 @@ public sealed class GlovePinchGuide
             Error = "这次动作变化较大。稳住手腕和手指后重录这一步。";
             return;
         }
-        if (Count >= Hover)
+        if (SessionOnly)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (Distance(center, poses[i]) < .10f + 2f * (spread + noise[i]))
+                {
+                    Error = "读数与「" + Steps[i] + "」重叠。保持腕角，重录当前动作。";
+                    return;
+                }
+            }
+        }
+        else if (Count >= Hover)
         {
             float nearestOther = float.MaxValue;
             for (int i = 0; i < Count; i++)
@@ -206,8 +233,21 @@ public sealed class GlovePinchGuide
         }
         poses[Count] = center;
         noise[Count++] = spread;
+        if (Ready && SessionOnly)
+        {
+            float thumb = 0, index = 0;
+            for (int i = 0; i < Channels.Length; i++)
+            {
+                float d = poses[2][i] - poses[1][i];
+                if (i < 5) thumb += d * d;
+                else index += d * d;
+            }
+            if (Math.Min(thumb, index) < .25f * .25f)
+                SessionWarning = (thumb <= index ? "拇指" : "食指") +
+                    "从留缝到轻触的变化偏小，易误触或漏检。请检查佩戴和腕角。";
+        }
         if (Count == Hover) ThumbReady = IndependentAxes();
-        if (Ready) Store(true);
+        if (Ready && !SessionOnly) Store(true);
         Error = null;
     }
 
@@ -288,6 +328,47 @@ public sealed class GlovePinchGuide
     {
         t = Math.Max(0, Math.Min(1, t));
         return t * t * (3 - 2 * t);
+    }
+
+    // The signed approach axis comes from this wearing, including channels
+    // that increase as the fingertips converge. Never infer it from a
+    // fixed flexion sign. Reject motion far from the demonstrated segment.
+    float DigitProgress(float[] values, int start, int end, out float length2, ref float off2)
+    {
+        float dot = 0;
+        length2 = 0;
+        for (int i = start; i < end; i++)
+        {
+            float axis = poses[2][i] - poses[1][i];
+            dot += (values[i] - poses[1][i]) * axis;
+            length2 += axis * axis;
+        }
+        float t = Math.Clamp(dot / Math.Max(.0001f, length2), 0f, 1f);
+        for (int i = start; i < end; i++)
+        {
+            float d = values[i] - (poses[1][i] + t * (poses[2][i] - poses[1][i]));
+            off2 += d * d;
+        }
+        return t;
+    }
+
+    float SessionWeight(float[] values)
+    {
+        // Index and thumb need not move in lockstep. A single projection
+        // treats a leading finger as a departure and reopens the hand.
+        float off2 = 0;
+        float thumb = DigitProgress(values, 0, 5, out var a, ref off2);
+        float index = DigitProgress(values, 5, values.Length, out var b, ref off2);
+        float t = (thumb * a + index * b) / Math.Max(.0001f, a + b);
+        // Require both fingers to advance when both have a usable span.
+        // A saturated or nearly static group cannot veto the other.
+        float two = Smooth(((float)Math.Sqrt(Math.Min(a, b)) - .10f) / .15f);
+        t += two * (Math.Min(thumb, index) - t);
+        float off = (float)Math.Sqrt(off2);
+        float opened = Distance(poses[0], values);
+        float approach = Smooth((opened / Math.Max(.001f, opened + off) - .22f) / .43f);
+        float local = 1 - Smooth((off - .48f) / .55f);
+        return approach * local * (.86f + .14f * Smooth((t - .30f) / .40f));
     }
 
     float Evaluate(float[] values)

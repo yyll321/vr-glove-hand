@@ -28,6 +28,7 @@ public class HandDriver : MonoBehaviour
     private Dictionary<string, Quaternion> _originQuaternionDic;
     public GlovePinchGuide PreviewGuide { get; set; }
     public float PreviewTipGap { get; private set; }
+    public float PreviewRawTipGap { get; private set; }
     float[] previewAngles;
     float previewWeight;
     Transform thumbEnd, indexEnd;
@@ -434,11 +435,12 @@ public class HandDriver : MonoBehaviour
     {
         if (!thumbEnd) thumbEnd = Thumb3.Find("finger_thumb_r_end");
         if (!indexEnd) indexEnd = Index3.Find("finger_index_r_end");
-        if (!thumbEnd || !indexEnd) { PreviewTipGap = -1; return; }
+        if (!thumbEnd || !indexEnd) { PreviewRawTipGap = PreviewTipGap = -1; return; }
         float step = 1f - Mathf.Exp(-Time.unscaledDeltaTime / .06f);
         previewWeight = Mathf.Lerp(previewWeight, PreviewGuide.Weight, step);
         float scale = Mathf.Abs(Wrist.lossyScale.x);
         float gap = Vector3.Distance(thumbEnd.position, indexEnd.position);
+        PreviewRawTipGap = gap;
         float hover = Mathf.Min(gap, .010f * scale);
         float desired = Mathf.Lerp(gap, hover, previewWeight / .86f);
         desired = Mathf.Lerp(desired, Mathf.Min(gap, .001f * scale), (previewWeight - .86f) / .14f);

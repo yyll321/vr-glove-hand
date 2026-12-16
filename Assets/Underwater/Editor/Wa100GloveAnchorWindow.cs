@@ -25,7 +25,7 @@ namespace UnderwaterBaseline.Editor
         UnderwaterGraspTask previewTask;
         HandDriver previewHand;
         Vector2 scroll;
-        static readonly string[] GuideModes = { "自动辅助", "自由控制", "个人标定", "实戴辅助" };
+        static readonly string[] GuideModes = { "自动辅助", "自由控制", "个人标定", "实戴辅助", "本次三步" };
         string status;
         MessageType severity;
 
@@ -86,6 +86,8 @@ namespace UnderwaterBaseline.Editor
                     {
                         DrawGuide(bridge.Guide, bridge.ResetGuide, true);
                     }
+                    else if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Session)
+                        DrawGuide(bridge.SessionGuide, bridge.ResetSessionGuide);
                     else if (bridge.GuideMode == Wa100MuJoCoObjectBridge.PinchMode.Wearing)
                         EditorGUILayout.HelpBox(bridge.SharedHandFeedbackFresh && bridge.WearingReady
                             ? $"实戴样本权重 {bridge.WearingWeight:P0}，其余由自动辅助估计。仅用于空手捏合。"
@@ -134,14 +136,21 @@ namespace UnderwaterBaseline.Editor
             EditorGUILayout.HelpBox("校正只影响本场景右手骨骼。启用后锁定收到的第一个完整右手角色。", MessageType.Info);
             if (hand.PreviewGuide == null)
             {
-                if (GUILayout.Button("启用右手校正"))
+                if (GUILayout.Button("本次三步校正"))
+                {
+                    previewHand = hand;
+                    hand.PreviewGuide = new GlovePinchGuide(sessionOnly: true);
+                }
+                if (GUILayout.Button("启用右手校正（八步）"))
                 {
                     previewHand = hand;
                     hand.PreviewGuide = Wa100MuJoCoObjectBridge.NewGuide();
                 }
                 return;
             }
-            DrawGuide(hand.PreviewGuide, () => hand.PreviewGuide = Wa100MuJoCoObjectBridge.NewGuide(false));
+            DrawGuide(hand.PreviewGuide, () => hand.PreviewGuide = hand.PreviewGuide.SessionOnly
+                ? new GlovePinchGuide(sessionOnly: true) : Wa100MuJoCoObjectBridge.NewGuide(false));
+            EditorGUILayout.LabelField("校正前骨骼间距", $"{1000f * hand.PreviewRawTipGap:F1} mm");
             EditorGUILayout.LabelField("指尖骨骼间距", hand.PreviewTipGap < 0 ? "缺少指尖节点" :
                 $"{1000f * hand.PreviewTipGap:F1} mm");
             if (GUILayout.Button("恢复原预览")) hand.PreviewGuide = null;
@@ -154,12 +163,17 @@ namespace UnderwaterBaseline.Editor
             if (guide.StorageStatus != null) EditorGUILayout.HelpBox(guide.StorageStatus, MessageType.Info);
             if (!guide.Ready)
             {
-                EditorGUILayout.HelpBox("手腕保持同一角度，每步稳住约 1 秒再点记录。完成 8 步才会覆盖同角色旧标定。", MessageType.Info);
-                string step = $"{guide.Count + 1}/{GlovePinchGuide.Prompts.Length}  {GlovePinchGuide.Prompts[guide.Count]}";
+                EditorGUILayout.HelpBox(guide.SessionOnly ? "单次佩戴。每步稳住 1 秒，完成后独立测试。退出 Play 清除。"
+                    : "手腕保持同一角度，每步稳住约 1 秒再点记录。完成 8 步才会覆盖同角色旧标定。", MessageType.Info);
+                string step = $"{guide.Count + 1}/{guide.Steps.Length}  {guide.Steps[guide.Count]}";
                 if (GUILayout.Button("记录  " + step)) guide.Record(now);
                 if (guide.Error != null) EditorGUILayout.HelpBox(guide.Error, MessageType.Warning);
             }
-            else EditorGUILayout.LabelField("个人捏合引导", guide.Fresh(now) ? $"{guide.Weight:P0}" : "已暂停");
+            else
+            {
+                EditorGUILayout.LabelField("个人捏合引导", guide.Fresh(now) ? $"{guide.Weight:P0}" : "已暂停");
+                if (guide.SessionWarning != null) EditorGUILayout.HelpBox(guide.SessionWarning, MessageType.Warning);
+            }
             if (robot && guide.Count >= 4)
             {
                 if (guide.ThumbReady)

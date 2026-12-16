@@ -24,7 +24,12 @@ namespace UnderwaterBaseline
             "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1"
         };
         static readonly int[] ActiveStateIndices = { 0, 1, 3, 5, 7, 9 };
-        public enum PinchMode { Automatic, Free, Personal, Wearing }
+        public enum PinchMode { Automatic, Free, Personal, Wearing, Session }
+        public GlovePinchGuide SessionGuide { get; private set; } = new GlovePinchGuide(sessionOnly: true);
+        public void ResetSessionGuide() => SessionGuide = new GlovePinchGuide(sessionOnly: true);
+        public long DisplayGloveUs { get; private set; }
+        public long LastGloveUs => outgoing?.glove_rx_us ?? 0;
+        public float[] LastGloveAngles => outgoing?.glove_angles_deg;
         public bool WearingReady { get; private set; }
         public float WearingWeight { get; private set; }
         public PinchMode GuideMode { get; set; }
@@ -48,6 +53,7 @@ namespace UnderwaterBaseline
         public IReadOnlyList<float> DisplayedUnityDegrees => displayedDegrees;
         public UnderwaterGraspTask CurrentTask => ActiveTask();
         public string RetargetStatus { get; private set; }
+        public string LastPacketIssue { get; private set; }
         public float PinchProgress { get; private set; }
         public float PadGapMetres { get; private set; }
         public float DistalGapMetres { get; private set; }
@@ -164,7 +170,7 @@ namespace UnderwaterBaseline
             var task = ActiveTask();
             // Personal calibration only needs local glove frames. It also
             // works before binding objects or starting the physics process.
-            if (GuideMode == PinchMode.Personal && task && task.glove && task.glove.Network &&
+            if ((GuideMode == PinchMode.Personal || GuideMode == PinchMode.Session) && task && task.glove && task.glove.Network &&
                 (!boundContinuousRetarget || socket == null))
             {
                 var mapper = task.glove;
@@ -173,7 +179,7 @@ namespace UnderwaterBaseline
                         out var resolved, out var utc) && DateTimeOffset.TryParse(utc, out var stamp))
                 {
                     if (Guide.Role != null && Guide.Role != resolved) guide = NewGuide();
-                    Guide.Observe(resolved, (stamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10, raw);
+                    ObserveGuide(resolved, (stamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10, raw);
                 }
             }
             selection.Clear();
@@ -336,6 +342,13 @@ namespace UnderwaterBaseline
             timedOut = false;
         }
 
+        void ObserveGuide(string role, long stamp, float[] raw)
+        {
+            Guide.Observe(role, stamp, raw);
+            if (SessionGuide.Role != null && SessionGuide.Role != role) ResetSessionGuide();
+            SessionGuide.Observe(role, stamp, raw);
+        }
+
         void SendHandPose()
         {
             if (!SharedHandVisible)
@@ -362,14 +375,15 @@ namespace UnderwaterBaseline
                         outgoing.glove_angles_deg = raw;
                         outgoing.glove_rx_us = (rawStamp.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks) / 10;
                         if (Guide.Role != null && Guide.Role != resolvedRole) guide = NewGuide();
-                        Guide.Observe(resolvedRole, outgoing.glove_rx_us, raw);
+                        ObserveGuide(resolvedRole, outgoing.glove_rx_us, raw);
                         outgoing.use_pinch_signal = GuideMode != PinchMode.Automatic;
                         outgoing.free_thumb = GuideMode == PinchMode.Free;
                         outgoing.wearing_guide = GuideMode == PinchMode.Wearing;
-                        outgoing.pinch_signal = GuideMode == PinchMode.Personal && Guide.Ready ? Guide.Weight : 0f;
+                        outgoing.pinch_signal = GuideMode == PinchMode.Session ? SessionGuide.Wa100Signal :
+                            GuideMode == PinchMode.Personal && Guide.Ready ? Guide.Weight : 0f;
                         outgoing.thumb_opposition = Guide.Opposition;
                         outgoing.thumb_flexion = Guide.Flexion;
-                        outgoing.thumb_confidence = outgoing.use_pinch_signal ? Guide.ThumbConfidence : 0f;
+                        outgoing.thumb_confidence = outgoing.use_pinch_signal && GuideMode != PinchMode.Session ? Guide.ThumbConfidence : 0f;
                     }
                 }
                 else if (mapper.TryReadHandDriverTargets(bindings, requestedDegrees, out var received) &&
@@ -419,12 +433,14 @@ namespace UnderwaterBaseline
             }
             catch (SocketException) { /* A closed peer may produce an ICMP error on Windows. */ }
             if (latest == null) return;
+            LastPacketIssue = null;
             if (boundSharedHand)
             {
                 MaxDisplayErrorDegrees = handView.Apply(new Pose(latest.palm.position, latest.palm.quaternion.normalized),
                     latest.hand_qpos_rad, displayedDegrees,
                     boundContinuousRetarget && latest.has_thumb_root ? latest.thumb_root_position_m : (Vector3?)null);
                 SimStep = latest.sim_step;
+                DisplayGloveUs = latest.glove_rx_us;
                 TrackingGlove = latest.tracking;
                 GloveToDisplayMs = latest.tracking && latest.glove_rx_us > 0
                     ? (UnixUs() - latest.glove_rx_us) / 1000.0 : double.NaN;
@@ -468,37 +484,49 @@ namespace UnderwaterBaseline
             timedOut = false;
         }
 
+        ObjectFrame Reject(string reason)
+        {
+            if (LastPacketIssue != reason && string.IsNullOrEmpty(LastPacketIssue))
+                Debug.LogWarning("[WA100 MuJoCo] Rejected scene packet: " + reason, this);
+            LastPacketIssue = reason;
+            return null;
+        }
+
         ObjectFrame Decode(byte[] bytes, double minimumSimTime)
         {
-            if (bytes.Length == 0 || bytes.Length > MaxPacketBytes) return null;
+            if (bytes.Length == 0 || bytes.Length > MaxPacketBytes) return Reject("packet size");
             var frame = new ObjectFrame { sim_time = -1 };
-            try { JsonUtility.FromJsonOverwrite(Encoding.UTF8.GetString(bytes), frame); }
-            catch (ArgumentException) { return null; }
+            string json = Encoding.UTF8.GetString(bytes);
+            try { JsonUtility.FromJsonOverwrite(json, frame); }
+            catch (ArgumentException) { return Reject("invalid JSON"); }
+            // Unity may materialize an empty inline object for an omitted
+            // optional field. Validate only trial data actually on the wire.
+            if (json.IndexOf("\"pinch_trial\"", StringComparison.Ordinal) < 0) frame.pinch_trial = null;
 
             if (frame.protocol != Protocol || frame.session != outgoing.session ||
                 !double.IsFinite(frame.sim_time) || frame.sim_time < 0 || frame.sim_time <= minimumSimTime ||
-                frame.objects == null || frame.objects.Length != boundTargets.Length) return null;
+                frame.objects == null || frame.objects.Length != boundTargets.Length) return Reject("session, time or object count");
             if (boundSharedHand)
             {
                 if (frame.palm == null || !frame.palm.Valid || frame.sim_step < 1 ||
                     frame.sequence < 1 || frame.sequence > outgoing.sequence ||
                     frame.hand_qpos_rad == null || frame.hand_qpos_rad.Length != displayedDegrees.Length)
-                    return null;
+                    return Reject("palm, sequence or joint count");
                 foreach (float angle in frame.hand_qpos_rad)
-                    if (!float.IsFinite(angle) || Mathf.Abs(angle) > Mathf.PI) return null;
+                    if (!float.IsFinite(angle) || Mathf.Abs(angle) > Mathf.PI) return Reject("invalid joint angle");
                 if (boundContinuousRetarget)
                 {
                     if (string.IsNullOrEmpty(frame.retarget_status) || !float.IsFinite(frame.pinch_progress) ||
                         frame.pinch_progress < 0 || frame.pinch_progress > 1 || !float.IsFinite(frame.pad_gap_m) ||
-                        !float.IsFinite(frame.distal_gap_m)) return null;
+                        !float.IsFinite(frame.distal_gap_m)) return Reject("invalid retarget state");
                     if (frame.has_thumb_root && (!Finite(frame.thumb_root_position_m) ||
-                        (frame.thumb_root_position_m - frame.palm.position).sqrMagnitude > 1f)) return null;
-                    if (frame.pinch_trial != null && !frame.pinch_trial.Valid) return null;
+                        (frame.thumb_root_position_m - frame.palm.position).sqrMagnitude > 1f)) return Reject("thumb mount position");
+                    if (frame.pinch_trial != null && !frame.pinch_trial.Valid) return Reject("invalid trial object");
                     if (frame.hand_target_rad != null)
                     {
-                        if (frame.hand_target_rad.Length != bindings.Length) return null;
+                        if (frame.hand_target_rad.Length != bindings.Length) return Reject("target count");
                         foreach (float angle in frame.hand_target_rad)
-                            if (!float.IsFinite(angle) || Mathf.Abs(angle) > Mathf.PI) return null;
+                            if (!float.IsFinite(angle) || Mathf.Abs(angle) > Mathf.PI) return Reject("target angle");
                     }
                 }
             }
@@ -506,11 +534,11 @@ namespace UnderwaterBaseline
             {
                 var state = frame.objects[i];
                 if (state == null || state.id != boundTargets[i].targetId || state.pose == null || !state.pose.Valid)
-                    return null;
+                    return Reject("object identity or pose");
                 if (state.contact_n == null) continue;
-                if (state.contact_n.Length != 5) return null;
+                if (state.contact_n.Length != 5) return Reject("contact count");
                 foreach (float force in state.contact_n)
-                    if (!float.IsFinite(force) || force < 0) return null;
+                    if (!float.IsFinite(force) || force < 0) return Reject("contact force");
             }
             return frame;
         }
