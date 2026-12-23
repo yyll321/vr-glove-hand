@@ -1,5 +1,7 @@
 """Shenhao five-channel UDP transport for the local arm simulator."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from ipaddress import IPv4Address
 import logging
@@ -25,7 +27,7 @@ DISCOVERY_PACKET = struct.Struct("<4sBBiHH20s")
 LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Command:
     mode: int
     values: tuple[float, ...]

@@ -24,6 +24,12 @@ namespace UnderwaterBaseline
         [SerializeField] string manipulatorGateway = "127.0.0.1";
         [SerializeField] int manipulatorCommandPort = ShenhaoJointAbsoluteInput.DefaultPort;
         [SerializeField] int manipulatorFeedbackPort = ShenhaoJointFeedbackReceiver.DefaultPort;
+        [Header("ROS1 (overrides ManipulatorUI and legacy UDP)")]
+        [SerializeField] bool useRosTcp;
+        [SerializeField] string rosHost = "127.0.0.1";
+        [SerializeField] int rosPort = 10000;
+        [SerializeField] ShenhaoJointFeedbackReceiver.RosMode rosMode;
+        [Header("Absolute gripper calibration (degrees)")]
         [SerializeField] bool configureAbsoluteGripper;
         [SerializeField] float absoluteGripperOpenDegrees;
         [SerializeField] float absoluteGripperClosedDegrees;
@@ -41,6 +47,10 @@ namespace UnderwaterBaseline
         bool gloveControls;
         internal bool HeadsetMenuOpen { get; set; }
         internal bool UsingAbsolute => absolute != null;
+        internal bool UsingRos => useRosTcp;
+        internal string RosHost => rosHost;
+        internal string RosLabel => $"ROS-TCP {rosMode}";
+        internal bool AbsoluteGripperConfigured { get; private set; }
         internal bool IsListening => absolute ? absolute.IsListening : arm.IsListening;
         internal bool HasFreshFeedback => absolute ? absolute.HasFreshFeedback : arm.HasFreshFeedback;
         internal bool ControlArmed => absolute ? absolute.IsArmed : arm.IsArmed;
@@ -55,13 +65,13 @@ namespace UnderwaterBaseline
         {
             arm = GetComponent<ShenhaoArmController>();
             glove = GetComponent<ShenhaoGloveInput>();
-            if (useManipulatorAbsolute)
+            if (useRosTcp || useManipulatorAbsolute)
             {
                 arm.enabled = false;
                 absolute = GetComponent<ShenhaoJointAbsoluteInput>();
                 if (!absolute) absolute = gameObject.AddComponent<ShenhaoJointAbsoluteInput>();
                 if (configureAbsoluteGripper)
-                    absolute.SetGripperTravel(absoluteGripperOpenDegrees, absoluteGripperClosedDegrees);
+                    AbsoluteGripperConfigured = absolute.SetGripperTravel(absoluteGripperOpenDegrees, absoluteGripperClosedDegrees);
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
             headsetPanel = gameObject.AddComponent<UnderwaterPicoArmPanel>();
@@ -153,6 +163,7 @@ namespace UnderwaterBaseline
             pose.MaximumTranslationJointOffset = maximumTranslationJointOffset;
             pose.ControllerYaw = trackingYaw;
             pose.RollSign = invertWrist ? -1f : 1f;
+            pose.ControllerAnchorFrame = useRosTcp;
         }
 
         void ApplyTrackedPose(bool tracked, Vector3 position, Quaternion rotation, bool grip)
@@ -195,9 +206,12 @@ namespace UnderwaterBaseline
             return absolute ? absolute.Arm() : arm.ArmMotion();
         }
 
-        internal bool ConnectPico(string gateway) => absolute
-            ? absolute.Connect(gateway, manipulatorCommandPort, manipulatorFeedbackPort)
-            : arm.ConnectLanRelay(gateway);
+        internal bool ConnectPico(string gateway)
+        {
+            if (useRosTcp) return absolute.ConnectRos(rosHost, rosPort, rosMode);
+            return absolute ? absolute.Connect(gateway, manipulatorCommandPort, manipulatorFeedbackPort)
+                            : arm.ConnectLanRelay(gateway);
+        }
 
         internal bool ProbeOrCheckFeedback() => absolute ? absolute.HasFreshFeedback : arm.SendNeutralProbe();
 
@@ -284,7 +298,7 @@ namespace UnderwaterBaseline
                     {
                         ReleasePreview();
                         if (absolute.IsListening) absolute.Disconnect();
-                        else absolute.Connect(manipulatorGateway, manipulatorCommandPort, manipulatorFeedbackPort);
+                        else ConnectPico(manipulatorGateway);
                     }
                     else if (arm.IsListening) { StopControl(); arm.Disconnect(); }
                     else { arm.Connect(); arm.SendNeutralProbe(); }

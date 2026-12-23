@@ -54,13 +54,21 @@ namespace UnderwaterBaseline
             controls = motor.Controllers;
             controls.RoutePanelToShenhao = true;
             SetMenu(true);
-            ReadSetupIntent();
-            gateway = PlayerPrefs.GetString(GatewayKey, "");
-            var calibration = PlayerPrefs.GetString(GripperKey, "").Split(',');
-            if (calibration.Length == 2 &&
-                float.TryParse(calibration[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float opened) &&
-                float.TryParse(calibration[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float closed))
-                gripperConfigured = bridge.SetGripperTravel(opened, closed);
+            if (bridge.UsingRos)
+            {
+                gateway = bridge.RosHost;
+                gripperConfigured = bridge.AbsoluteGripperConfigured;
+            }
+            else
+            {
+                ReadSetupIntent();
+                gateway = PlayerPrefs.GetString(GatewayKey, "");
+                var calibration = PlayerPrefs.GetString(GripperKey, "").Split(',');
+                if (calibration.Length == 2 &&
+                    float.TryParse(calibration[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float opened) &&
+                    float.TryParse(calibration[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float closed))
+                    gripperConfigured = bridge.SetGripperTravel(opened, closed);
+            }
 
             if (gateway.Length != 0 && !bridge.ConnectPico(gateway)) notice = "Connection failed. Check laptop IP.";
             Debug.Log($"Shenhao PICO: link configured={bridge.IsListening} gateway={gateway} gripperConfigured={gripperConfigured}");
@@ -94,7 +102,8 @@ namespace UnderwaterBaseline
             {
                 feedbackAnnounced = bridge.ProbeOrCheckFeedback();
                 if (feedbackAnnounced)
-                    Debug.Log(bridge.UsingAbsolute ? "Shenhao PICO: fresh joint_abs feedback from ManipulatorUI"
+                    Debug.Log(bridge.UsingRos ? bridge.RosLabel + " feedback live" :
+                              bridge.UsingAbsolute ? "Shenhao PICO: fresh joint_abs feedback from ManipulatorUI"
                                                   : "Shenhao PICO: fresh joint feedback and neutral reply");
             }
 
@@ -142,7 +151,7 @@ namespace UnderwaterBaseline
             {
                 case 0:
                     if (bridge.ControlArmed) bridge.StopControl();
-                    else if (!bridge.HasFreshFeedback) notice = "Wait for fresh robot feedback from the laptop.";
+                    else if (!bridge.HasFreshFeedback) notice = "Wait for fresh robot feedback from the host.";
                     else if (bridge.ProbeOrCheckFeedback() && bridge.EnableControl())
                     {
                         notice = "Ready. Return, then release and hold right Grip.";
@@ -164,7 +173,8 @@ namespace UnderwaterBaseline
                     break;
                 case 4:
                 case 5:
-                    if (!gripperConfigured) notice = "Set J5 limits with the laptop installer.";
+                    if (!gripperConfigured) notice = bridge.UsingRos
+                        ? "Configure J5 in the Unity scene before building." : "Set J5 limits with the laptop installer.";
                     else if (!bridge.RequestGripper(selected == 5)) notice = "Enable first and turn off glove following.";
                     break;
                 case 6:
@@ -187,11 +197,13 @@ namespace UnderwaterBaseline
         void RefreshText()
         {
             string link = bridge.HasFreshFeedback ? "FEEDBACK LIVE" : "WAITING FOR FEEDBACK";
+            if (bridge.UsingRos) link = bridge.RosLabel + " / " + link;
             string state = bridge.ControlArmed ? "ENABLED" : "DISABLED";
             var q = bridge.ActualPosition;
             string positions = bridge.HasFreshFeedback
                 ? FormattableString.Invariant($"J1-J5  {q.J1:F1} / {q.J2:F1} / {q.J3:F1} / {q.J4:F1} / {q.J5:F1} deg")
-                : (gateway.Length == 0 ? "Set gateway with Configure-PICO.cmd." : $"Gateway  {gateway}");
+                : bridge.UsingRos ? $"ROS host  {gateway}" :
+                    (gateway.Length == 0 ? "Set gateway with Configure-PICO.cmd." : $"Gateway  {gateway}");
             display.SetText($"<b>Shenhao {Application.version}    CONTROL {state}</b>\n{link}\n{positions}\n" +
                 Row(0, bridge.ControlArmed ? "Disable control" : "Enable control") + "\n" +
                 Row(1, "Record open hand") + "\n" + Row(2, "Record fist") + "\n" +

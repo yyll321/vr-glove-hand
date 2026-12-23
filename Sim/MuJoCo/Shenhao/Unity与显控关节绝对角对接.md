@@ -1,5 +1,7 @@
 # Unity 与显控的 J1–J5 绝对角闭环
 
+本文介绍显控网关。若要直接连接机械臂主机的 ROS1，请看 [Unity 与 ROS-TCP 手柄遥操作](Unity与ROS-TCP手柄遥操作.md)，两条控制路径分开使用。
+
 ## 先在本机跑通
 
 1. 在 Unity 工程根目录打开 PowerShell。以下命令使用本机已有的 Python 和新版显控，会启动显控、网关和本机 MuJoCo。

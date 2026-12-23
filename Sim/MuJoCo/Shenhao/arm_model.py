@@ -177,7 +177,7 @@ def _compile_model(source_workspace):
         visual = definition.find("visual")
         xyz, rpy = _origin(visual)
         mesh = visual.find("geometry/mesh")
-        mesh_path = package / mesh.get("filename").removeprefix("package://arm5_urdf/")
+        mesh_path = package / mesh.get("filename").replace("package://arm5_urdf/", "", 1)
         filename = mesh_path.name.lower()
         payload = mesh_path.read_bytes()
         if link_name == "link4":

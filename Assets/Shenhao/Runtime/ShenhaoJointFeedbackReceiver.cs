@@ -6,6 +6,8 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using RosMessageTypes.Std;
+using Unity.Robotics.ROSTCPConnector;
 using UnityEngine;
 
 namespace Shenhao
@@ -13,6 +15,7 @@ namespace Shenhao
     [DisallowMultipleComponent]
     public sealed class ShenhaoJointFeedbackReceiver : MonoBehaviour
     {
+        public enum RosMode { Sim, Preview, Hardware }
         public const int DefaultPort = 14661;
         const double MaximumAge = .22;
 
@@ -63,6 +66,7 @@ namespace Shenhao
 
         sealed class Connection
         {
+            public string RosPrefix;
             public readonly CancellationTokenSource Cancellation = new CancellationTokenSource();
             public volatile Sample Latest;
             public volatile string Status = "Connecting to ManipulatorUI /state";
@@ -70,6 +74,8 @@ namespace Shenhao
         }
 
         Connection connection;
+        ROSConnection ros;
+        internal bool UsesRos => connection?.RosPrefix != null;
         public bool IsListening => connection != null;
         public string Status
         {
@@ -78,8 +84,9 @@ namespace Shenhao
                 var current = connection;
                 if (current == null) return "ManipulatorUI feedback disconnected";
                 var latest = current.Latest;
+                if (UsesRos && (!ros || ros.HasConnectionError)) return "ROS-TCP · waiting for endpoint";
                 return latest != null && ShenhaoUdp.Now - latest.ReceivedAt > MaximumAge
-                    ? "ManipulatorUI robot feedback expired"
+                    ? "Robot feedback expired"
                     : current.Status;
             }
         }
@@ -88,7 +95,45 @@ namespace Shenhao
         public bool TryGetFresh(out Sample sample)
         {
             sample = connection?.Latest;
-            return sample != null && ShenhaoUdp.Now - sample.ReceivedAt <= MaximumAge;
+            return sample != null && (!UsesRos || (ros && !ros.HasConnectionError)) &&
+                   ShenhaoUdp.Now - sample.ReceivedAt <= MaximumAge;
+        }
+
+        internal bool ConnectRos(string host, int port, RosMode mode)
+        {
+            if (!IPAddress.TryParse(host, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork ||
+                ip.Equals(IPAddress.Any) || port < 1 || port > 65535) return false;
+            Disconnect();
+            // Never retarget a ROSConnection owned by another scene tool.
+            if (FindObjectOfType<ROSConnection>())
+            {
+                Debug.LogError("Another ROSConnection is in use. Disconnect it before starting arm control.");
+                return false;
+            }
+            string prefix = "/shenhao/vr/" + mode.ToString().ToLowerInvariant();
+            var current = new Connection { RosPrefix = prefix, Status = $"ROS-TCP {mode} · waiting for state" };
+            connection = current;
+            var child = new GameObject("Shenhao ROS-TCP");
+            child.transform.SetParent(transform, false);
+            ros = child.AddComponent<ROSConnection>();
+            ros.ConnectOnStart = false;
+            ros.listenForTFMessages = false;
+            ros.ShowHud = false;
+            ros.RegisterPublisher<StringMsg>(prefix + "/command", queue_size: 1, latch: false);
+            ros.Subscribe<StringMsg>(prefix + "/state", msg =>
+            {
+                if (current == connection && !string.IsNullOrEmpty(msg.data) && msg.data.Length < 16384)
+                    ReadFrame(current, msg.data);
+            });
+            ros.Connect(ip.ToString(), port);
+            return true;
+        }
+
+        internal bool PublishRos(string json)
+        {
+            if (!UsesRos || !ros || !ros.HasConnectionThread || ros.HasConnectionError) return false;
+            ros.Publish(connection.RosPrefix + "/command", new StringMsg(json));
+            return true;
         }
 
         public bool Connect(string host, int port = DefaultPort)
@@ -109,6 +154,19 @@ namespace Shenhao
             var old = connection;
             connection = null;
             if (old == null) return;
+            if (old.RosPrefix != null)
+            {
+                if (ros)
+                {
+                    ros.Unsubscribe(old.RosPrefix + "/state");
+                    ros.Disconnect();
+                    if (Application.isPlaying) Destroy(ros.gameObject);
+                    else DestroyImmediate(ros.gameObject);
+                    ros = null;
+                }
+                old.Cancellation.Dispose();
+                return;
+            }
             lock (old)
             {
                 if (!old.Disposed) old.Cancellation.Cancel();
@@ -185,13 +243,15 @@ namespace Shenhao
                 frame.unity_feedback_seq <= 0 || !TryAngles(frame.joint_position, out var angles))
             {
                 current.Latest = null;
-                current.Status = "Waiting for compatible ctl/sfb gateway feedback · " + frame.encoding;
+                current.Status = current.RosPrefix == null
+                    ? "Waiting for compatible ctl/sfb gateway feedback · " + frame.encoding
+                    : "ROS-TCP · " + frame.encoding;
                 return;
             }
             var old = current.Latest;
             if (old != null && old.Epoch == frame.unity_epoch && old.Sequence >= frame.unity_feedback_seq) return;
             current.Latest = new Sample(frame, angles);
-            current.Status = "ManipulatorUI robot feedback live";
+            current.Status = current.RosPrefix == null ? "ManipulatorUI robot feedback live" : "ROS-TCP · " + frame.encoding;
         }
 
         static bool TryAngles(float[] values, out JointValues angles)

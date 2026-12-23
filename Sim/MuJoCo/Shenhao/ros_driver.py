@@ -5,9 +5,12 @@ from __future__ import annotations
 from math import isfinite
 import re
 from threading import Lock
+from time import monotonic
 
 
 JOINT_NAMES = [f"Joint{index}" for index in range(1, 6)]
+VR_SIM_NAMESPACE = "/shenhao_sim"
+VR_SIM_START = (12., -25., 38., 17., 60.)
 FIRST_NUMBER = re.compile(r"[0-9]+")
 
 
@@ -24,7 +27,7 @@ def joint_entries(names, values):
 class RosMotion:
     """Use the original planner and remote_communicator with a virtual eRob plant."""
 
-    def __init__(self, arm):
+    def __init__(self, arm, vr_sim=False):
         try:
             import rospy
             from sensor_msgs.msg import JointState
@@ -33,15 +36,17 @@ class RosMotion:
             raise ImportError("ROS mode requires a sourced ROS 1 Python environment.") from error
 
         self.ros = rospy
+        self.vr_sim = vr_sim
         self.JointState = JointState
         self.lock = Lock()
         self.reset(arm)
-        rospy.init_node("simple_erob_control", disable_signals=True)
-        self.joint_state = rospy.Publisher("erob_joint_state_real", JointState, queue_size=1)
-        self.status = rospy.Publisher("erob_status", String, queue_size=1)
+        prefix = VR_SIM_NAMESPACE + "/" if vr_sim else ""
+        rospy.init_node("shenhao_virtual_erob" if vr_sim else "simple_erob_control", disable_signals=True)
+        self.joint_state = rospy.Publisher(prefix + "erob_joint_state_real", JointState, queue_size=1)
+        self.status = rospy.Publisher(prefix + "erob_status", String, queue_size=1)
         self.subscribers = [
-            rospy.Subscriber("target_velocity", JointState, self.on_velocity, queue_size=1),
-            rospy.Subscriber("target_position_order", JointState, self.on_position, queue_size=1),
+            rospy.Subscriber(prefix + "target_velocity", JointState, self.on_velocity, queue_size=1),
+            rospy.Subscriber(prefix + "target_position_order", JointState, self.on_position, queue_size=1),
         ]
 
     def on_velocity(self, message):
@@ -49,6 +54,7 @@ class RosMotion:
             for node_id, value in joint_entries(message.name, message.velocity):
                 if node_id <= 3:
                     self.velocity[node_id - 1] = value
+                    self.velocity_at[node_id - 1] = monotonic()
 
     def on_position(self, message):
         with self.lock:
@@ -58,13 +64,18 @@ class RosMotion:
 
     def reset(self, arm):
         with self.lock:
+            if self.vr_sim:
+                arm.reset(VR_SIM_START)
             self.velocity = [0.0, 0.0, 0.0]
+            self.velocity_at = [0.0] * 3
             self.position = list(arm.positions()[3:])
             self.next_feedback = 0.0
 
     def commands(self, arm, now):
         with self.lock:
-            return tuple(self.velocity), tuple(self.position)
+            # Don't let a dead ROS publisher leave the simulated arm spinning.
+            return tuple(v if now - stamp <= 0.2 else 0.0
+                         for v, stamp in zip(self.velocity, self.velocity_at)), tuple(self.position)
 
     def publish(self, arm, now):
         if now + 1e-9 < self.next_feedback:

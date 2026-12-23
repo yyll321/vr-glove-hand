@@ -4,6 +4,8 @@
 
 使用 Unity 控制、接入 UdexReal 手套、测量运动反馈时延或切换实机，请见 [Unity 对接教程](Unity-对接教程.md)。
 
+手柄局部坐标、J1–J5 绝对目标、ROS1 话题和外力退让试验见 [Unity 与 ROS-TCP 手柄遥操作](Unity与ROS-TCP手柄遥操作.md)。新链路的沙箱选择 `--transport ros-vr`，使用独立的 `/shenhao_sim` 话题。
+
 ## 启动
 
 从 `vr-glove-hand` 根目录运行以下 PowerShell 命令。当前电脑可直接使用已有的 Miniconda、MuJoCo 和原项目文件。

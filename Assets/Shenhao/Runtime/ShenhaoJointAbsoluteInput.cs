@@ -15,7 +15,7 @@ namespace Shenhao
         const float GripperTolerance = 2f;
 
         [Serializable]
-        sealed class Command
+        public sealed class Command
         {
             public string type = "control";
             public string mode = "joint_abs";
@@ -43,7 +43,7 @@ namespace Shenhao
         bool sentArmMotion;
         float opened, closed, gripperTarget;
 
-        public bool IsListening => socket != null && feedback.IsListening;
+        public bool IsListening => feedback && feedback.IsListening && (socket != null || feedback.UsesRos);
         public bool HasFreshFeedback => feedback && feedback.HasFreshFeedback;
         public bool IsArmed => armedEpoch != null;
         public bool FollowingGlove { get; private set; }
@@ -52,6 +52,21 @@ namespace Shenhao
         public JointValues RequestedTarget { get; private set; }
 
         void Awake() => feedback = GetComponent<ShenhaoJointFeedbackReceiver>();
+
+        public bool ConnectRos(string host, int port, ShenhaoJointFeedbackReceiver.RosMode mode)
+        {
+            if (!feedback) feedback = GetComponent<ShenhaoJointFeedbackReceiver>();
+            Disconnect();
+            if (!feedback.ConnectRos(host, port, mode))
+            {
+                Status = "Check ROS-TCP address or existing connection";
+                return false;
+            }
+            stream = Guid.NewGuid().ToString("N");
+            sequence = 0;
+            Status = $"ROS-TCP {mode} · waiting for feedback";
+            return true;
+        }
 
         public bool Connect(string host, int commandPort = DefaultPort, int feedbackPort = ShenhaoJointFeedbackReceiver.DefaultPort)
         {
@@ -90,6 +105,11 @@ namespace Shenhao
         public bool Arm()
         {
             if (!IsListening || !Application.isFocused || !TryGetFeedback(out var state)) return false;
+            if (feedback.UsesRos && state.Ready && state.Stream != stream)
+            {
+                Status = "ROS control already in use";
+                return false;
+            }
             armedEpoch = state.Epoch;
             nextSend = 0;
             Status = "Enabled · release and hold right Grip";
@@ -98,7 +118,7 @@ namespace Shenhao
 
         public void Disarm(string reason = "Control disabled")
         {
-            if (IsArmed && socket != null) Send("hold", 0, default, false, false);
+            if (IsArmed && IsListening) Send("hold", 0, default, false, false);
             armedEpoch = null;
             sentArmMotion = false;
             FollowGlove(false);
@@ -107,7 +127,7 @@ namespace Shenhao
 
         public void Disconnect()
         {
-            Disarm("ManipulatorUI joint_abs disconnected");
+            Disarm("Joint control disconnected");
             socket?.Dispose();
             socket = null;
             if (feedback) feedback.Disconnect();
@@ -175,7 +195,7 @@ namespace Shenhao
             else
             {
                 pose.Invalidate();
-                Disarm("ManipulatorUI UDP send failed");
+                Disarm("Joint target send failed");
             }
         }
 
@@ -205,7 +225,9 @@ namespace Shenhao
                 command.target[i] = target[i];
             try
             {
-                byte[] payload = Encoding.UTF8.GetBytes(JsonUtility.ToJson(command));
+                string json = JsonUtility.ToJson(command);
+                if (feedback.UsesRos) return feedback.PublishRos(json);
+                byte[] payload = Encoding.UTF8.GetBytes(json);
                 return socket.SendTo(payload, destination) == payload.Length;
             }
             catch (SocketException) { return false; }

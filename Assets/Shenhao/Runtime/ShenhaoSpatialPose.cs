@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Shenhao
 {
-    // Relative hand pose -> position IK for the link4 origin -> arm-5 mode 1.
+    // Relative hand pose -> position IK for the link4 origin, independent of transport.
     // The geometry and signs are those of arm5_urdf and utils/arm5_ik.hpp.
     public sealed class ShenhaoSpatialPose
     {
@@ -16,9 +16,11 @@ namespace Shenhao
         Vector3 handAnchor;
         Vector3 lastHand;
         Quaternion rotationAnchor;
+        Quaternion lastRotation;
         Vector3 tipAnchor;
         Vector3 jointAnchor;
         float wristAnchor;
+        float continuousTwist;
         bool waitForRelease = true;
         bool engaged;
 
@@ -30,6 +32,7 @@ namespace Shenhao
         public float MaximumWristOffset { get; set; } = 40f;
         public float ControllerYaw { get; set; }
         public float RollSign { get; set; } = 1f;
+        public bool ControllerAnchorFrame { get; set; }
         public bool Engaged => engaged;
         public Vector3 RequestedOffset { get; private set; }
         public Vector3 TargetMetres { get; private set; }
@@ -76,23 +79,29 @@ namespace Shenhao
             {
                 engaged = true;
                 handAnchor = lastHand = position;
-                rotationAnchor = rotation.normalized;
+                rotationAnchor = lastRotation = rotation.normalized;
                 tipAnchor = TargetMetres = FeedbackMetres;
                 jointAnchor = TargetJoints = actual;
                 wristAnchor = TargetWrist = feedback.J4;
+                continuousTwist = 0f;
                 Status = "已记录起点 · 移动或扭转手柄";
                 return true;
             }
 
-            if ((position - lastHand).sqrMagnitude > 0.18f * 0.18f)
+            if ((position - lastHand).sqrMagnitude > 0.18f * 0.18f ||
+                (ControllerAnchorFrame && Quaternion.Angle(lastRotation, rotation.normalized) > 45f))
             {
                 Invalidate();
                 Status = "手柄位姿跳变 · 松开后重定零点";
                 return false;
             }
             lastHand = position;
+            lastRotation = rotation.normalized;
 
             Vector3 handOffset = position - handAnchor;
+            // Freeze the grip frame so that rotating in place never translates the target.
+            if (ControllerAnchorFrame)
+                handOffset = Quaternion.Inverse(rotationAnchor) * handOffset;
             float distance = handOffset.magnitude;
             float verticalShare = 0f;
             float lateralVerticalShare = 0f;
@@ -112,10 +121,32 @@ namespace Shenhao
             Vector3 requested = tipAnchor + RequestedOffset;
             TargetMetres = ProjectReachable(requested);
             Quaternion delta = Quaternion.Inverse(rotationAnchor) * rotation.normalized;
+            if (ControllerAnchorFrame && delta.w * delta.w + delta.z * delta.z < 0.04f)
+            {
+                Invalidate();
+                Status = "手柄翻转 · 松开后重定零点";
+                return false;
+            }
             float twist = Mathf.DeltaAngle(0, 2 * Mathf.Atan2(delta.z, delta.w) * Mathf.Rad2Deg) * RollSign;
+            if (ControllerAnchorFrame)
+            {
+                // Crossing +/-180 degrees must not flip a saturated wrist target.
+                continuousTwist += Mathf.DeltaAngle(continuousTwist, twist);
+                twist = continuousTwist;
+            }
             TargetWrist = wristAnchor + Mathf.Clamp(twist, -MaximumWristOffset, MaximumWristOffset);
 
-            if (!TryInverse(TargetMetres, actual, out Vector3 targetJoints))
+            // Keep the selected IK branch continuous even when feedback lags a reversal.
+            Vector3 seed = ControllerAnchorFrame ? TargetJoints : actual;
+            Vector3 targetJoints;
+            if (ControllerAnchorFrame && distance <= 0.003f)
+            {
+                // At full extension, roundoff in acos can otherwise create a
+                // small elbow motion during a wrist-only gesture.
+                targetJoints = jointAnchor;
+                TargetMetres = tipAnchor;
+            }
+            else if (!TryInverse(TargetMetres, seed, out targetJoints))
             {
                 Status = "目标不可达 · 等待回到工作范围";
                 return false;

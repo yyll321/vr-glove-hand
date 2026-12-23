@@ -67,10 +67,10 @@ class UdpMotion:
 
 
 def make_transport(args, arm):
-    if args.transport == "ros":
+    if args.transport in ("ros", "ros-vr"):
         from ros_driver import RosMotion
 
-        return RosMotion(arm)
+        return RosMotion(arm, vr_sim=args.transport == "ros-vr")
     return UdpMotion(
         UdpBridge(
             bind_host=args.bind,
@@ -137,7 +137,8 @@ def run(arm: ArmSimulation, transport, *, headless: bool, duration: float | None
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=WINDOWS_SOURCE, help="original Catkin workspace")
-    parser.add_argument("--transport", choices=("udp", "ros"), default="udp")
+    parser.add_argument("--transport", choices=("udp", "ros", "ros-vr"), default="udp",
+                        help="ros-vr uses /shenhao_sim and starts at a bent elbow")
     parser.add_argument("--headless", action="store_true", help="run without the MuJoCo viewer")
     parser.add_argument("--seconds", type=float, help="exit after this many real-time seconds")
     parser.add_argument("--bind", default="127.0.0.1", help="UDP command bind address")
@@ -160,6 +161,8 @@ def main() -> None:
 
     if args.transport == "udp":
         connection = f"{args.bind}:{args.command_port}, feedback port {args.feedback_port}"
+    elif args.transport == "ros-vr":
+        connection = "ROS 1 /shenhao_sim motion topics"
     else:
         connection = "ROS 1 eRob motion topics"
     print(f"Shenhao sandbox ready ({connection}). Tactile disabled.", flush=True)
