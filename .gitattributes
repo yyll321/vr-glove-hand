@@ -1,5 +1,6 @@
 Tools/Start-Wa100DexterityLab.cmd text eol=crlf
 Tools/Start-Wa100Wearable.cmd text eol=crlf
+Tools/Start-Wa100Monitor.cmd text eol=crlf
 
 # 3D models
 *.3dm filter=lfs diff=lfs merge=lfs -text
