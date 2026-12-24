@@ -271,6 +271,7 @@ def replay(m,task,profile,folder,repeat,lock=False,preview=False):
 
 def live(m,task,profile,lock):
     import mujoco.viewer
+    from wa100_monitor import CurrentPanel
     keys=deque()
     history=deque(maxlen=256)
     def key(k):
@@ -284,7 +285,8 @@ def live(m,task,profile,lock):
         sender=None
         last=-1.
         tick=time.monotonic()
-        with mujoco.viewer.launch_passive(m,display,key_callback=key,show_left_ui=False,show_right_ui=False) as win:
+        panel=CurrentPanel(m,forward=key)
+        with mujoco.viewer.launch_passive(m,display,key_callback=panel.key,show_left_ui=False,show_right_ui=False) as win, panel:
             set_camera(win.cam,task)
             while win.is_running():
                 while keys:
@@ -346,6 +348,7 @@ def live(m,task,profile,lock):
                 if task not in HAND_ONLY:
                     text+=f"\nContacts L R M I T   {state.tip_mask:05b}"
                 win.set_texts((None,None,text,None))
+                panel.update(win,state.d,available=online,status="手套跟随" if online else "等待手套")
                 win.sync()
                 time.sleep(.008)
 

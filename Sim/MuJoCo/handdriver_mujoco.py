@@ -201,12 +201,13 @@ class MotorController:
         return np.asarray(shaped)
 
 
-def display_context(hand, headless):
+def display_context(hand, headless, key_callback=None):
     if headless:
         return nullcontext()
     from mujoco import viewer
 
-    return viewer.launch_passive(hand.model, hand.data, show_left_ui=False, show_right_ui=False)
+    return viewer.launch_passive(hand.model, hand.data, key_callback=key_callback,
+                                 show_left_ui=False, show_right_ui=False)
 
 
 def update_display(viewer, glove, hand, targets, replay_pose):
@@ -245,7 +246,9 @@ def run(profile, args, replay, relay):
             relay.sendto(u2_packet(run_id, emitted, received_us, target),
                          ("127.0.0.1", args.forward_port))
 
-    with display_context(hand, args.headless) as viewer:
+    from wa100_monitor import CurrentPanel
+    panel = CurrentPanel(hand.model)
+    with display_context(hand, args.headless, panel.key) as viewer, panel:
         if viewer is not None:
             with viewer.lock():
                 viewer.cam.type = mj.mjtCamera.mjCAMERA_FREE
@@ -284,6 +287,8 @@ def run(profile, args, replay, relay):
                     row["target_deg"].append(np.rad2deg(desired).tolist())
                     row["actual_deg"].append(np.rad2deg(hand.data.qpos[hand.active]).tolist())
             if viewer is not None and hand.steps % 17 == 0:
+                panel.update(viewer, hand.data, available=desired is not None,
+                             status="等待手套" if desired is None else "接触保护" if hand.holding else "实时仿真")
                 update_display(viewer, glove, hand, desired, pose)
             if real_time:
                 delay = start + hand.steps * TIMESTEP - time.perf_counter()

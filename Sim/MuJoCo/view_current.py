@@ -12,6 +12,7 @@ import numpy as np
 
 from sim_current import DEFAULT_KT_N, LoadedHand, RUN_SECONDS, TRIALS
 from verify_wa100 import MODEL, read_mesh_assets
+from wa100_monitor import CurrentPanel
 
 
 CHANNEL_LABELS = {
@@ -55,10 +56,12 @@ def show_values(viewer, hand, sample, automatic, paused):
     ])
 
 
-def main():
+def main(current_ui=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kt-n", type=float, default=DEFAULT_KT_N, help="Output-side torque constant in N·m/A")
     parser.add_argument("--trial", choices=[trial.name for trial in TRIALS], help="Repeat a selected trial")
+    parser.add_argument("--current-ui", action="store_true", default=current_ui,
+                        help="启动时显示半透明电流面板，F8 可切换")
     args = parser.parse_args()
     xml = MODEL.read_text(encoding="utf-8")
     _, assets = read_mesh_assets(ET.fromstring(xml))
@@ -68,21 +71,28 @@ def main():
     automatic = args.trial is None
     paused = False
     keys = SimpleQueue()
+    panel = CurrentPanel(model, enabled=args.current_ui, kt_n=args.kt_n, forward=keys.put)
     hand.reset(TRIALS[case])
     sample = hand.step()
     frame_period = 1 / 60
     steps_per_frame = max(1, round(frame_period / model.opt.timestep))
     deadline = None
 
-    with mujoco.viewer.launch_passive(model, hand.data, key_callback=keys.put,
-                                      show_left_ui=False, show_right_ui=False) as viewer:
+    with mujoco.viewer.launch_passive(model, hand.data, key_callback=panel.key,
+                                      show_left_ui=False, show_right_ui=False) as viewer, panel:
         with viewer.lock():
             viewer.cam.type = mj.mjtCamera.mjCAMERA_FREE
             viewer.cam.lookat[:] = (0.0, -0.020, 0.090)
             viewer.cam.distance = 0.37
             viewer.cam.azimuth = 135
             viewer.cam.elevation = -25
-        show_values(viewer, hand, sample, automatic, paused)
+        def show_readings():
+            if panel.update(viewer, hand.data, trial=(hand, sample, automatic, paused)):
+                viewer.clear_texts()
+            else:
+                show_values(viewer, hand, sample, automatic, paused)
+
+        show_readings()
         viewer.sync()
         print(f"WA100 A2 viewer ready, PID {os.getpid()}", flush=True)
         while viewer.is_running():
@@ -97,6 +107,7 @@ def main():
                         case = 0 if automatic else key - ord("1")
                         hand.reset(TRIALS[case])
                         sample = hand.step()
+                        panel.record_step(sample)
                         deadline = None
                         paused = False
                 if not paused:
@@ -110,8 +121,9 @@ def main():
                     steps_left = round((RUN_SECONDS - hand.data.time) / model.opt.timestep)
                     for _ in range(min(steps_per_frame, steps_left)):
                         sample = hand.step()
+                        panel.record_step(sample)
                 draw_load_arrow(viewer, sample)
-            show_values(viewer, hand, sample, automatic, paused)
+            show_readings()
             viewer.sync()
             time.sleep(max(0.0, frame_period - (time.perf_counter() - frame_start)))
 

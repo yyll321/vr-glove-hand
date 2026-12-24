@@ -445,6 +445,7 @@ def preview(policy, folder):
 
 def view(task, policy):
     import mujoco.viewer as viewer
+    from wa100_monitor import CurrentPanel
     m = nominal(task)
     # Use a distinct display snapshot. The viewer cannot inject changes into the physics.
     display = mj.MjData(m)
@@ -452,7 +453,8 @@ def view(task, policy):
     def key(k):
         if k == 32:
             paused[0] = not paused[0]
-    with viewer.launch_passive(m, display, key_callback=key, show_left_ui=False, show_right_ui=False) as window:
+    panel = CurrentPanel(m, forward=key)
+    with viewer.launch_passive(m, display, key_callback=panel.key, show_left_ui=False, show_right_ui=False) as window, panel:
         camera(window.cam, task, close=task in ("gap", "pen"))
         baseline = 0.
         def push(s, phase, goal):
@@ -478,9 +480,11 @@ def view(task, policy):
                 values = "Oppose   Bend    Index   Middle   Ring   Little\n" + "  ".join(
                     f"{angle:5.1f}" for angle in np.rad2deg(s.d.qpos[s.active]))
             window.set_texts((None, None, f"WA100   /   {task.upper()}   /   {phase}\n{values}\nSpace   pause / resume", None))
+            panel.update(window, s.d)
             window.sync()
             time.sleep(.022)
             while paused[0] and window.is_running():
+                panel.update(window, s.d, status="已暂停")
                 window.sync()
                 time.sleep(.03)
         while window.is_running():

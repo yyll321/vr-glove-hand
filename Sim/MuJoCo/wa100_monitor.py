@@ -1,222 +1,236 @@
-"""在 MuJoCo 原生窗口查看 WA100 右手关节与六路仿真电流。"""
-import argparse
+"""Optional read-only current overlay for the existing WA100 MuJoCo viewers."""
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+import os
+import sys
 import time
 
-import glfw
+import mujoco as mj
 import numpy as np
 
-from sim_current import RUN_SECONDS
-from monitor.panels import Panels, stroke
-from monitor.scene import Scene, VIEWS
-from monitor.state import CASES, GLOVE, MANUAL, POSITIONS, REPLAY, ROOT, TRIALS, Workbench
+from sim_current import DEFAULT_KT_N
 
-PREVIEW = ROOT / "Builds" / "Wa100Monitor" / "工作台预览.png"
+JOINTS = ("Thumb_J1", "Thumb_J2", "Index_Finger_J1", "Middle_Finger_J1", "Ring_Finger_J1", "Little_Finger_J1")
+LABELS = ("拇指对掌", "拇指屈曲", "食指", "中指", "无名指", "小指")
+TRIAL_LABELS = {"0N": "中指空载", "10N": "中指负载 10 牛", "thumb-5N": "拇指对掌 5 牛",
+                "10N-kp5": "中指负载 10 牛", "10N-kp15": "中指负载 10 牛"}
+WINDOW = 5.
+F8, F9, F10 = 297, 298, 299  # GLFW keys
 
 
-class Monitor:
-    def __init__(self, window, bench):
-        self.window = window
-        self.bench = bench
-        self.scene = Scene(bench.model)
-        self.panels = Panels()
-        self.drag = self.previous = self.anchors = None
-        self.until = 0.
-        self.reset_clock = False
-        glfw.set_cursor_pos_callback(window, self.move)
-        glfw.set_mouse_button_callback(window, self.press)
-        glfw.set_scroll_callback(window, self.wheel)
-        glfw.set_key_callback(window, self.key)
+@dataclass(frozen=True)
+class Reading:
+    seconds: float
+    angles: np.ndarray
+    targets: np.ndarray
+    torque: np.ndarray
+    amps: np.ndarray
+    status: str
+    trial: str = ""
+    drive: int = 3
+    force: float = 0.
+    gain: float = 0.
 
-    def point(self, x, y):
-        width, height = glfw.get_window_size(self.window)
-        fw, fh = glfw.get_framebuffer_size(self.window)
-        return x*fw/max(width, 1)/self.panels.scale, y*fh/max(height, 1)/self.panels.scale
 
-    def notify(self, message):
-        self.panels.notice = message
-        self.until = time.monotonic()+3
+class Currents:
+    """Use named finger drives only, including in scenes with extra wrist/object DOFs."""
+    def __init__(self, model, kt_n=DEFAULT_KT_N):
+        if not np.isfinite(kt_n) or kt_n <= 0:
+            raise ValueError("转矩常数必须为正数")
+        self.kt_n = kt_n
+        joints = np.array([model.joint(name).id for name in JOINTS])
+        self.positions = model.jnt_qposadr[joints]
+        self.dofs = model.jnt_dofadr[joints]
+        ids = []
+        for j in joints:
+            # Some Unity bridge scenes directly set qpos and have no motor torque.
+            found = np.flatnonzero((model.actuator_trntype == mj.mjtTrn.mjTRN_JOINT)
+                                   & (model.actuator_trnid[:, 0] == j))
+            if len(found) != 1:
+                break
+            ids.append(int(found[0]))
+        self.drives = np.array(ids, dtype=int) if len(ids) == 6 else None
+        self.history = deque()
 
-    def activate(self, area):
-        b, ui = self.bench, self.panels
-        kind, i = area.kind, area.index
-        if kind == "hide":
-            ui.visible = not ui.visible
-        elif kind == "pause":
-            b.toggle()
-        elif kind == "marker":
-            ui.marker = not ui.marker
-        elif kind == "view":
-            self.scene.set_view(i)
-        elif kind in ("current", "angle"):
-            b.selected = i
-        elif kind == "shape":
-            b.position(tuple(POSITIONS)[i])
-        elif kind in ("trial", "mode"):
-            if kind == "trial" or i != b.mode:
-                self.reset_clock = True
-                try:
-                    if kind == "trial":
-                        b.switch(REPLAY, i)
-                    else:
-                        b.switch(i)
-                except (KeyError, ValueError, OSError) as err:
-                    self.notify(str(err))
-        elif kind == "export":
-            try:
-                path = b.export()
-                print(f"已保存 {path}", flush=True)
-                self.notify("数据已导出到工作台日志目录")
-            except (ValueError, OSError) as err:
-                self.notify(str(err))
-        elif kind in ("opacity", "draw", "seek"):
-            self.drag = area
-            self.update_drag(*ui.mouse)
+    def read(self, data, status="实时仿真"):
+        if self.drives is None:
+            return None
+        torque = data.qfrc_actuator[self.dofs]
+        return Reading(data.time, np.rad2deg(data.qpos[self.positions]), np.rad2deg(data.ctrl[self.drives]),
+                       torque, np.abs(torque)/self.kt_n, status)
 
-    def update_drag(self, x, y):
-        b, ui = self.bench, self.panels
-        if self.drag in ("orbit", "pan"):
-            dx, dy = np.subtract((x, y), self.previous) / ui.h
-            self.scene.orbit(dx, dy, self.drag == "pan")
-        elif self.drag.kind == "opacity":
-            ui.alpha = .94-.68*self.drag.fraction(x)
-        elif self.drag.kind == "seek":
-            b.seek(self.drag.fraction(x)*RUN_SECONDS)
-        elif self.drag.kind == "draw":
-            b.selected, values = stroke(b.target, self.drag, self.previous, (x, y))
-            b.set_target(values)
-        self.previous = (x, y)
+    def trial_reading(self, hand, sample, automatic, paused):
+        # Use the exact pre-integration A2 sample, including applied force and signed torque.
+        angles = np.rad2deg(hand.data.qpos[self.positions])
+        angles[hand.drive] = sample.actual_deg
+        targets = np.rad2deg(hand.data.ctrl[self.drives])
+        targets[hand.drive] = sample.target_deg
+        return Reading(sample.time_s, angles, targets, sample.torque_Nm, sample.current_A,
+                       "已暂停" if paused else "自动轮换" if automatic else "单项循环",
+                       TRIAL_LABELS[hand.trial.name], hand.drive, float(np.linalg.norm(sample.force_N)),
+                       hand.trial_kp)
 
-    def move(self, window, x, y):
-        self.panels.mouse = self.point(x, y)
-        if self.drag is not None:
-            self.update_drag(*self.panels.mouse)
-
-    def press(self, window, button, action, mods):
-        self.drag = self.previous = None
-        if action != glfw.PRESS or self.anchors is None:
-            return
-        ui = self.panels
-        x, y = ui.mouse = self.point(*glfw.get_cursor_pos(window))
-        area = ui.hit(x, y)
-        if area:
-            if button == glfw.MOUSE_BUTTON_LEFT:
-                self.activate(area)
-            return
-        if button == glfw.MOUSE_BUTTON_LEFT:
-            distance = np.linalg.norm(self.anchors/ui.scale - (x, y), axis=1)
-            if ui.visible and distance.min() < 17:
-                self.bench.selected = int(distance.argmin())
-                ui.marker = True
+    def record(self, stamp, amps):
+        if self.history:
+            if stamp < self.history[-1][0]:
+                self.history.clear()
+            elif stamp == self.history[-1][0]:
                 return
-            self.drag = "orbit"
-        elif button == glfw.MOUSE_BUTTON_RIGHT:
-            self.drag = "pan"
-        self.previous = (x, y)
+        self.history.append((stamp, amps))
+        while self.history[0][0] < stamp-WINDOW-1e-9:
+            self.history.popleft()
 
-    def wheel(self, window, dx, dy):
-        ui, b = self.panels, self.bench
-        area = ui.hit(*self.point(*glfw.get_cursor_pos(window)))
-        if not area:
-            self.scene.zoom(dy)
-        elif area.kind == "angle" and b.mode == MANUAL:
-            b.selected = area.index
-            values = np.rad2deg(b.target)
-            values[area.index] += 5*np.sign(dy)
-            b.set_target(values)
-
-    def key(self, window, key, scancode, action, mods):
-        if action != glfw.PRESS:
-            return
-        if key == glfw.KEY_ESCAPE:
-            glfw.set_window_should_close(window, True)
-        elif key == glfw.KEY_TAB:
-            self.panels.visible = not self.panels.visible
-        elif key == glfw.KEY_SPACE:
-            self.bench.toggle()
-        elif key == glfw.KEY_HOME:
-            self.scene.set_view(0)
-        elif glfw.KEY_1 <= key < glfw.KEY_1+len(VIEWS):
-            self.scene.set_view(key-glfw.KEY_1)
-
-    def paint(self):
-        width, height = glfw.get_framebuffer_size(self.window)
-        self.scene.render(self.bench.frame.qpos, width, height)
-        self.anchors = self.scene.anchors(width, height)
-        if time.monotonic() > self.until:
-            self.panels.notice = ""
-        layer = self.panels.draw(self.bench, width, height, self.anchors, self.scene.index)
-        self.scene.overlay.paint(layer)
-
-    def run(self):
-        last = time.monotonic()
-        while not glfw.window_should_close(self.window):
-            glfw.poll_events()
-            if glfw.get_window_attrib(self.window, glfw.ICONIFIED) or min(glfw.get_framebuffer_size(self.window)) < 1:
-                glfw.wait_events_timeout(.1)
-                last = time.monotonic()
-                continue
-            now = time.monotonic()
-            self.bench.advance(0 if self.reset_clock else now-last, now)
-            last, self.reset_clock = now, False
-            self.paint()
-            glfw.swap_buffers(self.window)
-            remain = 1/60-(time.monotonic()-now)
-            if remain > .001:
-                glfw.wait_events_timeout(remain)
+    def series(self, index):
+        n = len(self.history)
+        x = np.fromiter((t for t, _ in self.history), float, n)
+        y = np.fromiter((a[index] for _, a in self.history), float, n)
+        return x, y*1000
 
 
-def create_window(hidden):
-    glfw.window_hint(glfw.SAMPLES, 4)
-    glfw.window_hint(glfw.VISIBLE, glfw.FALSE)
-    x, y, w, h = glfw.get_monitor_workarea(glfw.get_primary_monitor())
-    width, height = (1600, 960) if hidden else (min(1920, round(w*.94)), min(1120, round(h*.89)))
-    window = glfw.create_window(width, height, "灵巧手工作台  ·  WA100 右手  |  MuJoCo", None, None)
-    if not window:
-        raise RuntimeError("无法创建原生三维窗口，请检查显卡驱动")
-    glfw.set_window_size_limits(window, min(width, 1080), min(height, 680), glfw.DONT_CARE, glfw.DONT_CARE)
-    glfw.set_window_pos(window, x+(w-width)//2, y+(h-height)//2)
-    glfw.make_context_current(window)
-    glfw.swap_interval(1)
-    return window
+class CurrentPanel:
+    """Attach to launch_passive without replacing its window, camera or input handlers."""
+    def __init__(self, model, *, enabled=False, kt_n=DEFAULT_KT_N, forward=None):
+        self.model = model
+        self.kt_n = kt_n
+        self.forward = forward
+        self.enabled = enabled or os.environ.get("WA100_CURRENT_UI") == "1"
+        self.pending = deque()
+        self.layer = self.meter = None
+        self.worker = self.paint_job = self.last_frame = None
+        self.next_paint = 0.
+        self.channel = None
+        self.opacity = 0
+        self.status = None
 
+    def key(self, key):
+        # MuJoCo invokes this callback on its own thread. Do not draw or take its lock here.
+        if key in (F8, F9, F10):
+            self.pending.append(key)
+        elif self.forward:
+            self.forward(key)
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--glove-port", type=int, default=5555, help="本机右手套输入端口")
-    parser.add_argument("--trial", choices=tuple(CASES), help="直接打开指定负载记录")
-    parser.add_argument("--preview", action="store_true", help="保存原生窗口预览并退出")
-    args = parser.parse_args()
-    if not 1 <= args.glove_port <= 65535:
-        parser.error("手套端口超出范围")
-    bench = Workbench(args.glove_port)
-    if args.trial:
-        bench.switch(REPLAY, next(i for i, trial in enumerate(TRIALS) if trial.name == args.trial))
-    if not glfw.init():
-        raise RuntimeError("无法初始化窗口系统")
-    monitor = None
-    try:
-        window = create_window(args.preview)
-        monitor = Monitor(window, bench)
-        if args.preview:
-            if args.trial:
-                bench.seek(3.5)
+    def _events(self):
+        while self.pending:
+            key = self.pending.popleft()
+            if key == F8:
+                self.enabled = not self.enabled
+                if not self.enabled:
+                    self.close()
+            elif key == F9:
+                self.opacity = (self.opacity+1) % 3
+            elif key == F10:
+                self.channel = (self.focus+1) % 6
+            self.next_paint = 0.
+
+    @property
+    def focus(self):
+        if self.channel is not None:
+            return self.channel
+        return self.status.drive if self.status is not None else 3
+
+    def _attach(self):
+        if sys.platform != "win32":
+            raise OSError("透明面板仅用于 Windows 桌面")
+        from monitor.win_layer import Layer, viewer_windows
+        windows = viewer_windows()
+        if len(windows) != 1:
+            raise OSError("未找到唯一的本进程 MuJoCo 窗口")
+        self.meter = Currents(self.model, self.kt_n)
+        self.layer = Layer(windows[0])
+        self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="WA100 HUD")
+
+    def record_step(self, sample):
+        # Record every 1 ms A2 sample, even when the overlay is repainted less often.
+        if self.meter is not None:
+            self.meter.record(sample.time_s, sample.current_A)
+
+    def update(self, viewer, data, *, trial=None, status="实时仿真", available=True):
+        self._events()
+        if not self.enabled:
+            return False
+        try:
+            if self.layer is None:
+                self._attach()
+            if trial is not None:
+                reading = self.meter.trial_reading(*trial)
             else:
-                for _ in range(20):
-                    bench.advance(.1, 0.)
-            monitor.paint()
-            monitor.scene.screenshot(PREVIEW, *glfw.get_framebuffer_size(window))
-            print(f"已保存 {PREVIEW}  {PREVIEW.stat().st_size:,} 字节")
-        else:
-            monitor.paint()
-            glfw.swap_buffers(window)
-            glfw.show_window(window)
-            monitor.run()
-    finally:
-        if monitor:
-            monitor.scene.close()
-        bench.close()
-        glfw.terminate()
+                reading = self.meter.read(data, status) if available else None
+            if reading is not None:
+                self.meter.record(reading.seconds, reading.amps)
+            elif self.status is not None:
+                self.meter.history.clear()
+            now = time.perf_counter()
+            changed = (reading is None) != (self.status is None)
+            if reading is not None and self.status is not None:
+                changed |= reading.status != self.status.status or reading.seconds < self.status.seconds
+            self.status = reading
+            if changed or now >= self.next_paint:
+                self.next_paint = now+1/30
+                self._paint(viewer, status)
+            return True
+        except (OSError, ImportError, RuntimeError, ValueError, KeyError) as exc:
+            # Failure of optional display features must not affect the control loop.
+            self.close()
+            self.enabled = False
+            print(f"电流面板未启用，保留原窗口。{exc}", file=sys.stderr, flush=True)
+            return False
+
+    def _paint(self, viewer, status):
+        # Never queue frames behind a slow paint. All MuJoCo reads happen on the
+        # calling thread, and the painter only receives copied telemetry.
+        if self.paint_job is not None:
+            if not self.paint_job.done():
+                return
+            self.paint_job.result()
+            self.paint_job = None
+        width, height = self.layer.bounds()
+        vp = viewer.viewport
+        if vp is None or min(width, vp.width) < 190 or min(height, vp.height) < 210:
+            self.layer.hide()
+            self.last_frame = None
+            return
+        # Follow the 3-D viewport if the user opens the original left/right MuJoCo menus.
+        right = min(width, vp.left+vp.width)
+        top = max(0, height-vp.bottom-vp.height)
+        area = min(height-top, vp.height)
+        if area < 210:
+            self.layer.hide()
+            self.last_frame = None
+            return
+        no_data = "无电机驱动" if self.meter.drives is None else status
+        reading, focus, opacity = self.status, self.focus, self.opacity
+        left, width = vp.left, vp.width
+        stamp = (reading.seconds, reading.trial, reading.status) if reading else no_data
+        frame = (stamp, focus, opacity, left, right, top, width, area)
+        if frame == self.last_frame:
+            return
+        self.last_frame = frame
+        series = self.meter.series(focus)
+
+        def draw():
+            from monitor.panels import render
+            image, margin = render(series, self.kt_n, reading, focus, opacity, width, area, no_data)
+            self.layer.paint(image, max(left, right-margin-image.width), top+margin)
+
+        self.paint_job = self.worker.submit(draw)
+
+    def close(self):
+        if self.worker is not None:
+            self.worker.shutdown(wait=True, cancel_futures=True)
+        self.worker = self.paint_job = self.last_frame = None
+        if self.layer is not None:
+            self.layer.close()
+        self.layer = self.meter = self.status = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
 
 
 if __name__ == "__main__":
-    main()
+    # Keep the previous launcher path, now using the original A2 viewer.
+    from view_current import main
+    main(current_ui=True)

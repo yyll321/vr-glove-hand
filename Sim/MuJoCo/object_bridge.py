@@ -432,10 +432,10 @@ class ObjectWorld:
                 "thumb_n": float(forces[-1, 0]), "index_n": float(forces[-1, 1])}
 
 
-def open_viewer(world):
+def open_viewer(world, key_callback=None):
     from mujoco import viewer
 
-    window = viewer.launch_passive(world.model, world.data)
+    window = viewer.launch_passive(world.model, world.data, key_callback=key_callback)
     with window.lock():
         if world.trial is not None:
             window.opt.geomgroup[3] = 0
@@ -454,7 +454,7 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
     # Reuse the U3 geometry. This reads/builds the template without stepping it.
     template = build_scene().xml
     _, assets = read_mesh_assets(ET.parse(MODEL).getroot())
-    world = peer = session = viewer = None
+    world = peer = session = viewer = panel = None
     last_sequence = 0
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as relay:
         relay.bind(("127.0.0.1", port))
@@ -476,11 +476,14 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
                         continue
                     if (source, sample.session) != (peer, session):
                         if viewer is not None:
+                            panel.close()
                             viewer.close()
                             viewer = None
                         world = ObjectWorld(template, assets, sample, retarget_profile, pinch_trial)
                         if show_viewer:
-                            viewer = open_viewer(world)
+                            from wa100_monitor import CurrentPanel
+                            panel = CurrentPanel(world.model)
+                            viewer = open_viewer(world, panel.key)
                         peer, session = source, sample.session
                         last_sequence = 0
                         deadline = time.monotonic()
@@ -521,6 +524,7 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
                             pass
                         redraw = True
                 if visible and redraw:
+                    panel.update(viewer, world.data, status="联动仿真")
                     if trial is not None:
                         viewer.set_texts((None, mj.mjtGridPos.mjGRID_TOPLEFT, "Pinch trial\nThumb / Index\nLift",
                                           f"Free test piece\n{trial['thumb_n']:.2f} / {trial['index_n']:.2f} N\n"
@@ -529,6 +533,7 @@ def serve(duration=None, port=PORT, show_viewer=False, retarget_profile=None, pi
                 time.sleep(max(0, min(STEP_S, deadline - time.monotonic())))
         finally:
             if viewer is not None:
+                panel.close()
                 viewer.close()
 
 

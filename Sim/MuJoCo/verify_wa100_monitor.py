@@ -1,176 +1,179 @@
-"""WA100 native monitor regressions. No visible window, glove or hardware required."""
+"""Read-only and numerical regression checks for the original MuJoCo viewer HUD."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 import csv
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
-import xml.etree.ElementTree as ET
+from unittest.mock import Mock, patch
 
 import mujoco as mj
 import numpy as np
 
-from monitor.panels import Area, Panels, stroke
-from monitor.scene import URDF, UrdfHand
-from monitor.state import (GLOVE, HERE, LOGS, MANUAL, NAMES, POSITIONS, REPLAY,
-                           TRIALS, Workbench, load_trial)
-from poses import control_at_percent
+from monitor.panels import render
+from sim_current import DEFAULT_KT_N, LoadedHand, RUN_SECONDS, TRIALS
+from u1_stream import load_hand
+from wa100_monitor import CurrentPanel, Currents, F8, F9, F10, JOINTS, WINDOW
+
+HERE = Path(__file__).resolve().parent
+LOGS = HERE.parents[1] / "Logs" / "MuJoCo"
 
 
-class MonitorTests(unittest.TestCase):
+class CurrentChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.model = Workbench().model
-        cls.robot = UrdfHand(cls.model)
+        cls.model = load_hand()[1]
 
-    def test_visual_mesh_counts_and_materials(self):
-        model = self.robot.model
-        links = ET.parse(URDF).findall("link")
-        self.assertEqual(len(links), model.ngeom)
-        for link in links:
-            with self.subTest(link=link.get("name")):
-                body = model.body(link.get("name"))
-                geom = int(body.geomadr[0])
-                mesh = model.geom_dataid[geom]
-                path = URDF.parent / link.find("visual/geometry/mesh").get("filename")
-                with path.open("rb") as stream:
-                    stream.seek(80)
-                    self.assertEqual(int.from_bytes(stream.read(4), "little"), model.mesh_facenum[mesh])
-                rgba = link.find("visual/material/color").get("rgba")
-                np.testing.assert_allclose(model.geom_rgba[geom], np.fromstring(rgba, sep=" "))
-
-    def test_link_transforms_and_signs(self):
-        robot = self.robot
-        model = self.model
-        data = mj.MjData(model)
-        reversed_names = {robot.model.joint(i).name for i in range(11) if robot.sign[i] < 0}
-        self.assertEqual(reversed_names, {"Thumb_J1", "Thumb_J3"})
-        poses = [*model.key_qpos, np.linspace(.01, 1.5, model.nq)]
-        for qpos in poses:
-            data.qpos[:] = qpos
-            mj.mj_forward(model, data)
-            robot.update(qpos)
-            for i in range(1, model.nbody):
-                j = robot.model.body(model.body(i).name).id
-                np.testing.assert_allclose(data.xpos[i], robot.data.xpos[j], atol=1e-12)
-                np.testing.assert_allclose(data.xmat[i], robot.data.xmat[j], atol=1e-12)
-
-    def test_load_currents_against_original_report(self):
+    def test_all_trial_samples_against_original_current(self):
         report = json.loads((HERE/"report.json").read_text(encoding="utf-8"))
-        baseline = report["checks"]["motor_current"]["trials"]
-        gains = self.model.actuator_gainprm.copy()
-        for case in TRIALS:
-            with self.subTest(case=case.name):
-                frames, index, source = load_trial(self.model, case)
-                self.assertEqual(source, "原始仿真记录" if (LOGS/f"wa100-current-{case.name}.csv").exists()
-                                 else "重新仿真")
-                self.assertEqual(NAMES[index], case.joint)
-                self.assertAlmostEqual(frames[-1].time, 4.999)
-                self.assertAlmostEqual(frames[-1].force, case.force_N)
-                self.assertTrue(np.all(np.diff([f.time for f in frames]) > 0))
-                ref = baseline[case.name]["channels"]
-                expected = [1000*ref[name]["mean_I_sim_A"] for name in NAMES]
-                steady = np.array([f.current for f in frames if f.time >= 4.5])
-                np.testing.assert_allclose(steady.mean(0), expected, atol=.02, rtol=0)
-                np.testing.assert_array_equal(self.model.actuator_gainprm, gains)
+        expected = report["checks"]["motor_current"]["trials"]
+        for trial in TRIALS:
+            with self.subTest(trial=trial.name):
+                hand = LoadedHand(copy(self.model))
+                hand.reset(trial)
+                meter = Currents(hand.model)
+                self.assertEqual(hand.motors.names, JOINTS)
+                for _ in range(round(RUN_SECONDS/hand.model.opt.timestep)):
+                    sample = hand.step()
+                    meter.record(sample.time_s, sample.current_A)
+                frame = meter.trial_reading(hand, sample, True, False)
+                self.assertAlmostEqual(frame.force, trial.force_N)
+                self.assertEqual(frame.gain, hand.trial_kp)
+                self.assertEqual(frame.angles[frame.drive], sample.actual_deg)
+                self.assertEqual(frame.targets[frame.drive], sample.target_deg)
+                np.testing.assert_array_equal(frame.torque, sample.torque_Nm)
+                np.testing.assert_array_equal(frame.amps, sample.current_A)
+                times, current = zip(*meter.history)
+                self.assertEqual(len(times), 5000)
+                self.assertAlmostEqual(times[-1], 4.999)
+                ref = expected[trial.name]["channels"]
+                mean = [ref[name]["mean_I_sim_A"] for name in JOINTS]
+                np.testing.assert_allclose(np.mean(current[-500:], axis=0), mean, atol=1e-7)
+                archive = LOGS / f"wa100-current-{trial.name}.csv"
+                if archive.exists():
+                    with archive.open(encoding="utf-8-sig", newline="") as file:
+                        rows = list(csv.DictReader(file))
+                    np.testing.assert_allclose(times, [float(row["time_s"]) for row in rows], atol=1e-8)
+                    amps = [[float(row[f"I_sim_{name}_A"]) for name in JOINTS] for row in rows]
+                    np.testing.assert_allclose(current, amps, atol=1e-8, rtol=1e-6)
 
-    def test_manual_targets_guard_and_live_current(self):
-        b = Workbench()
-        self.assertEqual(tuple(POSITIONS), ("open", "half", "full"))
-        for key, percent in zip(POSITIONS, (0, 50, 100)):
-            b.position(key)
-            goal = np.minimum(np.deg2rad(control_at_percent(percent)), b.hand.high)
-            np.testing.assert_allclose(b.target, goal)
-            for _ in range(12):
-                b.advance(.1, 0)
-            self.assertLessEqual(b.hand.max_accepted_penetration_m, 1e-5)
-            if key != "full":
-                self.assertFalse(b.hand.holding)
-                np.testing.assert_allclose(np.deg2rad(b.frame.drive), goal, atol=1e-8)
-                np.testing.assert_allclose(b.frame.current, 1000*b.motors.currents(b.hand.data)[1])
-        self.assertTrue(b.hand.holding)
-        self.assertGreater(np.max(np.abs(b.actual-np.rad2deg(b.target))), 1.)
-        b.position("open")
-        for _ in range(10):
-            b.advance(.1, 0)
-        self.assertFalse(b.hand.holding)
-        self.assertLess(np.max(abs(b.actual)), 1.)
-        b.set_target([-10, 20, 30, 50, 80, 110])
-        self.assertEqual(b.target[0], 0.)
-        self.assertEqual(b.target[-1], 1.57)
-        for invalid in ([0]*5, [np.nan]*6, [np.inf]*6):
-            with self.assertRaises(ValueError):
-                b.set_target(invalid)
+    def test_read_only_and_custom_kt(self):
+        hand = LoadedHand(copy(self.model), kt_n=.7)
+        hand.reset(TRIALS[1])
+        for _ in range(400):
+            hand.step()
+        d = hand.data
+        before = [v.copy() for v in (d.qpos, d.qvel, d.ctrl, d.qfrc_actuator)]
+        reading = Currents(hand.model, .7).read(d)
+        np.testing.assert_array_equal(reading.amps, hand.motors.currents(d)[1])
+        for a, b in zip(before, (d.qpos, d.qvel, d.ctrl, d.qfrc_actuator)):
+            np.testing.assert_array_equal(a, b)
+        with self.assertRaises(ValueError):
+            Currents(hand.model, 0.)
 
-    def test_seek_pause_export_and_mode_isolation(self):
-        b = Workbench()
-        b.switch(REPLAY, 1)
-        b.seek(2.3)
-        b.advance(.05, 0)
-        self.assertAlmostEqual(b.frame.time, 2.3)
-        self.assertIs(b.samples()[-1], b.frame)
-        self.assertEqual(len(b.samples()), 231)
-        b.toggle()
-        b.advance(4, 0)
-        self.assertTrue(b.paused)
-        self.assertAlmostEqual(b.frame.current[3], 801.55, delta=.05)
-        b.toggle()
-        self.assertAlmostEqual(b.frame.time, 0)
-        with TemporaryDirectory() as temp:
-            with b.export(Path(temp)).open(encoding="utf-8-sig", newline="") as stream:
-                rows = list(csv.DictReader(stream))
-                self.assertEqual(len(rows), len(b.frames))
-                self.assertAlmostEqual(float(rows[-1]["中指等效电流（毫安）"]), b.frames[-1].current[3], places=5)
-        b.switch(MANUAL)
-        self.assertEqual(len(b.history), 1)
-        self.assertEqual(b.frame.time, 0)
+    def test_wrist_and_lift_actuators_are_excluded(self):
+        from wearable_lab import model_for
+        from verify_underwater import hand_and_displacement, pickup_geometry, contact_scene
+        xml, assets, _ = hand_and_displacement()
+        hand = mj.MjModel.from_xml_string(xml, assets)
+        center, quat = pickup_geometry(hand)
+        lift = contact_scene(xml, center=center, quat=quat, moving_wrist=True)
+        for model in (model_for("free"), mj.MjModel.from_xml_string(lift, assets)):
+            meter = Currents(model)
+            data = mj.MjData(model)
+            self.assertGreater(model.nu, 6)
+            data.qfrc_actuator[:] = 999.
+            data.ctrl[:] = 888.
+            for i, name in enumerate(JOINTS):
+                data.qfrc_actuator[model.joint(name).dofadr[0]] = -(i+1)*DEFAULT_KT_N
+                data.ctrl[model.actuator("drive_"+name).id] = np.deg2rad(10+i)
+            frame = meter.read(data)
+            np.testing.assert_allclose(frame.amps, np.arange(1, 7))
+            np.testing.assert_allclose(frame.targets, np.arange(10, 16))
 
-    def test_glove_waiting_and_timeout(self):
-        packet = json.dumps({"35": {"Parameter": [{"Name": f"r{i}", "Value": i} for i in range(24)]}})
-        with patch("wearable_lab.GloveOnly.load") as profile, patch("handdriver_mujoco.open_ingress") as ingress:
-            profile.return_value.role = "35"
-            profile.return_value.command.return_value = np.arange(6)*5
-            receiver = ingress.return_value
-            receiver.recvfrom.side_effect = [BlockingIOError, (packet.encode(), ("127.0.0.1", 13)),
-                                             BlockingIOError, BlockingIOError]
-            b = Workbench()
-            b.switch(GLOVE)
-            b.advance(.05, 1.)
-            self.assertTrue(b.waiting)
-            b.advance(.05, 1.05)
-            self.assertTrue(b.live)
-            np.testing.assert_allclose(np.rad2deg(b.target), np.arange(6)*5)
-            held = b.frame
-            b.advance(.1, 1.3)
-            self.assertTrue(b.waiting)
-            self.assertIs(b.frame, held)
-            b.switch(MANUAL)
-            receiver.close.assert_called_once()
-        with patch("wearable_lab.GloveOnly.load", side_effect=FileNotFoundError):
-            with self.assertRaisesRegex(ValueError, "标定"):
-                b.switch(GLOVE)
-            self.assertEqual(b.mode, MANUAL)
+    def test_bridge_only_reports_motor_torque_when_mujoco_drives(self):
+        from verify_glove_precision import bridge, decode, fixture, synthetic
+        xml = bridge.build_scene().xml
+        assets = bridge.read_mesh_assets(bridge.ET.parse(bridge.MODEL).getroot())[1]
+        for mode, profile in (("mujoco-retarget", synthetic()), ("unity", None)):
+            state = decode(dict(fixture(), hand_control=mode))
+            world = bridge.ObjectWorld(xml, assets, state, profile)
+            frame = Currents(world.model).read(world.data)
+            if mode == "unity":
+                self.assertIsNone(frame)
+            else:
+                np.testing.assert_allclose(frame.angles, np.rad2deg(world.data.qpos[world.active]))
 
-    def test_draw_across_six_axes(self):
-        b = Workbench()
-        a = Area("draw", 0, 40, 25, 250, 120)
-        for x1, x2 in ((40, 290), (290, 40)):
-            i, degrees = stroke(b.target, a, (x1, 145), (x2, 25))
-            direction = 1 if x2 > x1 else -1
-            np.testing.assert_allclose(degrees[::direction], np.linspace(0, 90, 6))
-            self.assertEqual(i, 5 if direction == 1 else 0)
+    def test_pause_reset_and_history_window(self):
+        meter = Currents(self.model)
+        for i in range(8):
+            meter.record(i, np.arange(6)*i*.001)
+        meter.record(7, np.ones(6))
+        t, y = meter.series(4)
+        np.testing.assert_array_equal(t, np.arange(2, 8))
+        np.testing.assert_allclose(y, 4*t)
+        self.assertLessEqual(t[-1]-t[0], WINDOW)
+        meter.record(0., np.zeros(6))
+        self.assertEqual(len(meter.history), 1)
 
-    def test_hud_controls_and_alpha(self):
-        b = Workbench()
-        hud = Panels()
-        for w, h in ((1080, 680), (1920, 1080)):
-            rgba = hud.draw(b, w, h, np.zeros((6, 2)), 0)
-            self.assertEqual(rgba.mode, "RGBA")
-            self.assertTrue(0 < rgba.getpixel((int(hud.margin*hud.scale)+10, h//2))[3] < 255)
-            for a in hud.areas:
-                if a.kind != "panel":
-                    self.assertIs(hud.hit(a.x+a.w/2, a.y+a.h/2), a)
-            self.assertEqual(len([a for a in hud.areas if a.kind == "current"]), 6)
+    def test_alpha_and_panel_bounds(self):
+        hand = LoadedHand(copy(self.model))
+        hand.reset(TRIALS[1])
+        meter = Currents(hand.model)
+        sample = hand.step()
+        meter.record(sample.time_s, sample.current_A)
+        reading = meter.trial_reading(hand, sample, False, True)
+        for width, height in ((1706, 960), (1280, 720), (910, 512)):
+            alphas = []
+            for opacity in range(3):
+                image, margin = render(meter.series(3), meter.kt_n, reading, 3, opacity, width, height, "")
+                self.assertLessEqual(image.width + margin, width)
+                self.assertLessEqual(image.height + margin, height)
+                self.assertEqual(image.getpixel((0, 0))[3], 0)
+                alphas.append(image.getpixel((image.width//2, 10))[3])
+            self.assertTrue(0 < alphas[1] < alphas[0] < alphas[2] < 255)
+
+    def test_toggle_and_passthrough_on_original_viewer(self):
+        sent = []
+        panel = CurrentPanel(self.model, forward=sent.append)
+        panel.enabled = False
+        data = mj.MjData(self.model)
+        viewer = SimpleNamespace(viewport=mj.MjrRect(100, 0, 1200, 800))
+        layer = Mock()
+        layer.bounds.return_value = (1600, 800)
+
+        def attach():
+            panel.layer = layer
+            panel.worker = ThreadPoolExecutor(max_workers=1)
+            panel.meter = Currents(self.model)
+
+        with panel, patch.object(panel, "_attach", attach):
+            self.assertFalse(panel.update(viewer, data))
+            for key in (32, ord("3"), ord("R"), F8):
+                panel.key(key)
+            self.assertEqual(sent, [32, ord("3"), ord("R")])
+            self.assertTrue(panel.update(viewer, data))
+            panel.paint_job.result(timeout=3.)
+            image, x, y = layer.paint.call_args.args
+            self.assertGreaterEqual(x, 100)
+            self.assertLessEqual(x+image.width, 1300)
+            panel.key(F9)
+            panel.key(F10)
+            panel.update(viewer, data)
+            self.assertEqual((panel.opacity, panel.focus), (1, 4))
+            panel.update(viewer, data, available=False, status="等待手套")
+            self.assertFalse(panel.meter.history)
+            self.assertIsNone(panel.status)
+            panel.key(F8)
+            self.assertFalse(panel.update(viewer, data))
+            layer.close.assert_called_once()
+
+    def test_unavailable_overlay_leaves_original_display(self):
+        panel = CurrentPanel(self.model, enabled=True)
+        with patch.object(panel, "_attach", side_effect=OSError("无桌面")), patch("sys.stderr"):
+            self.assertFalse(panel.update(None, None))
+            self.assertFalse(panel.enabled)
 
 
 if __name__ == "__main__":

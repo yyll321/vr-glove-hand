@@ -329,12 +329,15 @@ def export_lift(xml, model, pieces):
 
 def view_lift(model, pieces):
     import mujoco.viewer
+    from wa100_monitor import CurrentPanel
 
     trial = LiftTrial(model, pieces)
     view = camera()
     dt = model.opt.timestep
     period = 1 / 60
-    with mujoco.viewer.launch_passive(model, trial.data, show_left_ui=False, show_right_ui=False) as viewer:
+    panel = CurrentPanel(model)
+    with mujoco.viewer.launch_passive(model, trial.data, key_callback=panel.key,
+                                      show_left_ui=False, show_right_ui=False) as viewer, panel:
         with viewer.lock():
             viewer.cam.lookat[:] = view.lookat
             viewer.cam.distance = view.distance
@@ -352,6 +355,7 @@ def view_lift(model, pieces):
             values = "\n".join(("35 mm ABS / freshwater", f"{trial.data.time:.2f} s",
                                 *(f"{normal:.4f} N" for normal in readings.values())))
             viewer.set_texts((None, mj.mjtGridPos.mjGRID_TOPLEFT, labels, values))
+            panel.update(viewer, trial.data, status="水下仿真")
             viewer.sync()
             time.sleep(max(0.0, period - (time.perf_counter() - started)))
 
