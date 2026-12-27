@@ -16,6 +16,7 @@ from dexterity_lab import nominal
 from dexterity_scene import camera
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"Tools"))
 from wa100_glove_only import GloveOnly, ROOT, Pinch, RelativeAssist
+from wa100_temporal import AnchoredPinch, OppositionMemory, TemporalAssist
 from handdriver_packet import parse_packet
 
 
@@ -40,7 +41,8 @@ def trial(folder, task, repeat):
     return meta["role"],t,raw
 
 
-HAND_ONLY = ("free","pinch","relative")
+H_MODES = {"anchored": {}, "h-45": dict(entry_fraction=.45), "joint": dict(joint_level=.5)}
+HAND_ONLY = ("free","pinch","relative","temporal","opposition",*H_MODES)
 
 
 def model_for(task):
@@ -75,8 +77,10 @@ class Trial:
         self.peak = 0.
         self.angle = 0.
         self.obj = -1 if task in HAND_ONLY else m.geom("workpiece").id
-        self.pinch = Pinch(profile.axis)
+        self.pinch = AnchoredPinch(profile.axis, **H_MODES[task]) if task in H_MODES else Pinch(profile.axis)
         self.assist = RelativeAssist(profile.axis)
+        self.temporal = TemporalAssist(profile) if task == "temporal" else None
+        self.opposition = OppositionMemory(profile) if task == "opposition" else None
         self.grip = 0.
         self.tip_mask = 0
         self.directions = []
@@ -95,14 +99,20 @@ class Trial:
         q = np.zeros(7)
         prediction = p.predict(x)
         self.pose = prediction[0]
-        if self.task in ("free","relative"):
-            q[:6] = p.command(x,prediction)
+        if self.task in ("free","relative","temporal","opposition"):
+            q[:6] = p.command(x,prediction,static_pinch=self.temporal is None)
+            if self.opposition is not None:
+                self.opposition.update(x,q)
+                self.pose += "   "+self.opposition.status
+            if self.temporal is not None:
+                self.temporal.update(x,q)
+                self.pose = self.temporal.status
             if self.task=="relative":
                 target = self.assist.update(x,prediction)
                 if target is not None:
                     q[:3] = target
                 self.pose += "   "+self.assist.status
-        elif self.task=="pinch":
+        elif self.task == "pinch" or self.task in H_MODES:
             target = self.pinch.command(x)
             if target is not None:
                 q[:3] = target
@@ -296,9 +306,10 @@ def live(m,task,profile,lock):
                         history.clear()
                         sender=None
                         last=-1.
-                    elif task=="pinch":
+                    elif task == "pinch" or task in H_MODES:
                         now=time.monotonic()
-                        recent=[(t,row) for t,row in history if now-t<.55]
+                        lookback = .75 if task in H_MODES else .55
+                        recent=[(t,row) for t,row in history if now-t<lookback]
                         samples=[row for t,row in recent]
                         if not recent or now-last>.1 or last-recent[0][0]<.40:
                             samples=[]
@@ -329,6 +340,12 @@ def live(m,task,profile,lock):
                 else:
                     if history:
                         state.assist=RelativeAssist(profile.axis)
+                        if state.temporal is not None:
+                            state.temporal.reset()
+                        if state.opposition is not None:
+                            state.opposition.reset()
+                        if task in H_MODES:
+                            state.pinch.reset()
                         state.last=None
                     history.clear()
                     tick=now

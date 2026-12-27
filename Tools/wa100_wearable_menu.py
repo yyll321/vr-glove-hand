@@ -11,14 +11,21 @@ TOOLS = PROJECT/"Tools"
 OPTIONS = {
     "1":["--live","free"], "2":["--live","pinch"], "3":["--live","cap"],
     "4":["--live","cap","--lock"], "5":["--live","pen"], "9":["--download"],
-    "A":["--live","relative"]
+    "A":["--live","relative"], "T":["--live","temporal"], "G":["--live","anchored"],
+    "O":["--live","opposition"], "J":["--live","joint"], "G0":["--live","h-45"]
 }
 MENU = """
 WA100   右手套 35   127.0.0.1:5555
 请先关闭 Unity Play 和其他接收程序。按 R 重置，关闭仿真窗口回到菜单。
 
   1   自由控制，含个人动作模板
+  O   实验自由控制，先对掌再弯曲可保持对掌，放松后先弯曲可抑制误对掌
   A   辅助捏合，先稳住留缝，看到 Armed 再轻触
+  T   实验时序辅助，留缝到 Local gap 再靠近，张开退出，R 重置
+  G   实验定点捏合，稳定留缝约 1 厘米一秒后按 H，完全张开后重设
+  J   双指协同实验，和 G 同样按 H，增加持续 0.3 秒的双指判断
+  G0  原定点捏合对照，容易提前合拢，仅用于仿真比较
+  D   纯手套验收，21 步约 151 秒，只记角度，不开相机
   2   精细捏合，留缝 1 厘米稳住半秒按 H，轻触稳住半秒按 T
   3   拧瓶盖，握住后弯小指转腕，松开复位
   4   拧瓶盖，锁腕对照
@@ -48,6 +55,8 @@ def launch(k):
         run(LAB,*OPTIONS[k])
     elif k=="6":
         run(TOOLS/"wa100_usb_capture.py")
+    elif k=="D":
+        run(TOOLS/"wa100_usb_capture.py","--plan","D")
     elif k=="7":
         a,b=latest("A"),latest("B")
         if a.name>=b.name:
@@ -61,7 +70,7 @@ def launch(k):
     elif k=="8":
         run(LAB,"--replay",latest("C"),"--preview")
     else:
-        print("请输入 0 至 9 或 A")
+        print("请输入 0 至 9、A、O、T、G、G0、J 或 D")
 
 
 if __name__=="__main__":

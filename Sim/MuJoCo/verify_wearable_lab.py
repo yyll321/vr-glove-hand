@@ -171,7 +171,7 @@ class Checks(unittest.TestCase):
             def lock(self):
                 yield
 
-        for task in ("free","pinch","relative","pen","cap"):
+        for task in ("free","pinch","relative","opposition","temporal","anchored","joint","h-45","pen","cap"):
             window=Window()
             with patch("wearable_lab.socket.socket") as s, patch("mujoco.viewer.launch_passive") as viewer:
                 sock=s.return_value.__enter__.return_value

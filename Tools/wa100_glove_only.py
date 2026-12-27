@@ -175,14 +175,14 @@ class GloveOnly:
         zero = self.open[FINGERS]
         return np.clip(np.mean((zero-x)/np.maximum(25,zero-self.fist[FINGERS]),axis=1),0.,1.)
 
-    def command(self, raw, prediction=None):
+    def command(self, raw, prediction=None, *, static_pinch=True):
         label, distance, margin = prediction or self.predict(raw)
         q = np.zeros(6)
         q[2:] = self.curls(raw)*65
         q[:2] = np.clip([(self.open[2]-raw[2])/65, (self.open[0]-raw[0])/60],0,1)*[80,35]
         # Refuse ambiguous endpoint corrections. These are target poses of the virtual hand.
         if distance < .6 and margin > .09:
-            if label in ("hover", "touch"):
+            if static_pinch and label in ("hover", "touch"):
                 q[:3] = [80,30.56,56.56] if label == "hover" else [80,34.75,60.75]
             if label in ("oppose","bend","both"):
                 q[:3] = [0 if label=="bend" else 80, 0 if label=="oppose" else 35, 0]

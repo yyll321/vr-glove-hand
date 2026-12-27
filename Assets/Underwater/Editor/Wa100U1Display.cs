@@ -18,6 +18,10 @@ namespace UnderwaterBaseline
         Wa100U1KinematicHand view;
         Wa100U1Receiver receiver;
         Wa100U1Frame current;
+        Wa100U1Frame[] replay;
+        double replayStart;
+        int replayIndex;
+        bool replayPaused;
         int port = 15001;
         double lastReceipt;
         string status = "等待启动";
@@ -66,17 +70,34 @@ namespace UnderwaterBaseline
                     port = EditorGUILayout.IntField("本机 UDP 端口", port);
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    using (new EditorGUI.DisabledScope(!source || receiver != null || port < 1 || port > 65535))
+                    using (new EditorGUI.DisabledScope(!source || receiver != null || replay != null || port < 1 || port > 65535))
                         if (GUILayout.Button("开始接收")) StartReceiving();
                     using (new EditorGUI.DisabledScope(view == null))
                         if (GUILayout.Button("停止显示")) Stop();
                 }
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    using (new EditorGUI.DisabledScope(!source || receiver != null))
+                    using (new EditorGUI.DisabledScope(!source || receiver != null || replay != null))
                         if (GUILayout.Button("加载 full 自检")) ShowFull();
                     using (new EditorGUI.DisabledScope(view == null || current == null))
                         if (GUILayout.Button("打印当前 11 轴")) SaveCurrent("unity_live_report.json");
+                }
+                using (new EditorGUI.DisabledScope(!source || receiver != null))
+                    if (GUILayout.Button("加载手套离线回放（frames.jsonl）")) LoadReplay();
+                if (replay != null)
+                {
+                    if (GUILayout.Button(replayPaused ? "继续回放" : "暂停回放"))
+                    {
+                        if (replayIndex == replay.Length - 1) Seek(0);
+                        replayPaused = !replayPaused;
+                        replayStart = EditorApplication.timeSinceStartup - replayIndex * .02;
+                    }
+                    int position = EditorGUILayout.IntSlider("回放帧", replayIndex, 0, replay.Length - 1);
+                    if (position != replayIndex)
+                    {
+                        replayPaused = true;
+                        Seek(position);
+                    }
                 }
             }
             EditorGUILayout.LabelField("状态", status);
@@ -134,9 +155,61 @@ namespace UnderwaterBaseline
             File.WriteAllText(Path.Combine(Logs, filename), JsonUtility.ToJson(comparison, true) + "\n");
         }
 
+        void LoadReplay()
+        {
+            string path = EditorUtility.OpenFilePanel("WA100 离线回放", Path.GetDirectoryName(Logs), "jsonl");
+            if (string.IsNullOrEmpty(path)) return;
+            try
+            {
+                if (new FileInfo(path).Length > 32 * 1024 * 1024)
+                    throw new InvalidDataException("请选择单次回放文件（不超过 32 MB）。");
+                var frames = File.ReadLines(path).Select((line, i) =>
+                {
+                    var frame = Wa100U1Frame.Decode(System.Text.Encoding.UTF8.GetBytes(line));
+                    if (frame.Run != 1 || frame.Step != (i + 1L) * 20)
+                        throw new InvalidDataException($"第 {i + 1} 帧的时钟不连续。");
+                    return frame;
+                }).ToArray();
+                if (frames.Length == 0) throw new InvalidDataException("回放文件为空。");
+                PrepareDisplay();
+                replay = frames;
+                replayPaused = false;
+                Seek(0);
+            }
+            catch (Exception error) { Stop(); status = error.Message; }
+        }
+
+        void Seek(int index)
+        {
+            replayIndex = index;
+            current = replay[index];
+            view.Apply(current);
+            replayStart = EditorApplication.timeSinceStartup - index * .02;
+            status = "离线回放 MuJoCo 实际关节角";
+            SceneView.RepaintAll();
+        }
+
         void Tick()
         {
             if (view != null && (!Application.isPlaying || !view.Available)) { Stop(); Repaint(); return; }
+            if (replay != null)
+            {
+                if (replayPaused || EditorApplication.isPaused)
+                {
+                    replayStart = EditorApplication.timeSinceStartup - replayIndex * .02;
+                    return;
+                }
+                int index = Math.Min(replay.Length - 1, (int)((EditorApplication.timeSinceStartup - replayStart) * 50));
+                if (index > replayIndex)
+                {
+                    double start = replayStart;
+                    Seek(index);
+                    replayStart = start;
+                    Repaint();
+                }
+                if (replayIndex == replay.Length - 1) replayPaused = true;
+                return;
+            }
             if (receiver == null || EditorApplication.isPaused) return;
             try
             {
@@ -160,6 +233,7 @@ namespace UnderwaterBaseline
 
         void Stop()
         {
+            replay = null;
             receiver?.Dispose();
             receiver = null;
             view?.Dispose();
