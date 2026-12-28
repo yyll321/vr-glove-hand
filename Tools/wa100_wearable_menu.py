@@ -24,6 +24,7 @@ WA100   右手套 35   127.0.0.1:5555
   T   实验时序辅助，留缝到 Local gap 再靠近，张开退出，R 重置
   G   实验定点捏合，稳定留缝约 1 厘米一秒后按 H，完全张开后重设
   J   双指协同实验，和 G 同样按 H，增加持续 0.3 秒的双指判断
+  K   实验捏合，留缝约 1 厘米，看到 STEADY 后按 H，读数短暂回落最多保留参考 0.4 秒
   G0  原定点捏合对照，容易提前合拢，仅用于仿真比较
   D   纯手套验收，21 步约 151 秒，只记角度，不开相机
   2   精细捏合，留缝 1 厘米稳住半秒按 H，轻触稳住半秒按 T
@@ -53,6 +54,8 @@ def latest(group):
 def launch(k):
     if k in OPTIONS:
         run(LAB,*OPTIONS[k])
+    elif k=="K":
+        run(LAB.with_name("transition_lab.py"),"--live")
     elif k=="6":
         run(TOOLS/"wa100_usb_capture.py")
     elif k=="D":
@@ -70,7 +73,7 @@ def launch(k):
     elif k=="8":
         run(LAB,"--replay",latest("C"),"--preview")
     else:
-        print("请输入 0 至 9、A、O、T、G、G0、J 或 D")
+        print("请输入 0 至 9、A、O、T、G、G0、J、K 或 D")
 
 
 if __name__=="__main__":
