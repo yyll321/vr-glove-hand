@@ -12,6 +12,8 @@ from audit_transition_reentry import ReentryCheck
 from diagnose_transition_offset import shifted
 from wa100_guarded import GuardedTransitionPinch
 from sampled_lab import ReplayClock, SampledPinch
+from wa100_phase import PhasePinch
+from phase_limit import LimitedPinch
 from u1_stream import frame, unity_anchor_fixture, PUBLISH_EVERY, TIMESTEP
 
 
@@ -39,7 +41,7 @@ def select_recording(folder, role, segment, episode=None):
 def export(folder, model_path, out, mode, segment=None, episode=None, offset=0, clip=False, lead=0):
     profile = GloveOnly.load(model_path)
     rec = select_recording(folder, profile.role, segment, episode)
-    transition = mode in VARIANTS or mode in ("j-60", "k-veto", "l", "m")
+    transition = mode in VARIANTS or mode in ("j-60", "k-veto", "l", "m", "n", "nl")
     if lead and not transition:
         raise ValueError("H timing controls are for explicit transition modes")
     if offset or clip:
@@ -63,7 +65,8 @@ def export(folder, model_path, out, mode, segment=None, episode=None, offset=0, 
     if out.exists():
         raise FileExistsError("Choose a new replay directory")
     frames = []
-    clock = ReplayClock(rec, SampledPinch(profile.axis)) if mode == "m" else None
+    controller = {"m": SampledPinch, "n": PhasePinch, "nl": LimitedPinch}.get(mode)
+    clock = ReplayClock(rec, controller(profile.axis)) if controller else None
 
     def emit(state):
         if mode == "k-veto" and state.steps == 1:
@@ -80,7 +83,7 @@ def export(folder, model_path, out, mode, segment=None, episode=None, offset=0, 
 
     # Reuse the scoring loop and check H before creating any playback artifacts.
     runner = play if transition else replay
-    result = runner(rec, profile, "k" if mode in ("k-veto", "l", "m") else mode, model,
+    result = runner(rec, profile, "k" if mode in ("k-veto", "l", "m", "n", "nl") else mode, model,
                     on_step=emit, h_lead_ms=lead)
     if result["h_ok"] is False or not frames:
         raise ValueError("Empty replay or rejected H calibration")
@@ -98,7 +101,8 @@ if __name__ == "__main__":
     cli.add_argument("recording", type=Path)
     cli.add_argument("--profile", type=Path, default=ROOT/"glove-only.json")
     cli.add_argument("--mode", choices=["free", "temporal", "relative", "opposition",
-                                       *H_MODES, "pinch", "j-60", *VARIANTS, "k-veto", "l", "m"], default="temporal")
+                                       *H_MODES, "pinch", "j-60", *VARIANTS, "k-veto", "l", "m", "n", "nl"],
+                     default="temporal")
     cli.add_argument("--lead-ms", type=int, default=0, help="Use an earlier H inside the reference phase")
     cli.add_argument("--offset-deg", type=int, default=0, choices=(-5, 0, 5),
                      help="Synthetic r0/r2 shift, including H. Offline stress test only.")

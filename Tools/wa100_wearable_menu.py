@@ -27,6 +27,8 @@ WA100   右手套 35   127.0.0.1:5555
   K   实验捏合，留缝约 1 厘米，看到 STEADY 后按 H，读数短暂回落最多保留参考 0.4 秒
   L   零点偏移实验，和 K 同样按 H，对掌与弯曲矛盾时先留缝，食指撤回则取消恢复
   M   到包时序实验，看到 STEADY 后留缝按 H，超时或食指明显撤回后需重设
+  N   停顿与保持实验，按 M 的方式留缝按 H，仅读取已到包的手套角度
+  NL  在 N 上增加标定保护，食指两路都没有足够余量时拒绝 H，稍放松食指后重试
   G0  原定点捏合对照，容易提前合拢，仅用于仿真比较
   D   纯手套验收，21 步约 151 秒，只记角度，不开相机
   2   精细捏合，留缝 1 厘米稳住半秒按 H，轻触稳住半秒按 T
@@ -62,6 +64,10 @@ def launch(k):
         run(LAB.with_name("guarded_lab.py"),"--live")
     elif k=="M":
         run(LAB.with_name("sampled_lab.py"),"--live")
+    elif k=="N":
+        run(LAB.with_name("phase_lab.py"),"--live")
+    elif k=="NL":
+        run(LAB.with_name("phase_limit.py"),"--live")
     elif k=="6":
         run(TOOLS/"wa100_usb_capture.py")
     elif k=="D":
@@ -79,7 +85,7 @@ def launch(k):
     elif k=="8":
         run(LAB,"--replay",latest("C"),"--preview")
     else:
-        print("请输入 0 至 9、A、O、T、G、G0、J、K、L、M 或 D")
+        print("请输入 0 至 9、A、O、T、G、G0、J、K、L、M、N、NL 或 D")
 
 
 if __name__=="__main__":
